@@ -7,7 +7,7 @@ Everything needed to publish the PakkaBill Android app. The images in this folde
 | `icon-512.png` | Store listing → App icon (512 × 512) |
 | `feature-graphic.png` | Store listing → Feature graphic (1024 × 500) |
 | `screenshot-1…6-*.png` | Store listing → Phone screenshots (1080 × 1920) |
-| `PakkaBill-2.0.aab` (sent separately, signed) | Production / Testing → Create release → App bundles |
+| `PakkaBill.aab` (signed; the artifact of the latest "Publish Android app" run) | Production / Testing → Create release → App bundles |
 
 Package name: `com.pakkabill.app` (cannot change after the first upload).
 
@@ -24,17 +24,24 @@ Package name: `com.pakkabill.app` (cannot change after the first upload).
 KNOW YOUR REAL PROFIT.
 Sales are not profit. PakkaBill takes your Meesho payment report and shows what you really earned, after every Meesho fee, return, RTO, GST and product cost, reconciled to the paisa. And it makes GST bills that work offline.
 
+MEESHO SELLER TOOLS
+• Labels & packing chart: Meesho labels sorted by SKU and size, a packing chart from the manifest, one PDF to print (4×6 and 4×4 label sizes too)
+• Label cropper: one label per page for thermal printers
+• Low shipping image: versions of your product photo, to find the one Meesho charges less shipping for
+• Meesho listing: the bulk catalogue upload Excel from your photos
+• Auto listing: fills Meesho's catalogue form for you; you check and submit
+• Meesho Lens: competitors' prices, sales speed and return risk
+
 MAKE GST BILLS IN SECONDS
-• Tax invoices and estimates with CGST, SGST and IGST worked out for you
-• Your shop name, GSTIN, logo and bank/UPI details on every bill
-• 8 bill designs: Carbon, Modern, Classic, Ledger, Plain, Royal, Elegant and Boutique
-• Share the bill PDF on WhatsApp or print it
-• Save parties (buyers and suppliers) and items with HSN and GST rate
+• Tax invoices, bills of supply and estimates with CGST, SGST and IGST worked out for you
+• A clean A4 bill in your shop's colour, with HSN summary, amount in words, bank details and a UPI QR code for the exact amount
+• Send the bill PDF straight to the buyer's WhatsApp, save it or print it
+• Save parties and items with HSN and GST rate; offered while you type
 • Track paid and unpaid bills and money still to collect
 
 WORKS OFFLINE
 • Your bills are saved on your phone and work without internet
-• Log in to back them up and open them on any other phone or computer
+• Move your bills between the app and the PakkaBill website with a backup file
 
 GST AND RETURNS
 • GST summary by month and rate
@@ -45,10 +52,7 @@ MEESHO PROFIT AND LOSS
 • RTO, customer returns and exchanges shown separately, with the fees Meesho charged on each
 • Profit by SKU and break-even price
 • Reconcile every order with its payment
-
-MANY SHOPS, ONE APP
-• Keep more than one shop or GSTIN and switch in one tap
-• Cloud backup and sync across all your devices
+• A home-screen widget with your profit, and a weekly reminder
 
 SAFE AND PRIVATE
 • Lock the app with your fingerprint, face or screen lock
@@ -109,7 +113,7 @@ Google Play only allows digital upgrades (like PakkaBill Pro) to be sold inside 
 2. **Create app**: name *PakkaBill: GST Billing App*, default language English (India), App, Free.
 3. **Store listing**: paste the texts above, upload the icon, feature graphic and 6 screenshots.
 4. **App content**: fill every section with the answers above.
-5. **Testing first (required for new personal accounts)**: Testing → Closed testing → create a track, upload `PakkaBill-2.0.aab`, add **at least 12 testers** (their Gmail addresses) and keep them opted in for **14 days**. Share the opt-in link with them.
+5. **Testing first (required for new personal accounts)**: Testing → Closed testing → create a track, upload the signed `PakkaBill.aab`, add **at least 12 testers** (their Gmail addresses) and keep them opted in for **14 days**. Share the opt-in link with them.
 6. **App signing**: on the first upload, keep **"Use Google-generated app signing key"** (recommended). The key sent with this app is your **upload key**; keep it and its password safe, it signs every update.
 7. **After the first upload**: Play Console → Test and release → App integrity → App signing: copy the **SHA-256 certificate fingerprint** of the *App signing key* and send it to update `/.well-known/assetlinks.json`, so pakkabill1.vercel.app links open straight in the Play version of the app.
 8. **Production**: after 14 days of testing, apply for production access (a few questions about your testing), then Production → Create release → upload the bundle → Review and roll out.
