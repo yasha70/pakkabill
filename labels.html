@@ -290,6 +290,22 @@ dialog.sz.fb { display: block; position: fixed; top: 16px; left: 0; right: 0; ma
     return Object.keys(sp).sort(function (a, b) { return /[.,;:]$/.test(a) - /[.,;:]$/.test(b) || sp[b] - sp[a] || (b === key) - (a === key) || (a < b ? -1 : 1); })[0];
   }
   function joinSku(a, b) { return a + (/[-_/(]$/.test(a) || /^[-_/)]/.test(b) ? '' : ' ') + b; }
+  // A quantity is a whole number. A long size ("Free-Size: 30-34") or SKU can run on under the Qty
+  // heading, so its last words land in the Qty cell ("30-34 1"): they go back to the column they ran
+  // from, words after the number to the column on the right, and Qty keeps just its number.
+  function splitQty(cell, cols) {
+    var q = cell.qty;
+    if (!q || /^\d{1,4}\.?$/.test(q)) return cell;
+    var ks = cols.map(function (c) { return c.k; }), i = ks.indexOf('qty'), left = ks[i - 1], right = ks[i + 1];
+    var ts = q.split(' '), n = -1;
+    for (var j = ts.length - 1; j >= 0; j--) if (/^\d{1,4}\.?$/.test(ts[j])) { n = j; break; }
+    var before = (n < 0 ? ts : ts.slice(0, n)).join(' '), after = n < 0 ? '' : ts.slice(n + 1).join(' ');
+    if ((before && !left) || (after && !right)) return cell; // nowhere to put them back: keep the row as read
+    if (before) cell[left] = !cell[left] ? before : left === 'sku' ? joinSku(cell[left], before) : cell[left] + ' ' + before;
+    if (after) cell[right] = cell[right] ? after + ' ' + cell[right] : after;
+    cell.qty = n < 0 ? '' : ts[n];
+    return cell;
+  }
 
   // The "Product Details" table on a Meesho label: SKU | Size | Qty | Color | Order No.
   function parseLabel(ls) {
@@ -304,7 +320,9 @@ dialog.sz.fb { display: block; position: fixed; top: 16px; left: 0; right: 0; ma
       if (L.words.some(function (w) { return keyOf(w.s) === 'sku'; })) break;
       var cell = cellsOf(L, cols);
       var hasQ = cols.some(function (c) { return c.k === 'qty'; });
-      if (cell.sku && (!hasQ || /\d/.test(cell.qty || '') || cell.order)) {
+      var isRow = cell.sku && (!hasQ || /\d/.test(cell.qty || '') || cell.order);
+      splitQty(cell, cols);
+      if (isRow) {
         rows.push({ sku: cell.sku, size: cell.size || '', qty: cell.qty || '', color: cell.color || '', order: cell.order || '' });
       } else if (rows.length) {
         var r = rows[rows.length - 1];
@@ -384,6 +402,7 @@ dialog.sz.fb { display: block; position: fixed; top: 16px; left: 0; right: 0; ma
       var cell = cellsOf(L, cols), near = prevY - L.y <= 2.6 * Math.max(L.h, 6);
       var sn = kind === 'courier' && cell.sn && cell.sn.match(/^(\d{1,5})\.?$/);
       var start = kind === 'courier' ? !!sn : !!(cell.sku && /\d/.test(cell.qty || ''));
+      splitQty(cell, cols);
       if (start) {
         cur = { n: sn ? +sn[1] : out.rows.length + 1, sku: cell.sku || '', size: cell.size || '', qty: cell.qty || '', color: cell.color || '', order: cell.order || '', awb: cell.awb || '', courier: out.courier };
         out.rows.push(cur);

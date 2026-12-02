@@ -71,6 +71,17 @@ const INV = [it('TAX INVOICE', 250, 435, 11), it('Original For Recipient', 470, 
   ok(r.ok, 'one-run table is read');
   eq(r.rows.length && [r.rows[0].sku, r.rows[0].size, r.rows[0].qty], ['KURTI-RED-2', 'M', 1], 'one-run table: SKU, size, qty');
 }
+/* 4b. a long size that runs on under the Qty heading ("Free-Size: 30-34 2" as one run, as in
+   android/ci/Meesho-labels-sample.pdf), or as its own text next to the quantity */
+{
+  const run = read(top('Valmo', 'VL0081234569').concat(HEAD, [it('BLOUSE-GRN', 28, 622), it('Free-Size: 30-34 2', 160, 622), it('Green', 255, 622), it('260000000000004_1', 310, 622)], INV));
+  eq(run.rows, [{ sku: 'BLOUSE-GRN', size: 'Free-Size: 30-34', qty: 2, color: 'Green', order: '260000000000004_1' }], 'size running under Qty: whole size kept, qty 2 (not 1)');
+  const own = read(top('Valmo', 'VL0081234570').concat(HEAD, row(622, 'BLOUSE-GRN', 'Free-Size: 30-34', 3, 'Green', '260000000000005_1'), INV));
+  eq(own.rows.map((x) => [x.size, x.qty]), [['Free-Size: 30-34', 3]], 'size and qty as separate texts: whole size, qty 3');
+  eq(L.blouseSize(run.rows[0].size), 'XL', 'the whole size counts as XL (32), not as a plain Free Size');
+  const multi = read(top('Valmo', 'VL0081234571').concat(HEAD, [it('PGRBW005', 28, 622), it('Free Size 36 1', 160, 622), it('Multi Color', 228, 622), it('260000000000006_1', 310, 622)], INV));
+  eq(multi.rows.map((x) => [x.size, x.qty, x.color]), [['Free Size 36', 1, 'Multi Color']], 'a number at the end of the size goes back to Size; colour words starting under Qty go to Color');
+}
 /* 5. pages that are not labels */
 {
   eq(read([]).why, 'image', 'page without text: picture');
