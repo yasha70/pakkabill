@@ -477,7 +477,7 @@ name. A cancelled number is shown in red.
 | Bills a month | set in admin (15) | unlimited |
 | Shops (GSTINs) | 1 | up to 10 |
 | Cloud backup and sync | only if the admin allows (first shop, 3 MB) | every shop, 30 MB |
-| Designs | Carbon, Modern, Classic, Ledger, Plain | + Royal, Elegant, Boutique |
+| Designs (20) | 11: Carbon, Modern, Classic, Ledger, Plain, Trader, Compact, Bill book, Minimal, Corporate and Bold | all 20: + Royal, Elegant, Boutique, Studio, Utsav, Prism, Sapphire, Rangoli and Zari |
 | Logo and signature, PDF / share / WhatsApp, GSTR-1 JSON | – | ✓ |
 
 - **Free trial:** every new account gets Pro free for `trialDays` (admin → Settings, default 7, 0 turns
@@ -626,11 +626,14 @@ The top of the Help page is a chat with the PakkaBill assistant (`#/support?chat
 `api/_lib/chat.js`). Customers ask in their own words, in English or Hinglish (voice input in
 Chrome), and get an answer in seconds with one-tap buttons and follow-up suggestions:
 
-- **How to use**: `api/_lib/guide.js` has 34 how-to articles written from the app's real screens
+- **How to use**: `api/_lib/guide.js` has 54 how-to articles written from the app's real screens
   (making bills, estimates, WhatsApp, PDF, printing, items, parties, shop details, logo, designs,
-  UPI and bank, numbering, GST rules, GST summary, GSTR-1 JSON, backup, install, Meesho tools,
-  Pro and payments…). The built-in search understands common Hinglish and answers 76 of 76 test
-  questions correctly.
+  UPI and bank, numbering, GST rules, GST summary, GSTR-1 JSON, backup, install, every Meesho tool:
+  P&L, Labels & packing, Label cropper, Low shipping image, Auto listing, Meesho listing and Lens,
+  Pro and payments…). The built-in search understands common Hinglish and Hindi. Tests:
+  `node test/guide-audit.js` (questions for every tool in English, Hinglish and Hindi; every page in
+  the menu has an article; every suggestion on the Help page gets an answer; every one-tap button an
+  answer offers exists in the app; Help-page tickets get the right quick answer).
 - **Problems**: the same checks as tickets (account, plan, payments, UTR, app version) run first,
   so "paid but Pro not active" gets that customer's real payment status.
 - **Talk to a person** sends the chat to the team as a ticket (straight to a person).
@@ -646,7 +649,7 @@ Greetings, payment approvals and refunds never go to the AI.
 
 - Understands Hindi in Devanagari ("बिल कैसे बनाएं"), Hinglish and spelling mistakes ("invoce",
   "whatsap"); 112 of 112 test questions answered correctly.
-- 47 answers, including honest ones for what PakkaBill does not do yet (credit notes, e-invoice,
+- 54 answers, including honest ones for what PakkaBill does not do yet (credit notes, e-invoice,
   stock, purchases, staff logins, other languages) with what to do instead.
 - Answers from the customer's own records: "Am I on Pro?" (end date, days left, pending payment),
   "Is my app up to date?", "Any reply on my ticket?".

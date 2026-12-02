@@ -20,7 +20,8 @@ const MAX_BOT_REPLIES = 3;
 const SETTINGS_KEY = 'assist:settings';
 
 // One-tap fixes the app knows how to run. Labels live in the app (support.js).
-const ACTIONS = ['update', 'refresh_plan', 'plan', 'login', 'shop', 'reports', 'gstr1', 'new_bill', 'items', 'parties', 'listing', 'lens', 'pnl', 'tickets', 'help_center', 'shops'];
+const ACTIONS = ['update', 'refresh_plan', 'plan', 'login', 'shop', 'reports', 'gstr1', 'new_bill', 'items', 'parties', 'listing', 'lens', 'pnl', 'tickets', 'help_center', 'shops',
+  'labels', 'crop', 'lowship', 'autolist'];
 const OUTCOMES = ['answered', 'escalate', 'ack'];
 const PRIORITIES = ['low', 'normal', 'high', 'urgent'];
 const RANK = { low: 0, normal: 1, high: 2, urgent: 3 };
@@ -31,7 +32,7 @@ const PROBLEM_KB = {
   pdf: 'pdf', print: 'print', limit: 'limit', design: 'design', logo: 'logo', lost: 'lost',
   paid_not_active: 'payment', utr_error: 'payment', renew: 'payment', refund: 'payment',
   tax_wrong: 'gst', hsn: 'gst', gstr1: 'gstr1',
-  listing: 'listing', pnl: 'pnl', lens: 'lens',
+  listing: 'listing', pnl: 'pnl', lens: 'lens', labels: 'labels', crop: 'crop', lowship: 'lowship', autolist: 'autolist',
   blank: 'blank', slow: 'blank', button: '', error: '',
   login: 'login', forgot: 'login', newphone: 'backup', install: 'install',
 };
@@ -223,8 +224,8 @@ const KB = [
   },
   {
     id: 'design', cats: ['bills'],
-    re: /design|template|royal|elegant|boutique|studio|utsav|prism|trader|bill ?book|compact|colou?r|look(s)? of (the )?bill|format/i,
-    text: (f) => `You can change the bill design from the Design picker when you make or edit a bill. There are 14: Carbon, Modern, Classic, Ledger, Plain, Trader (the full GST format in boxes), Compact (30+ items on one page) and Bill book (with Rs. and P. columns) are free${f.locked ? '; Royal, Elegant, Boutique, Studio, Utsav and Prism are part of PakkaBill Pro' : ', and so are Royal, Elegant, Boutique, Studio, Utsav and Prism right now'}. You can also pick your brand colour on the Shop page.`,
+    re: /design|template|royal|elegant|boutique|studio|utsav|prism|sapphire|rangoli|zari|trader|bill ?book|compact|colou?r|look(s)? of (the )?bill|format/i,
+    text: (f) => `You can change the bill design from the Design picker when you make or edit a bill. There are 20: Carbon, Modern, Classic, Ledger, Plain, Trader (the full GST format in boxes), Compact (30+ items on one page), Bill book (with Rs. and P. columns), Minimal, Corporate and Bold are free${f.locked ? '; Royal, Elegant, Boutique, Studio, Utsav, Prism, Sapphire, Rangoli and Zari are part of PakkaBill Pro' : ', and so are Royal, Elegant, Boutique, Studio, Utsav, Prism, Sapphire, Rangoli and Zari right now'}. You can also pick your brand colour on the Shop page.`,
     actions: ['shop'], outcome: 'answered',
   },
   {
@@ -254,8 +255,8 @@ const KB = [
   {
     id: 'gstr1', cats: ['gst'],
     re: /gstr|gstr-?1|json|return|filing|file (my )?gst|b2b|b2cs?|summary|report|amazon|mtr/i,
-    text: (f) => `Open "GST summary", choose the month, and you get the B2B, B2C and HSN tables from your bills.${f.locked && f.plan && !f.plan.pro ? ' The GSTR-1 JSON file for the GST portal is part of PakkaBill Pro.' : ' Tap the GSTR-1 JSON button to download the file and upload it on the GST portal (Returns → GSTR-1 → Prepare offline → Upload).'} Cancelled bills and estimates are left out automatically. For Amazon or Meesho sales, add the marketplace report on the same page.`,
-    actions: (f) => (f.locked && f.plan && !f.plan.pro ? ['reports', 'plan'] : ['reports']), outcome: 'answered',
+    text: (f) => `Open "GST summary" and choose the month: under "Files for GST filing" you get the GSTR-1 B2B, B2C summary and HSN files from your bills. Cancelled bills and estimates are left out automatically.${f.locked && f.plan && !f.plan.pro ? ' The GSTR-1 JSON file for the GST portal is part of PakkaBill Pro.' : ' For the file the GST portal takes, open "GSTR-1 JSON": add your Meesho, Amazon or Flipkart reports (bills made in PakkaBill can be added too), go through the steps and tap "GSTR1 Json Download", then upload it on the portal (Returns → GSTR-1 → Prepare Offline → Upload).'}`,
+    actions: (f) => (f.locked && f.plan && !f.plan.pro ? ['reports', 'plan'] : ['reports', 'gstr1']), outcome: 'answered',
   },
   {
     id: 'listing', cats: ['meesho'],
@@ -272,7 +273,7 @@ const KB = [
   {
     id: 'lens', cats: ['meesho'],
     re: /lens|competitor|rival|price check|other sellers?|insight/i,
-    text: () => 'Meesho Lens compares a product with other sellers. Open "Meesho Lens", paste the Meesho product link or search words, and it shows prices, ratings and what the top listings do differently. It needs internet, and Meesho sometimes limits how often it can be checked; if it shows no results, wait a few minutes and try again.',
+    text: () => 'Meesho Lens shows other sellers\' prices, sales speed and return risk for the Meesho product pages you open. On a laptop, download the PakkaBill Lens extension from the Meesho Lens page, load it in Chrome or Edge and open products on meesho.com. On a phone, tap "Copy the Lens bookmark", save it as a Chrome bookmark, open a product on meesho.com in Chrome (not the Meesho app) and tap the bookmark.\n\nIf Lens shows nothing, make sure you opened a product page (its link has /p/ in it), then come back to the Meesho Lens page. Open the same products again on later days to see how fast they sell.',
     actions: ['lens'], outcome: 'answered',
   },
   {
@@ -294,6 +295,31 @@ const KB = [
     re: /(blank|white|black|empty) (screen|page)|not (open|load|start|work)|won'?t (open|load|start)|(does|is)n'?t (open|load|work)|crash|stuck|hang|freez|keeps? loading|loading (only|forever)|khul(ta|ti|na)? nahi|nahi khul|band ho|chal nahi|kaam nahi|error aa|not responding|slow/i,
     text: () => 'This usually happens when the phone is still running an older copy of PakkaBill. Tap "Update PakkaBill now" below: it downloads the latest version and restarts the app. Your bills and settings stay safe on this phone.\n\nIf it still happens after that, reply here with a screenshot and tell us which page you were on.',
     actions: ['update'], outcome: 'answered',
+  },
+  // The Meesho tools added later. Last, so a tie with an older answer keeps the older one.
+  {
+    id: 'labels', cats: ['meesho'],
+    re: /\blabels?\b|packing chart|pick ?list|manifest|ready to ship|size groups?/i,
+    text: () => 'In "Labels & packing", add the labels PDF and the manifest PDF of your Ready to Ship orders from Meesho together, from the same day. Labels are checked against the manifest both ways and anything missing is named on the page; pages PakkaBill cannot read are kept at the end in their original order. How sizes are counted comes from "Count sizes in groups" and "Change size groups".\n\nIf a count or the order still looks wrong, reply with a screenshot and the SKU or order number.',
+    actions: ['labels'], outcome: 'answered',
+  },
+  {
+    id: 'crop', cats: ['meesho', 'bug'],
+    re: /crop|cropper|white space|empty space|thermal|4 ?x ?[46]\b/i,
+    text: () => 'In "Label cropper", pick the Label size of your label roll: "4 × 4 inch" or "4 × 6 inch" makes every page exactly that size, and "Any size" only cuts the empty space. When printing, choose the same paper size, Actual size (100%, not Fit) and no margins, or the printer shrinks the label.\n\nIf a label is cut in the wrong place, reply with a screenshot of that page.',
+    actions: ['crop'], outcome: 'answered',
+  },
+  {
+    id: 'lowship', cats: ['meesho'],
+    re: /low shipping|shipping (charge|cost|price)|shipping kam|kam shipping|photo versions?|image versions?|pb shipping/i,
+    text: () => 'In "Low shipping image" the versions are made on your device from your own photo. For Meesho\'s real shipping of each one: on a laptop use the PakkaBill Lens extension ("Check in Meesho"); on a phone tap "Open Meesho", upload your own photo once in Add Single Catalog, then tap the PB Shipping bookmark. If Meesho shows no price or says you are logged out, log in to the supplier panel again and start the check once more. You can always type the shipping Meesho shows under a version.\n\nIf it still does not work, reply with a screenshot.',
+    actions: ['lowship'], outcome: 'answered',
+  },
+  {
+    id: 'autolist', cats: ['meesho'],
+    re: /auto ?list|auto ?fill|single catalog|fill (the )?(meesho )?form/i,
+    text: () => 'Auto listing fills Meesho\'s Add Single Catalog form with the free PakkaBill Lens extension on a laptop (Chrome or Edge), or inside the Android app. If "Send to Meesho" is grey, the extension is missing or too old: download PakkaBill Lens again from the Auto listing page, load it the same way and reload the page. In Meesho open Add Single Catalog and tap Fill in the PakkaBill panel; boxes it could not fill are listed with a Point button. PakkaBill never submits: check the form and submit it yourself.\n\nIf a box keeps filling wrong, reply with a screenshot and the category.',
+    actions: ['autolist'], outcome: 'answered',
   },
 ];
 
@@ -454,7 +480,7 @@ const SYSTEM = `You are the PakkaBill support assistant. PakkaBill is a GST bill
 What PakkaBill does:
 - Bills: GST tax invoices and estimates. Tax is CGST+SGST when the buyer's state equals the shop's state, IGST otherwise. Items page holds products with HSN and GST rate; Parties page holds customers with state/GSTIN; Shop page holds shop details, logo, signature, brand colour, and "Download backup" / "Restore from backup".
 - Bills are stored only on the customer's device (in the browser). PakkaBill has no server copy of bills. Lost data can only come back from a backup file or from another browser/device where it still exists.
-- Designs (14): Carbon, Modern, Classic, Ledger, Plain, Trader, Compact and Bill book are free; Royal, Elegant, Boutique, Studio, Utsav and Prism are Pro (when Pro is enforced).
+- Designs (20): Carbon, Modern, Classic, Ledger, Plain, Trader, Compact, Bill book, Minimal, Corporate and Bold are free; Royal, Elegant, Boutique, Studio, Utsav, Prism, Sapphire, Rangoli and Zari are Pro (when Pro is enforced).
 - Columns on the bill: tap the chips above Items (or on the bill, or Shop > Columns on your bills for new bills): HSN code, Item code, Description, Size, Colour, MRP (shows what the buyer saves, and warns if the price with GST is above MRP), Unit column, Rate with GST, Tax split per item (CGST and SGST, or IGST). HSN always shows on bills to GST-registered buyers.
 - Free plan: a monthly number of bills (given in the findings), estimates don't count, resets on the 1st. Pro adds unlimited bills, PDF download, WhatsApp sharing, logo and signature, GSTR-1 JSON export, Pro designs.
 - Pro payment: the customer pays the shop's UPI QR on the Plan page and submits the 12-digit UTR. A person checks the UTR against the bank statement and approves it, usually within a few hours. Nobody can approve a payment automatically.
@@ -472,7 +498,7 @@ Rules:
 - If the customer is not logged in, do not describe any account details from the findings.
 - If a screenshot is attached, read it and use what it shows.
 - outcome: "answered" if your reply should fix it or asks the customer for something specific; "escalate" when a person must act (payment approval, refund, password reset, lost data, a bug you cannot explain); "ack" for suggestions.
-- actions: the one-tap buttons shown under your reply, most useful first, at most 3. update = update the app; refresh_plan = reload the Pro status from the server; plan = open the Plan page; login = open the log-in page; shop, reports (GST summary), new_bill, items, parties, listing, lens, pnl = open that page. Mention the button by its purpose in the reply ("tap Update PakkaBill now below").
+- actions: the one-tap buttons shown under your reply, most useful first, at most 3. update = update the app; refresh_plan = reload the Pro status from the server; plan = open the Plan page; login = open the log-in page; shop, reports (GST summary), gstr1 (GSTR-1 JSON), new_bill, items, parties, listing, lens, pnl, labels (Labels & packing), crop (Label cropper), lowship (Low shipping image), autolist (Auto listing) = open that page. Mention the button by its purpose in the reply ("tap Update PakkaBill now below").
 - If already_tried_quick_fix is true, the customer has already read the draft answer and it did not help: do not repeat it. Give a different next step if there is one, tell them the team has their ticket, and use outcome "escalate".
 - summary: one line for the support team saying what the problem is and what you found.`;
 

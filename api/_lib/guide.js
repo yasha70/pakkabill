@@ -75,8 +75,8 @@ const ARTICLES = [
   },
   {
     id: 'design', related: ['columns', 'logo', 'print', 'pro'], topic: 'setup', title: 'Change bill design and colour',
-    q: ['design', 'template', 'bill design', 'colour', 'color', 'theme of bill', 'royal', 'elegant', 'boutique', 'carbon', 'modern', 'classic', 'ledger', 'plain', 'trader', 'compact', 'bill book', 'billbook', 'studio', 'utsav', 'prism', 'format change', 'accent'],
-    text: (ctx) => `On the Shop page under "Look of your bills", pick a Design (Carbon, Modern, Classic, Ledger, Plain, Trader, Compact, Bill book, Royal, Elegant, Boutique, Studio, Utsav, Prism) and an Accent colour. New bills use it. To change one bill, use the Bill design picker while making it or the design buttons on the bill itself.${ctx.locked ? ' Royal, Elegant, Boutique, Studio, Utsav and Prism are part of PakkaBill Pro.' : ''}`,
+    q: ['design', 'template', 'bill design', 'colour', 'color', 'theme of bill', 'royal', 'elegant', 'boutique', 'carbon', 'modern', 'classic', 'ledger', 'plain', 'trader', 'compact', 'bill book', 'billbook', 'minimal', 'corporate', 'studio', 'utsav', 'prism', 'sapphire', 'rangoli', 'zari', 'format change', 'accent'],
+    text: (ctx) => `On the Shop page under "Look of your bills", pick one of the 20 designs (Carbon, Modern, Classic, Ledger, Plain, Trader, Compact, Bill book, Minimal, Corporate, Bold, Royal, Elegant, Boutique, Studio, Utsav, Prism, Sapphire, Rangoli, Zari) and an Accent colour. New bills use it. To change one bill, use the Bill design picker while making it or the design buttons on the bill itself.${ctx.locked ? ' Royal, Elegant, Boutique, Studio, Utsav, Prism, Sapphire, Rangoli and Zari are part of PakkaBill Pro.' : ''}`,
     actions: ['shop'],
   },
   {
@@ -136,7 +136,7 @@ const ARTICLES = [
   {
     id: 'gstr1_json', related: ['gst_summary', 'pnl', 'pro'], topic: 'gst', title: 'GSTR-1 JSON from Meesho, Amazon or Flipkart reports',
     q: ['gstr1 json', 'gstr-1', 'gstr 1', 'json file', 'meesho gst', 'amazon gst', 'flipkart gst', 'tcs', 'marketplace gst', 'file gstr1', 'gst portal upload', 'tcs_sales', 'tax invoice details', 'mtr'],
-    text: (ctx) => `Open "GSTR-1 JSON"${PRO_NOTE(ctx)} (in Tools, or from the GST summary page).\n1. Add your marketplace GST reports: Meesho needs three (tcs_sales.xlsx, tcs_sales_return.xlsx, Tax_invoice_details.xlsx); Amazon and Flipkart each use one GST report. You can add several at once, and the GST portal's TCS file to cross-check.\n2. Check Return details: your GSTIN, Monthly or Quarterly, the return month.\n3. Tap "Download GSTR-1 JSON".\n4. On gst.gov.in open Returns Dashboard, pick the period, GSTR-1 → Prepare Offline → Upload, select the file, check the summary, then file.\n\nThe reports are read on your device and never sent anywhere.`,
+    text: (ctx) => `Open "GSTR-1 JSON"${PRO_NOTE(ctx)} (in Tools, or from the GST summary page). It goes in steps:\n1. GST Profile: Monthly or Quarterly (QRMP) and the return month; your GSTIN fills in from the reports. You can add all your reports here at once.\n2. Import Data: a card for each platform (Meesho, Amazon, Amazon B2B, Flipkart, GST Portal TCS) says which reports it needs and shows Uploaded when done. Meesho needs three (tcs_sales, tcs_sales_return, Tax_invoice_details); Amazon and Flipkart each use one GST report.\n3. View statement, then Next: TCS Report to compare with the operators' GSTR-8 (optional).\n4. Generate GSTR1, then tap "GSTR1 Json Download" (there is also the GSTR-1 Excel and an "Excel for your CA").\n5. On gst.gov.in open Returns Dashboard, pick the period, GSTR-1 → Prepare Offline → Upload, select the file, check the summary, then file.\n\nThe reports are read on your device and never sent anywhere.`,
     actions: ['gstr1'],
   },
   {
@@ -200,9 +200,37 @@ const ARTICLES = [
     actions: ['pnl'],
   },
   {
+    id: 'labels', related: ['crop', 'pnl', 'listing'], topic: 'meesho', title: 'Sort Meesho labels and make a packing chart',
+    q: ['sort labels', 'sort label', 'label sort', 'meesho labels', 'shipping labels', 'labels in order', 'label order', 'packing chart', 'packing list', 'pick list', 'picklist', 'manifest',
+      'label pdf', 'sku wise', 'size wise', 'courier wise', 'ready to ship', 'size groups', 'count sizes', 'blouse sizes', 'l xl xxl', 'label kaise sort kare', 'labels sort karna'],
+    text: () => 'Open "Labels & packing" (on Home: Sort labels). In the Meesho supplier panel download the labels PDF and the manifest PDF of your Ready to Ship orders, then add both here (you can pick them together). PakkaBill reads every label and the manifest and makes one PDF: a packing chart (pieces of each SKU and size, with tick boxes), your labels in "SKU, then size" or "Size, then SKU" order, then the manifest. Labels are checked against the manifest both ways.\n\nUnder Page pick "Label only, 4×6 inch" or "Label only, 4×4 inch" for a thermal printer, or "Cut empty space" to keep the label and invoice but cut the blank area. "Count sizes in groups" counts blouse inch sizes as L / XL / XXL, and "Change size groups" sets your own groups for any product. Then tap "Download sorted PDF". The packing chart also downloads on its own: "Download packing chart (PDF)", "Excel (CSV)" or "Copy for WhatsApp". Files stay on your device.',
+    actions: ['labels'],
+  },
+  {
+    id: 'crop', related: ['labels', 'print'], topic: 'meesho', title: 'Label cropper: labels for a thermal printer (4×4 or 4×6)',
+    q: ['label cropper', 'crop label', 'crop labels', 'crop pdf', 'cut label', 'label crop', 'empty space', 'white space', 'blank space', 'thermal printer', 'label printer', '4x4', '4x6',
+      '4x4 label', '4x6 label', 'label print', 'print label', 'label size', 'one label per page', 'label crop kaise kare'],
+    text: () => 'Open "Label cropper" (side menu under More tools, or All tools) and add your label PDFs; many at once is fine. Under Label size pick "4 × 4 inch" or "4 × 6 inch": every page becomes exactly that size with the label alone, turned upright, so each label prints on one label of your thermal printer. "Margin" sets the space inside the label. "Any size" only cuts the empty white space under each label ("Also cut top and sides" trims every edge). Text and barcodes stay sharp.\n\nTap "⬇ Download" for a file or "⬇ All in one PDF". When printing, choose the same paper size, Actual size (100%, not Fit) and no margins. To sort the labels by SKU and size as well, use Labels & packing.',
+    actions: ['crop'],
+  },
+  {
+    id: 'lowship', related: ['listing', 'autolist', 'lens'], topic: 'meesho', title: 'Low shipping image: the photo Meesho charges less shipping for',
+    q: ['low shipping', 'lower shipping', 'shipping charge', 'shipping cost', 'shipping kam', 'kam shipping', 'delivery charge', 'shipping image', 'photo versions', 'image versions',
+      'cheapest shipping', 'meesho shipping', 'shipping kam kaise kare', 'pb shipping'],
+    text: () => 'Meesho can charge a different shipping for photos of the same product that look almost the same. Open "Low shipping image" (on Home: Low shipping photo), search your Meesho category, add your main product photo and tap "Generate images". PakkaBill makes 12, 24 or 40 versions of your own photo with small changes (product size, background, light, frame), each under 1 MB.\n\nThen price them in Meesho: on a laptop with the PakkaBill Lens extension tap "Check in Meesho"; on a phone save the "PB Shipping" bookmark, tap "Open Meesho", upload your own photo once in Add Single Catalog and tap the bookmark. Meesho prices every version and the cheapest is marked. You can also type the shipping Meesho shows under any version. "Try 12 more like the cheapest" looks for an even lower price. Download "⬇ Cheapest", one version, or "⬇ All (ZIP)". Your photos never leave your device.',
+    actions: ['lowship'],
+  },
+  {
+    id: 'autolist', related: ['listing', 'lowship', 'lens'], topic: 'meesho', title: 'Auto listing: fill Meesho\'s catalogue form in one click',
+    q: ['auto listing', 'autolist', 'auto list', 'auto fill', 'autofill', 'fill meesho form', 'fill the form', 'form fill', 'single catalog', 'add single catalog', 'catalog form',
+      'catalogue form', 'listing template', 'automatically', 'auto upload'],
+    text: (ctx) => `Auto listing fills Meesho's Add Single Catalog form for you: details, sizes, prices, stock and photos. On a laptop it uses the free PakkaBill Lens extension (Chrome or Edge); the Android app does it inside the app.\n1. Open "Auto listing" and type your details once (Manufacturer, Packer, Country of origin, Brand).\n2. Make a template: pick a ready-made one under "Start from" (Readymade blouse, Saree, Kurti), or fill one product by hand in Meesho and tap "Save this form as a template" in the PakkaBill panel.\n3. "Add product photos": each photo becomes a product; add its name, colour, price and stock.\n4. Tap "Send to Meesho", open Add Single Catalog in Meesho and tap Fill in the PakkaBill panel.\n\nCheck every box and submit it yourself: PakkaBill never submits.${ctx.locked && !ctx.pro ? ' Free: 1 template and 5 products at a time; Pro: unlimited.' : ''}`,
+    actions: ['autolist'],
+  },
+  {
     id: 'pro', related: ['pay_how', 'limit', 'account'], topic: 'plan', title: 'PakkaBill Pro: what you get and prices',
     q: ['pro', 'premium', 'price', 'plan', 'subscription', 'kitne ka hai', 'kitne ka', 'pro kitne', 'how much', 'charges', 'fees', 'is it free', 'free hai', 'free app', 'pakkabill free', 'free to use', 'free or paid', 'cost of pro', 'paid plan', 'upgrade', 'free plan', 'benefits', 'kya milta hai', 'monthly price', 'yearly price'],
-    text: (ctx) => `PakkaBill Pro gives unlimited bills every month; up to 10 shops (GSTINs); cloud backup on every device you log in on; all 14 bill designs; your logo and signature; PDF download, share and WhatsApp; and GSTR-1 JSON from marketplace reports. It costs ₹${ctx.prices.monthly} a month or ₹${ctx.prices.yearly} a year${ctx.trialDays ? `, and every new account gets ${ctx.trialDays} days of Pro free` : ''}. The free plan has ${ctx.freeBills} bills a month (estimates don't count), one shop, the other five designs and printing.\n\nTo buy: open the Plan page, log in or create an account, choose a plan, pay the UPI QR and enter the 12-digit UTR. We switch Pro on after checking it, usually within a few hours.`,
+    text: (ctx) => `PakkaBill Pro gives unlimited bills every month; up to 10 shops (GSTINs); cloud backup on every device you log in on; all 20 bill designs; your logo and signature; PDF download, share and WhatsApp; and GSTR-1 JSON from marketplace reports. It costs ₹${ctx.prices.monthly} a month or ₹${ctx.prices.yearly} a year${ctx.trialDays ? `, and every new account gets ${ctx.trialDays} days of Pro free` : ''}. The free plan has ${ctx.freeBills} bills a month (estimates don't count), one shop, 11 bill designs and printing.\n\nTo buy: open the Plan page, log in or create an account, choose a plan, pay the UPI QR and enter the 12-digit UTR. We switch Pro on after checking it, usually within a few hours.`,
     actions: ['plan'],
   },
   {
@@ -329,6 +357,7 @@ const SYN = {
   'बैंक': 'bank', 'डार्क': 'dark', 'इंस्टॉल': 'install', 'डाउनलोड': 'download', 'कीमत': 'price', 'दाम': 'price', 'मुफ्त': 'free', 'फ्री': 'free', 'तारीख': 'date',
   'पुराना': 'old', 'ढूंढें': 'find', 'खोजें': 'find', 'हिंदी': 'hindi', 'भाषा': 'language', 'सुरक्षित': 'safe', 'यूनिट': 'unit', 'छापें': 'print', 'कितना': 'kitna', 'कितने': 'kitna',
   'नहीं': 'nahi', 'नही': 'nahi', 'बन': 'ban', 'खुल': 'khul', 'चल': 'chal', 'दिख': 'dikh',
+  'लेबल': 'label', 'लेबलों': 'label', 'सॉर्ट': 'sort', 'सोर्ट': 'sort', 'शिपिंग': 'shipping', 'चार्ज': 'charge', 'कम': 'kam', 'फोटो': 'photo', 'फ़ोटो': 'photo', 'मैनिफेस्ट': 'manifest',
   'लगाएं': 'add', 'लगाये': 'add', 'लगाए': 'add', 'लगाना': 'add', 'डालें': 'add', 'जोड़ें': 'add', 'जोड़ना': 'add', 'बदलें': 'change', 'बदलना': 'change', 'निकालें': 'download',
 };
 const STOP = new Set(('a an the to i my me is are am do does can how what where why when which in on of for and or with it this that please pls plz ka ki ke ko se me mein hai hain kya kaise kese kar karna kare karu karo tha thi ho hoga raha rahi want need help about you your pakkabill pakka '
