@@ -221,7 +221,10 @@
       });
     })).then(function (shops) { st.shops = shops; st.active = active; draw(el); });
     if (a) {
-      api('pay').then(function (j) { st.pay = j; }).catch(function (e) { st.pay = { error: e.message }; }).then(function () { draw(el); });
+      // payments switched off in admin (pb-cfg from /api/config): nothing to list, and no 503 to ask for
+      var c = ls('pb-cfg');
+      if (c && c.enabled === false) st.pay = { error: 'off' };
+      else api('pay').then(function (j) { st.pay = j; }).catch(function (e) { st.pay = { error: e.message }; }).then(function () { draw(el); });
       api('support', { action: 'list', guests: ls('pb-support-guest') || [] }).then(function (j) { st.tickets = j; }).catch(function (e) { st.tickets = { error: e.message }; }).then(function () { draw(el); });
     }
     if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(function (e) { st.dev.used = e.usage || 0; draw(el); }).catch(function () {});

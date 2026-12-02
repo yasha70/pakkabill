@@ -141,7 +141,7 @@
 `;
 
   function extHtml() {
-    if (!S.ext) return `<div class="pal-ext"><span>On a laptop, the free <b>PakkaBill Lens</b> extension (Chrome or Edge) fills Meesho's form.</span><a class="pal-btn pal-btn--ghost pal-btn--sm" href="/pakkabill-lens.zip" download>⬇ Get PakkaBill Lens</a><a class="pal-link" href="#/lens">How to install</a><span class="pal-note" style="margin:0">Already have it? Download it again (version ${NEED}), load it the same way and reload this page.</span></div>`;
+    if (!S.ext) return `<div class="pal-ext"><span>On a laptop, the free <b>PakkaBill Lens</b> extension (Chrome or Edge) fills Meesho's form.</span><a class="pal-btn pal-btn--ghost pal-btn--sm" href="/pakkabill-lens.zip" download>⬇ Get PakkaBill Lens</a><a class="pal-link" href="#/lens">How to install</a><span class="pal-note" style="margin:0">Already have it? Auto listing needs version ${NEED} or newer: download it again, load it the same way and reload this page.</span></div>`;
     if (verLess(S.ext, NEED)) return `<div class="pal-ext"><span>Your PakkaBill Lens is version ${esc(S.ext)}. Auto listing needs ${NEED}.</span><a class="pal-btn pal-btn--ghost pal-btn--sm" href="/pakkabill-lens.zip" download>⬇ Update PakkaBill Lens</a><span class="pal-note" style="margin:0">Unzip it over the old folder, tap Reload on the extension, then reload this page.</span></div>`;
     return `<div class="pal-ext is-ok">✓ PakkaBill Lens ${esc(S.ext)} is connected. Templates you save in Meesho appear here.</div>`;
   }

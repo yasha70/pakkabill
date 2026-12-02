@@ -94,6 +94,26 @@ function eq(a, b, what) { const A = JSON.stringify(a), B = JSON.stringify(b); ok
   a = await call(G);
   eq([a.body.cached, a.body.name, hits], [true, 'Kavya Fashions', 1], 'endpoint: second time uses the saved answer, no new paid lookup');
 
+  /* 6. IFSC on the Shop page: bank and branch from Razorpay's free directory (api/config.js?ifsc=) */
+  const ifscCall = (q, fetchFn) => new Promise((resolve, reject) => {
+    const res = { statusCode: 200, headers: {}, setHeader(k, v) { this.headers[k] = v; }, end(b) { resolve({ status: this.statusCode, body: JSON.parse(b) }); } };
+    gst.ifsc({ method: 'GET', url: '/api/config?ifsc=' + q, headers: { 'x-forwarded-for': '1.2.3.5' }, socket: {} }, res, q, fetchFn).catch((e) => resolve({ status: e.status, body: { error: e.message } }));
+  });
+  const SBI = { BANK: 'State Bank of India', IFSC: 'SBIN0000300', BRANCH: 'MUMBAI MAIN BRANCH', CITY: 'MUMBAI', DISTRICT: 'MUMBAI', STATE: 'MAHARASHTRA',
+    ADDRESS: 'MUMBAI MAIN BRANCH,  FORT,MUMBAI 400001', UPI: true, NEFT: true, IMPS: true, RTGS: true };
+  let asked = [];
+  a = await ifscCall(' sbin0000300 ', (url) => { asked.push(url); return Promise.resolve({ status: 200, ok: true, json: () => Promise.resolve(SBI) }); });
+  eq([a.status, a.body.bank, a.body.branch, a.body.ifsc, a.body.upi, asked[0]], [200, 'State Bank of India', 'MUMBAI MAIN BRANCH', 'SBIN0000300', true, 'https://ifsc.razorpay.com/SBIN0000300'],
+    'IFSC: bank and branch from the directory, spaces and small letters fine');
+  a = await ifscCall('SBIN0000300', () => { throw new Error('should not be asked again'); });
+  eq([a.status, a.body.cached, a.body.bank], [200, true, 'State Bank of India'], 'IFSC: the second time uses the saved answer');
+  a = await ifscCall('HDFC0009999', () => Promise.resolve({ status: 404, ok: false, json: () => Promise.resolve('Not Found') }));
+  eq([a.status, /typo/.test(a.body.error)], [404, true], 'IFSC: no such branch says check for a typo');
+  a = await ifscCall('ICIC0001234', () => Promise.reject(new Error('net')));
+  eq([a.status, /Type the bank and branch/.test(a.body.error)], [504, true], 'IFSC: directory unreachable, 504 asking to type the bank');
+  a = await ifscCall('SBIN000300', () => { throw new Error('not asked'); });
+  eq([a.status, /11 characters/.test(a.body.error)], [400, true], 'IFSC: a wrong-length code is refused before asking');
+
   console.log(`${checks - fails}/${checks} GST lookup checks passed`);
   if (fails) process.exit(1);
 })().catch((e) => { console.error(e); process.exit(1); });
