@@ -68,14 +68,26 @@ jobs:
           export KEY_PASS="${KEY_PASS:-$KS_PASS}"
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           KS="$RUNNER_TEMP/release.p12"
-          # the key's text as pasted: line breaks, spaces and a Windows byte-order mark are left out
-          printf '%s' "$KS_B64" | sed 's/^\xEF\xBB\xBF//' | tr -d ' \r\n\t' | base64 -d > "$KS" || {
-            echo "::error::ANDROID_KEYSTORE_BASE64 is not the key file in base64. Make key.txt again (README, Android app) and paste all of it."
+          # the key's text as pasted: plain or wrapped base64, Windows certutil's BEGIN/END lines,
+          # base64url, quotes, a byte-order mark... (.github/scripts/android-key.py; it prints PKCS12 or JKS)
+          KS_TYPE=$(python3 .github/scripts/android-key.py "$KS") || { echo "$KS_TYPE"; exit 1; }
+          # the password, the alias and the key's own password, each checked before signing so a wrong one says which
+          if ! keytool -list -keystore "$KS" -storetype "$KS_TYPE" -storepass:env KS_PASS > /dev/null 2>&1; then
+            echo "::error::The key file was read, but ANDROID_KEYSTORE_PASSWORD does not open it. Check that secret (the password you gave when the key was made)."
             exit 1
-          }
+          fi
+          if ! keytool -list -keystore "$KS" -storetype "$KS_TYPE" -storepass:env KS_PASS -alias "$KEY_ALIAS" > /dev/null 2>&1; then
+            HAS=$(keytool -list -keystore "$KS" -storetype "$KS_TYPE" -storepass:env KS_PASS 2>/dev/null | grep -i 'PrivateKeyEntry' | cut -d, -f1 | paste -sd, -)
+            echo "::error::ANDROID_KEY_ALIAS is not a key in the key file. The key file has: ${HAS:-no keys}. Set ANDROID_KEY_ALIAS to that name."
+            exit 1
+          fi
+          if [ "$KS_TYPE" = JKS ] && ! keytool -certreq -keystore "$KS" -storetype JKS -storepass:env KS_PASS -keypass:env KEY_PASS -alias "$KEY_ALIAS" > /dev/null 2>&1; then
+            echo "::error::ANDROID_KEY_PASSWORD does not open the key. Leave it empty if the key has the same password as the key file."
+            exit 1
+          fi
           "$BT/zipalign" -p -f 4 build-out/PakkaBill-unsigned.apk "$RUNNER_TEMP/aligned.apk"
-          "$BT/apksigner" sign --ks "$KS" --ks-type PKCS12 --ks-pass env:KS_PASS --key-pass env:KEY_PASS --ks-key-alias "$KEY_ALIAS" --out PakkaBill.apk "$RUNNER_TEMP/aligned.apk"
-          jarsigner -keystore "$KS" -storetype PKCS12 -storepass:env KS_PASS -keypass:env KEY_PASS -sigalg SHA256withRSA -digestalg SHA-256 \
+          "$BT/apksigner" sign --ks "$KS" --ks-type "$KS_TYPE" --ks-pass env:KS_PASS --key-pass env:KEY_PASS --ks-key-alias "$KEY_ALIAS" --out PakkaBill.apk "$RUNNER_TEMP/aligned.apk"
+          jarsigner -keystore "$KS" -storetype "$KS_TYPE" -storepass:env KS_PASS -keypass:env KEY_PASS -sigalg SHA256withRSA -digestalg SHA-256 \
             -signedjar PakkaBill.aab build-out/PakkaBill-unsigned.aab "$KEY_ALIAS" > /dev/null
           rm -f "$KS"
           "$BT/apksigner" verify PakkaBill.apk

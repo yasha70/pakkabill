@@ -283,8 +283,19 @@ then put the APK at `download/PakkaBill.apk` and update `download/app.json`. Eve
 higher `versionCode` and the same key.
 
 Publishing in one tap: add the key once as repository secrets (Settings → Secrets and variables →
-Actions): `ANDROID_KEYSTORE_BASE64` (the .p12 file in base64: `base64 -w0 pakkabill-release.p12`),
-`ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`pakkabill`) and `ANDROID_KEY_PASSWORD`. Then
+Actions): `ANDROID_KEYSTORE_BASE64` (the text inside key.txt, see below), `ANDROID_KEYSTORE_PASSWORD`,
+`ANDROID_KEY_ALIAS` (`pakkabill`) and `ANDROID_KEY_PASSWORD` (for a .p12 the same password, or empty).
+
+Making key.txt, in the folder that has `pakkabill-release.p12`:
+- Windows (PowerShell): `[Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path .\pakkabill-release.p12))) | Set-Content -NoNewline key.txt`
+- Windows (Command Prompt): `certutil -encode pakkabill-release.p12 key.txt`
+- Mac: `base64 -i pakkabill-release.p12 -o key.txt`; Linux: `base64 -w0 pakkabill-release.p12 > key.txt`
+
+Open key.txt, select all of its text, copy it and paste it as the secret's value (the text inside the
+file, not its name). Line breaks, certutil's BEGIN/END lines, base64url and quotes are all read
+(`.github/scripts/android-key.py`). If the secret still is not right, the run says why: a file name
+or a password pasted instead, text cut short, a wrong password or alias (it then names the aliases in
+the key file). Then
 Actions → "Publish Android app" → Run workflow (it also runs by itself after every passing "Android app" build on main, and publishes when the versionCode is higher than the website's). It takes the newest build from `main` whose "Android
 app" run passed, signs it, refuses a different key (phones could not update) or a versionCode that
 is not higher, commits `download/PakkaBill.apk` and `download/app.json` (the website serves them),
