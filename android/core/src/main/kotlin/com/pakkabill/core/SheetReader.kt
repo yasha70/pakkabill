@@ -1,6 +1,10 @@
 package com.pakkabill.core
 
 import java.io.ByteArrayInputStream
+import java.nio.ByteBuffer
+import java.nio.charset.CharacterCodingException
+import java.nio.charset.Charset
+import java.nio.charset.CodingErrorAction
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import javax.xml.parsers.SAXParserFactory
@@ -16,9 +20,11 @@ class SheetFile(val name: String, val size: Long, val sheets: List<Sheet>)
 class ReadResult(val files: List<SheetFile>, val problems: List<String>)
 
 /**
- * Reads Meesho downloads: Excel (.xlsx), CSV and ZIP files, also a ZIP inside a ZIP. Files are
- * recognised by their content, so a download saved without its extension still works.
- * Old .xls (Excel 97) files are not read; the seller is asked to save them as .xlsx.
+ * Reads the sellers' downloads (Meesho, Amazon, Flipkart, Shopify...): Excel (.xlsx), CSV, text
+ * (.txt, tab separated) and ZIP files, also a ZIP inside a ZIP. Files are recognised by their content,
+ * so a download saved without its extension still works. Text comes as UTF-8, UTF-16 (Amazon's
+ * transaction view) or Windows-1252. Old .xls (Excel 97) files are not read; the seller is asked to
+ * save them as .xlsx.
  */
 object SheetReader {
 
@@ -37,7 +43,7 @@ object SheetReader {
         when {
             isZip(bytes) -> {
                 val entries = try { unzip(bytes) } catch (e: Exception) {
-                    problems += "$b is damaged or not a real ZIP file. Download it again from Meesho."
+                    problems += "$b is damaged or not a real ZIP file. Download it again."
                     return
                 }
                 if (entries.containsKey("[Content_Types].xml") && entries.keys.any { it.startsWith("xl/") }) {
@@ -48,14 +54,14 @@ object SheetReader {
                 if (depth > 2) return
                 val before = files.size
                 for ((path, data) in entries) {
-                    if (junk(path) || !Regex("\\.(xlsx|xlsm|csv|txt|zip|xls)$", RegexOption.IGNORE_CASE).containsMatchIn(path)) continue
+                    if (junk(path) || !Regex("\\.(xlsx|xlsm|csv|txt|tsv|zip|xls)$", RegexOption.IGNORE_CASE).containsMatchIn(path)) continue
                     take(path, data, files, problems, depth + 1)
                 }
                 if (files.size == before) problems += "$b has no Excel or CSV files inside."
             }
             isOle(bytes) -> problems += "$b is an old Excel (.xls) file. Open it in Excel or Google Sheets and save it as .xlsx, then upload again."
             Regex("\\.(csv|txt|tsv)$", RegexOption.IGNORE_CASE).containsMatchIn(b) || looksLikeText(bytes) -> {
-                val text = String(bytes, Charsets.UTF_8).removePrefix("﻿")
+                val text = text(bytes)
                 files += SheetFile(if (b.contains('.')) b else "$b.csv", bytes.size.toLong(), listOf(Sheet("Sheet1", Csv.parse(text))))
             }
             else -> problems += "$b is not an Excel, CSV or ZIP file."
@@ -66,8 +72,27 @@ object SheetReader {
     private fun isZip(b: ByteArray) = b.size >= 4 && b[0] == 0x50.toByte() && b[1] == 0x4b.toByte() && (b[2] == 3.toByte() || b[2] == 5.toByte())
     private fun isOle(b: ByteArray) = b.size >= 4 && b[0] == 0xd0.toByte() && b[1] == 0xcf.toByte() && b[2] == 0x11.toByte() && b[3] == 0xe0.toByte()
     private fun looksLikeText(b: ByteArray): Boolean {
-        val head = String(b, 0, minOf(b.size, 2000), Charsets.UTF_8)
+        val head = text(b.copyOfRange(0, minOf(b.size, 2000)))
         return head.none { it.code in 0..8 } && Regex("[,\\t;].*\\n").containsMatchIn(head)
+    }
+
+    /** A text file's characters: UTF-16 with or without its byte-order mark, UTF-8, else Windows-1252. */
+    fun text(b: ByteArray): String {
+        fun u(i: Int) = b[i].toInt() and 0xff
+        if (b.size >= 2 && u(0) == 0xff && u(1) == 0xfe) return String(b, 2, b.size - 2, Charsets.UTF_16LE)
+        if (b.size >= 2 && u(0) == 0xfe && u(1) == 0xff) return String(b, 2, b.size - 2, Charsets.UTF_16BE)
+        if (b.size >= 3 && u(0) == 0xef && u(1) == 0xbb && u(2) == 0xbf) return String(b, 3, b.size - 3, Charsets.UTF_8)
+        // UTF-16 without a mark: in Latin text every other byte is zero
+        val n = minOf(b.size, 400) and 1.inv()
+        if (n >= 4) {
+            var even = 0
+            var odd = 0
+            for (i in 0 until n) if (b[i] == 0.toByte()) { if (i % 2 == 0) even++ else odd++ }
+            if (odd > n / 4 && even < n / 40) return String(b, 0, b.size and 1.inv(), Charsets.UTF_16LE)
+            if (even > n / 4 && odd < n / 40) return String(b, 0, b.size and 1.inv(), Charsets.UTF_16BE)
+        }
+        val dec = Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT)
+        return try { dec.decode(ByteBuffer.wrap(b)).toString() } catch (e: CharacterCodingException) { String(b, Charset.forName("windows-1252")) }
     }
 
     fun unzip(bytes: ByteArray): Map<String, ByteArray> {

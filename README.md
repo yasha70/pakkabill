@@ -7,7 +7,8 @@ The app opens on Home. The Meesho tools are the main navigation (sidebar: Home, 
 GSTR-1) shows a small bar of chips to move between them, with New bill; the Profile page shows the same
 bar so bills stay one tap away on a phone. The logo opens Home.
 
-- Meesho P&L: profit and loss and payment reconciliation from Meesho's payment report, with Excel and PDF.
+- Meesho P&L: profit and loss and payment reconciliation from the payment reports of Meesho, Amazon, Flipkart,
+  Shopify and any other platform, together or one by one, with Excel and PDF.
 - Labels & packing chart: a packing chart from Meesho's manifest (sizes counted in the seller's own groups for any product, blouse inches as L / XL / XXL to start), and shipping labels in SKU and size order, as one PDF.
 - Meesho Lens: competitor prices and sales.
 - Label cropper: cuts the empty white space under shipping labels in a PDF.
@@ -331,6 +332,31 @@ cost of goods with returns and RTO back in stock or written off, packaging and o
 size comes from the product name ("Combo of 2", "Pack of 5"), or from the letters before the number in
 the SKU (BPYG05 = 4 pieces) when the seller's names show their SKUs follow that rule. Downloads the P&L as
 Excel and PDF.
+
+The same tool reads the other platforms' payment reports, alone or next to Meesho's (all of them
+together, or one at a time with the platform chips above the P&L, Returns, Reconcile and Costs tabs):
+
+- Amazon: Payments, All statements, Download Flat File V2 (`.txt`, tab separated, one settlement per
+  file), the Date Range Report CSV and the Transaction view CSV (UTF-16 or UTF-8). Fees, refunds,
+  TCS, TDS, ads and subscription fees are read; reserve held back or released and transfers to the bank
+  are left out (neither income nor cost), and so are transactions Amazon has not released yet.
+- Flipkart: Payments, Reports, Settled transactions (Excel), every sheet: Orders, Ads, Storage & Recall,
+  MP Fee Rebate, TDS and TCS recovery. Weight, dimensions and slabs are not read as money.
+- Shopify: the orders export (Orders, Export, All orders, CSV) and Shopify Payments payout transactions
+  for the exact gateway fees. Without the payouts, Settings > Shopify costs takes the gateway fee (% of
+  prepaid orders) and the courier cost per parcel, applied to files already added too. Unpaid orders wait
+  in Reconcile; cancelled ones are not sales.
+- Any other platform (Myntra, Ajio, JioMart, the seller's own website): the first time a layout is seen,
+  the seller says once which columns hold the order number, payment date and amount paid (or sale and
+  refund), and the choice is kept by the file's headings (Settings > Other platforms' columns).
+
+Orders of other platforms are kept apart by platform (`pl`, ids `amazon:<order>`), so the same order
+number on two platforms never merges, and rows repeated across files are counted once. A file of the
+wrong kind says which report to download instead (Flipkart's orders report, Amazon's MTR and XML
+statements, Meesho's GST report, Shopify's products export). Words name the platform the numbers come
+from (Amazon, "your platforms" for all of them), in Hindi too, and Meesho-only sellers see exactly what
+they saw before. Tests: `node test/pnl-platforms-audit.js` (163 checks), and the engine runs the same
+in the Android app (Rhino).
 
 "What your numbers say" (`E.insights`, on the P&L tab, in the Excel file's Insights sheet, on page 2 of
 the full report and in the easy summary) works from the same totals as the statement, so it always agrees

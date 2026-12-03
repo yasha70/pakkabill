@@ -6,6 +6,80 @@
 (function () {
   'use strict';
   var D = {
+    /* other platforms (Amazon, Flipkart, Shopify, any other): a sentence written for Meesho is found with
+       the platform's name swapped for Meesho (see swap below), so only new sentences are here */
+    'All platforms': 'सभी प्लेटफ़ॉर्म',
+    'Platform': 'प्लेटफ़ॉर्म',
+    'Platforms': 'प्लेटफ़ॉर्म',
+    'P&L and reconciliation, all platforms': 'मुनाफ़ा-नुकसान और मिलान, सभी प्लेटफ़ॉर्म',
+    'Add your sales reports': 'अपनी बिक्री की रिपोर्ट जोड़ें',
+    'Meesho, Amazon, Flipkart, Shopify or any other platform: add the payment reports of each one you sell on. Rows that repeat across files are counted once.': 'Meesho, Amazon, Flipkart, Shopify या कोई और प्लेटफ़ॉर्म: जिस-जिस पर आप बेचते हैं, सबकी पेमेंट रिपोर्ट जोड़ें। कई फ़ाइलों में दोहराई गई लाइनें एक ही बार गिनी जाती हैं।',
+    'Any other platform': 'कोई और प्लेटफ़ॉर्म',
+    'Drop your report files here': 'अपनी रिपोर्ट फ़ाइलें यहाँ डालें',
+    'or tap to choose. Excel (.xlsx, .xls), CSV, text (.txt) or ZIP, many at once. ZIP files are opened for you.': 'या चुनने के लिए टैप करें। Excel (.xlsx, .xls), CSV, टेक्स्ट (.txt) या ZIP, एक साथ कई। ZIP फ़ाइलें अपने आप खुल जाती हैं।',
+    'Upload the payment report from Meesho, Amazon, Flipkart, Shopify or any other platform. PakkaBill takes out every fee, return, RTO, GST and product cost, and shows what you really earned. Or look around with sample data first.': 'Meesho, Amazon, Flipkart, Shopify या किसी और प्लेटफ़ॉर्म की पेमेंट रिपोर्ट अपलोड करें। PakkaBill हर फ़ीस, रिटर्न, RTO, GST और प्रोडक्ट की लागत घटाकर दिखाता है कि आपने असल में कितना कमाया। या पहले सैंपल डेटा से देख लें।',
+    'Every platform fee, return, RTO, GST and product cost taken out. Reconciled to the paisa.': 'हर प्लेटफ़ॉर्म की फ़ीस, रिटर्न, RTO, GST और प्रोडक्ट की लागत घटाकर। पैसे-पैसे का मिलान।',
+    'Which columns are which?': 'कौन सा कॉलम क्या है?',
+    'PakkaBill does not know this layout yet:': 'PakkaBill यह फ़ाइल का ढांचा अभी नहीं जानता:',
+    '. Pick the columns once; files with the same headings are then read by themselves.': '। एक बार कॉलम चुन लें; फिर ऐसे ही शीर्षक वाली फ़ाइलें अपने आप पढ़ी जाएँगी।',
+    'Platform name': 'प्लेटफ़ॉर्म का नाम',
+    'For example Myntra, Ajio or my website': 'जैसे Myntra, Ajio या मेरी वेबसाइट',
+    'Order number': 'ऑर्डर नंबर', 'Order number *': 'ऑर्डर नंबर *', 'Payment date *': 'पेमेंट की तारीख *',
+    'Amount paid to you': 'आपको मिली रकम', 'Sale amount': 'बिक्री की रकम', 'Refund or return amount': 'रिफ़ंड या रिटर्न की रकम',
+    'Product name': 'प्रोडक्ट का नाम', 'Quantity': 'मात्रा', 'Order status': 'ऑर्डर का स्टेटस', 'GST rate (%)': 'GST दर (%)', '(none)': '(कोई नहीं)',
+    'Pick the amount paid to you when the file has it: fees, TCS and TDS are then found in the other columns. Without it, the sale amount less refunds is taken as paid; add the platform’s charges in Expenses.': 'फ़ाइल में आपको मिली रकम का कॉलम हो तो उसे चुनें: फिर फ़ीस, TCS और TDS बाकी कॉलम से मिल जाते हैं। वह न हो तो बिक्री में से रिफ़ंड घटाकर मिली रकम मानी जाती है; प्लेटफ़ॉर्म के चार्ज खर्च में जोड़ें।',
+    'Read the file': 'फ़ाइल पढ़ें', 'Not now': 'अभी नहीं',
+    'Enter the platform name.': 'प्लेटफ़ॉर्म का नाम लिखें।', 'Pick the order number column.': 'ऑर्डर नंबर का कॉलम चुनें।',
+    'Pick the payment date column.': 'पेमेंट की तारीख का कॉलम चुनें।', 'Pick the amount paid to you, or the sale amount.': 'आपको मिली रकम या बिक्री की रकम का कॉलम चुनें।',
+    'Shopify costs': 'Shopify के खर्च',
+    'Shopify’s orders export has no payment gateway or courier charges. Enter them and they are taken from each order. Leave the gateway fee at 0 if you upload Shopify Payments payouts, which have the exact fees.': 'Shopify के ऑर्डर एक्सपोर्ट में पेमेंट गेटवे और कूरियर के चार्ज नहीं होते। इन्हें लिखें, तो हर ऑर्डर से घटा दिए जाते हैं। Shopify Payments के पेआउट अपलोड करते हैं तो गेटवे फ़ीस 0 रखें, उनमें सही फ़ीस होती है।',
+    'Payment gateway fee (% of prepaid orders)': 'पेमेंट गेटवे फ़ीस (प्रीपेड ऑर्डर का %)',
+    'Courier cost per parcel (₹)': 'हर पार्सल का कूरियर खर्च (₹)',
+    'Other platforms’ columns': 'दूसरे प्लेटफ़ॉर्म के कॉलम',
+    'The columns you picked for these files. Forget one to pick them again when you add the file.': 'इन फ़ाइलों के लिए आपके चुने कॉलम। किसी को भूलें, तो फ़ाइल जोड़ते समय फिर से चुन सकेंगे।',
+    'Forget': 'भूलें', 'order number': 'ऑर्डर नंबर', 'date': 'तारीख', 'amount paid': 'मिली रकम', 'sale': 'बिक्री',
+    'Forgotten. Add a file of that layout again to pick its columns.': 'भूल गए। उस ढांचे की फ़ाइल फिर जोड़ें और उसके कॉलम चुनें।',
+    'Rows that add up to the amount paid': 'मिली रकम से मिलने वाली लाइनें',
+    'Entries outside orders': 'ऑर्डर के बाहर की एंट्री',
+    'Meesho orders report not added': 'Meesho की ऑर्डर रिपोर्ट नहीं जोड़ी गई',
+    'Money received {n} = the amount paid on every payment row, plus ads and the money outside orders. Profit by SKU adds up to the total.': 'मिली रकम {n} = हर पेमेंट लाइन पर मिली रकम, साथ में विज्ञापन और ऑर्डर के बाहर का पैसा। SKU के हिसाब से मुनाफ़ा कुल से मिलता है।',
+    '{n} of {n} rows add up exactly to the amount paid on them.': '{n2} में से {n1} लाइनें मिली रकम से पूरी तरह मिलती हैं।',
+    '{n} of {n} payment rows do not add up from their columns': '{n2} में से {n1} पेमेंट लाइनें अपने कॉलम से नहीं मिलतीं',
+    'No Meesho payments between {d} and {d} ({n} days)': '{d1} और {d2} के बीच Meesho का कोई पेमेंट नहीं ({n} दिन)',
+    'Meesho pays every week or two: if you were paid in between, download that payment report and add it.': 'Meesho हर एक-दो हफ़्ते में पैसे देता है: अगर बीच में पेमेंट मिला था, तो उसकी पेमेंट रिपोर्ट डाउनलोड करके जोड़ें।',
+    'Platforms pay every week or two: if you were paid in between, download that payment report and add it.': 'प्लेटफ़ॉर्म हर एक-दो हफ़्ते में पैसे देते हैं: अगर बीच में पेमेंट मिला था, तो उसकी पेमेंट रिपोर्ट डाउनलोड करके जोड़ें।',
+    'Checked with the payments from Meesho, to the paisa.': 'Meesho के पेमेंट से पैसे-पैसे तक जाँचा गया।',
+    'Money received is the amount paid on every payment row plus ads and the money outside orders. It should match the credits from Meesho in your bank for the same payment dates.': 'मिली रकम हर पेमेंट लाइन पर मिली रकम है, साथ में विज्ञापन और ऑर्डर के बाहर का पैसा। यह उन्हीं पेमेंट तारीखों के लिए आपके बैंक में Meesho से आए पैसे से मिलनी चाहिए।',
+    'Input credit is the GST in the charges (worked out at 18% where a report gives the charge with GST in it). Check it against Meesho’s monthly tax invoices before you file.': 'इनपुट क्रेडिट चार्ज में लगा GST है (जहाँ रिपोर्ट चार्ज GST सहित देती है, वहाँ 18% से निकाला गया)। रिटर्न भरने से पहले Meesho के महीने के टैक्स इनवॉइस से मिलाएँ।',
+    'After fees: Meesho paid you {n} of the order value on your settled orders.': 'फ़ीस के बाद: सेटल हुए ऑर्डर पर Meesho ने ऑर्डर वैल्यू का {n} दिया।',
+    'Paste the ticket in Meesho’s seller support.': 'टिकट Meesho के सेलर सपोर्ट में पेस्ट करें।',
+    'Every order in your files. The amount is what Meesho paid for it, all payment rows added up.': 'आपकी फ़ाइलों का हर ऑर्डर। रकम वह है जो Meesho ने उसके लिए दी, सभी पेमेंट लाइनें जोड़कर।',
+    'Match each net amount with the credit from Meesho in your bank statement.': 'हर नेट रकम को बैंक स्टेटमेंट में Meesho से आए पैसे से मिलाएँ।',
+    'Costs outside the platforms’ reports.': 'प्लेटफ़ॉर्म की रिपोर्ट के बाहर के खर्च।',
+    'Costs outside the platforms’ reports. A monthly amount is spread by day, so half a month counts half.': 'प्लेटफ़ॉर्म की रिपोर्ट के बाहर के खर्च। मासिक रकम दिनों में बाँटी जाती है, यानी आधा महीना = आधी रकम।',
+    'A monthly amount is spread by day, so half a month counts half.': 'मासिक रकम दिनों में बाँटी जाती है, यानी आधा महीना = आधी रकम।',
+    'Reserve held back or released ({n}) is left out: it is neither income nor cost.': 'रोकी गई या छोड़ी गई रिज़र्व रकम ({n}) नहीं गिनी गई: यह न कमाई है न खर्च।',
+    '{n} transaction not released by Amazon yet is left out.': 'Amazon ने जो {n} लेन-देन अभी जारी नहीं किया, वह नहीं गिना गया।',
+    '{n} transactions not released by Amazon yet are left out.': 'Amazon ने जो {n} लेन-देन अभी जारी नहीं किए, वे नहीं गिने गए।',
+    '{n} transfer to your bank is left out: it is not income.': 'आपके बैंक में गया {n} ट्रांसफ़र नहीं गिना गया: यह कमाई नहीं है।',
+    '{n} transfers to your bank are left out: they are not income.': 'आपके बैंक में गए {n} ट्रांसफ़र नहीं गिने गए: ये कमाई नहीं हैं।',
+    '{n} unpaid order waits in Reconcile until paid.': 'बिना पेमेंट वाला {n} ऑर्डर पेमेंट आने तक मिलान में रहेगा।',
+    '{n} unpaid orders wait in Reconcile until paid.': 'बिना पेमेंट वाले {n} ऑर्डर पेमेंट आने तक मिलान में रहेंगे।',
+    '{n} cancelled order is not counted as sales.': '{n} रद्द ऑर्डर बिक्री में नहीं गिना गया।',
+    '{n} cancelled orders are not counted as sales.': '{n} रद्द ऑर्डर बिक्री में नहीं गिने गए।',
+    'The TCS Meesho took matches the law.': 'Meesho का काटा TCS क़ानून के हिसाब से सही है।',
+    'The TDS Meesho took matches the law.': 'Meesho का काटा TDS क़ानून के हिसाब से सही है।',
+    'Add your PAN in the Meesho seller panel and link it with Aadhaar to go back to 0.1%. The TDS already taken still comes back in your income tax return.': 'Meesho सेलर पैनल में अपना PAN जोड़ें और उसे आधार से लिंक करें, ताकि दर फिर 0.1% हो जाए। जो TDS कट चुका है, वह इनकम टैक्स रिटर्न में वापस मिलता है।',
+    'Money received is the sum of Final Settlement Amount plus ads, referral and compensation entries.': 'मिली रकम = Final Settlement Amount का जोड़, साथ में विज्ञापन, रेफ़रल और मुआवज़े की एंट्री।',
+    'Counted from the order date to the return entry in the payment report.': 'ऑर्डर की तारीख से पेमेंट रिपोर्ट में रिटर्न की एंट्री तक गिना गया।',
+    'otherwise from the product names.': 'नहीं तो प्रोडक्ट के नाम से।',
+    'Meesho: ': 'Meesho: ',
+    'Every order with its payment, side by side': 'हर ऑर्डर और उसका पेमेंट, साथ-साथ',
+    'RTO, returns and exchanges with every platform fee': 'RTO, रिटर्न और एक्सचेंज, प्लेटफ़ॉर्म की हर फ़ीस के साथ',
+    'Categories come from a Category column in your uploaded files when there is one, otherwise from the product names. Change any SKU’s category in the Costs tab. Profit is before ads and other expenses, like Profit by SKU.': 'कैटेगरी आपकी अपलोड की गई फ़ाइलों के Category कॉलम से ली जाती है, अगर वह हो; नहीं तो प्रोडक्ट के नाम से। किसी भी SKU की कैटेगरी लागत टैब में बदलें। मुनाफ़ा विज्ञापन और बाकी खर्च से पहले का है, SKU के हिसाब से मुनाफ़े की तरह।',
+    'Will a product make money? Enter what Meesho pays you for one order, after its fees. Buyer prices change with offers; your payout does not.': 'क्या इस प्रोडक्ट से कमाई होगी? एक ऑर्डर पर फ़ीस काटकर Meesho आपको जितना देता है वह डालें। ग्राहक की कीमत ऑफ़र के साथ बदलती है, आपका पेआउट नहीं।',
+    'What Meesho pays you after its fees': 'फ़ीस काटकर Meesho आपको जितना देता है',
+    'Raise the ticket soon after the recovery, with the order number, the ticket text from here, the video and the photos.': 'रिकवरी के जल्दी बाद टिकट डालें, ऑर्डर नंबर, यहाँ का टिकट टेक्स्ट, वीडियो और फ़ोटो के साथ।',
     /* what the numbers say */
     'What your numbers say': 'आपके आंकड़े क्या कहते हैं',
     'One order, step by step': 'एक ऑर्डर, कदम-दर-कदम',
@@ -370,6 +444,29 @@
     'Filter orders': 'ऑर्डर छाँटें',
     'Search orders': 'ऑर्डर खोजें',
     'Search sub order number or SKU': 'सब ऑर्डर नंबर या SKU खोजें',
+    'Search order number or SKU': 'ऑर्डर नंबर या SKU खोजें',
+    'Meesho deducted {n} TCS (under GST) and {n} TDS (income tax, section {n}-O) from these payouts.': 'Meesho ने इन पेमेंट से {n} TCS (GST के तहत) और {n} TDS (इनकम टैक्स, धारा {n}-O) काटा।',
+    'They are counted as an expense, as chosen in Settings.': 'Settings में चुने अनुसार इन्हें खर्च में गिना गया है।',
+    '{d}, counted by payment date': '{d}, पेमेंट की तारीख से गिना',
+    '{d}, counted by order date': '{d}, ऑर्डर की तारीख से गिना',
+    '{d} to {d}, counted by payment date': '{d} से {d}, पेमेंट की तारीख से गिना',
+    '{d} to {d}, counted by order date': '{d} से {d}, ऑर्डर की तारीख से गिना',
+    'Platform & other fees': 'प्लेटफ़ॉर्म और बाकी फ़ीस',
+    'Other deductions': 'दूसरी कटौतियाँ',
+    'Claims received': 'मिले क्लेम',
+    'Charges outside orders': 'ऑर्डर के बाहर के चार्ज',
+    'TCS and TDS outside orders': 'ऑर्डर के बाहर का TCS और TDS',
+    'Match each net amount with the credit from Meesho in your bank statement. The transaction ID helps you find it.': 'हर नेट रकम को बैंक स्टेटमेंट में Meesho से आए पैसे से मिलाएँ। ट्रांज़ैक्शन ID से उसे ढूँढना आसान होगा।',
+    'Ordered {d}': 'ऑर्डर {d}',
+    'Ordered {d}, last paid {d}': 'ऑर्डर {d}, आख़िरी पेमेंट {d}',
+    'Last paid {d}': 'आख़िरी पेमेंट {d}',
+    'Customer return': 'ग्राहक रिटर्न',
+    'Customer return, last paid {d}': 'ग्राहक रिटर्न, आख़िरी पेमेंट {d}',
+    'Delivered, last paid {d}': 'डिलीवर, आख़िरी पेमेंट {d}',
+    'Cancelled, last paid {d}': 'रद्द, आख़िरी पेमेंट {d}',
+    'RTO, last paid {d}': 'RTO, आख़िरी पेमेंट {d}',
+    'Exchanged, last paid {d}': 'एक्सचेंज, आख़िरी पेमेंट {d}',
+    'In transit, last paid {d}': 'रास्ते में, आख़िरी पेमेंट {d}',
     'Every sub order in your files. The amount is what Meesho paid for it, all payment rows added up.': 'आपकी फ़ाइलों का हर सब ऑर्डर। रकम = Meesho ने इसके लिए जो दिया, सारी पेमेंट लाइनें जोड़कर।',
     'Recoveries, rows that do not add up, negative payouts, paid-but-cancelled orders and overdue payments.': 'रिकवरी, न जुड़ने वाली लाइनें, माइनस पेमेंट, पेमेंट मिलने के बाद रद्द ऑर्डर और देर वाले पेमेंट।',
     'Orders with a sale settlement from Meesho.': 'जिन ऑर्डर का Meesho से बिक्री सेटलमेंट आ गया।',
@@ -1181,6 +1278,23 @@
     [/^(.+) is already added\.?$/, function (m, f) { return f + ' पहले से जुड़ी है।'; }],
     [/^(.+) has no Excel or CSV files inside\.?$/, function (m, f) { return f + ' के अंदर कोई Excel या CSV फ़ाइल नहीं है।'; }],
     [/^(.+) is damaged or not a real ZIP file\. Download it again from Meesho\.?$/, function (m, f) { return f + ' खराब है या असली ZIP नहीं है। Meesho से दोबारा डाउनलोड करें।'; }],
+    [/^(.+) is damaged or not a real ZIP file\. Download it again\.?$/, function (m, f) { return f + ' खराब है या असली ZIP नहीं है। दोबारा डाउनलोड करें।'; }],
+    [/^(.+) is an XML file\. For Amazon, open Payments, All statements and choose Download Flat File V2 \(a \.txt file\) instead of XML\.?$/, function (m, f) { return f + ' XML फ़ाइल है। Amazon के लिए Payments, All statements खोलें और XML की जगह Download Flat File V2 (.txt फ़ाइल) चुनें।'; }],
+    [/^(.+) is Flipkart’s orders report, which has no payments\..*$/, function (m, f) { return f + ' Flipkart की ऑर्डर रिपोर्ट है, इसमें पेमेंट नहीं होते। मुनाफ़े के लिए Flipkart Seller Hub में Payments, Reports से Settled transactions डाउनलोड करें (Excel फ़ाइल)।'; }],
+    [/^(.+) is Amazon’s tax report \(MTR\), which has no fees or payments\..*$/, function (m, f) { return f + ' Amazon की टैक्स रिपोर्ट (MTR) है, इसमें फ़ीस या पेमेंट नहीं होते। मुनाफ़े के लिए Seller Central में Payments, All statements खोलें और Download Flat File V2 चुनें।'; }],
+    [/^(.+) is Meesho’s GST report, which has no payments\..*$/, function (m, f) { return f + ' Meesho की GST रिपोर्ट है, इसमें पेमेंट नहीं होते। मुनाफ़े के लिए Meesho सप्लायर पैनल में Payments से पेमेंट रिपोर्ट डाउनलोड करें।'; }],
+    [/^(.+) is Shopify’s products export\..*$/, function (m, f) { return f + ' Shopify का प्रोडक्ट एक्सपोर्ट है। मुनाफ़े के लिए अपने ऑर्डर एक्सपोर्ट करें: Orders, Export, All orders, CSV फ़ाइल के रूप में।'; }],
+    [/^(.+) has no rows with an order number, a date and an amount in the columns you picked\.?$/, function (m, f) { return f + ' में आपके चुने कॉलम में ऑर्डर नंबर, तारीख और रकम वाली कोई लाइन नहीं है।'; }],
+    [/^(.+) was not read\. PakkaBill reads the payment reports of Meesho, Amazon, Flipkart and Shopify.*$/, function (m, f) { return f + ' नहीं पढ़ी गई। PakkaBill Meesho, Amazon, Flipkart और Shopify की पेमेंट रिपोर्ट, Meesho की ऑर्डर CSV और कैटलॉग फ़ाइलें पढ़ता है; किसी और प्लेटफ़ॉर्म के लिए फ़ाइल जोड़ते समय बताएँ कि कौन सा कॉलम क्या है।'; }],
+    [/^(.+): not used$/, function (m, n) { return n + ': इस्तेमाल नहीं हुई'; }],
+    [/^(.+?): (\d+) (settlement rows?|settlement lines?|transactions?|order lines?|payment fees?|payments? outside orders)(?:, paid (.+?) to (.+?))?(?:\. (\d+) of (\d+) rows add up exactly to (the amount paid|the total))?$/, function (m, sh, n, w, d1, d2, a, b, to) {
+      var W = { 'settlement row': 'सेटलमेंट लाइन', 'settlement rows': 'सेटलमेंट लाइनें', 'settlement line': 'सेटलमेंट लाइन', 'settlement lines': 'सेटलमेंट लाइनें', 'transaction': 'लेन-देन', 'transactions': 'लेन-देन',
+        'order line': 'ऑर्डर लाइन', 'order lines': 'ऑर्डर लाइनें', 'payment fee': 'पेमेंट फ़ीस', 'payment fees': 'पेमेंट फ़ीस' };
+      var t = /outside/.test(w) ? sh + ': ऑर्डर के बाहर के ' + n + ' पेमेंट' : sh + ': ' + n + ' ' + W[w];
+      if (d1) t += ', पेमेंट ' + hiDate(d1) + ' से ' + hiDate(d2);
+      if (a) t += '। ' + b + ' में से ' + a + ' लाइनें ' + (to === 'the total' ? 'कुल रकम' : 'मिली रकम') + ' से बिल्कुल मिलती हैं';
+      return t;
+    }],
     [/^(.+) is locked with a password\. Unzip it on your phone or computer first, then upload the Excel files\.?$/, function (m, f) { return f + ' पर पासवर्ड है। पहले इसे फ़ोन या कंप्यूटर पर अनज़िप करें, फिर Excel फ़ाइलें अपलोड करें।'; }],
     [/^(.+) is not an Excel, CSV or ZIP file\.?$/, function (m, f) { return f + ' Excel, CSV या ZIP फ़ाइल नहीं है।'; }],
     [/^(.+) could not be opened\. If it is password protected, open it in Excel and save a copy without a password\.?$/, function (m, f) { return f + ' खुल नहीं सकी। अगर पासवर्ड है तो Excel में खोलकर बिना पासवर्ड की कॉपी सेव करें।'; }],
@@ -1193,16 +1307,49 @@
     [/^(.+), (.+ to .+), counted by order date$/, function (m, b, p) { return b + ', ' + tr(p) + ', ऑर्डर की तारीख से गिना'; }]
   ];
 
+  /* Another platform's name (or "your platforms" for all of them) in a sentence first written for Meesho:
+     the Meesho sentence is looked up and the name put back. The page tells which names are in use. */
+  var NAMES = ['Amazon', 'Flipkart', 'Shopify'], NRE = null;
+  // "your platforms" as plain "प्लेटफ़ॉर्म": Meesho's sentence has singular verbs, which read right with it
+  var NAME_HI = { 'all platforms': 'सभी प्लेटफ़ॉर्म', 'your platforms': 'प्लेटफ़ॉर्म', 'the platforms': 'प्लेटफ़ॉर्म', 'platform': 'प्लेटफ़ॉर्म', 'a platform': 'प्लेटफ़ॉर्म', 'the platform': 'प्लेटफ़ॉर्म' };
+  function names(list) {
+    (list || []).forEach(function (n) { n = String(n || '').trim(); if (n && n !== 'Meesho' && NAMES.indexOf(n) < 0) NAMES.push(n); });
+    NRE = null;
+  }
+  function swap(core) {
+    if (!NRE) {
+      // longest name first; a name made of letters only matches as a whole word
+      var alt = NAMES.slice().sort(function (a, b) { return b.length - a.length; }).map(function (n) {
+        return (/^\w/.test(n) ? '\\b' : '') + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + (/\w$/.test(n) ? '\\b' : '');
+      });
+      NRE = new RegExp('(All platforms|[Yy]our platforms’?|the platforms’|\\b[Aa] platform\\b|\\b[Tt]he platform\\b|\\bPlatform\\b|' + alt.join('|') + ')');
+    }
+    var m = NRE.exec(core);
+    if (!m) return null;
+    var name = m[1], own = /’$/.test(name), key = name.replace(/’$/, '');
+    var t = core.split(name).join(own ? 'Meesho’s' : 'Meesho');
+    var out = look(t);
+    if (out == null) {
+      // the same sentence for all platforms says "they pay" and "have" where Meesho's says "it pays" and "has"
+      var t2 = t.replace(/Meesho have\b/g, 'Meesho has').replace(/Meesho (pay|keep|add|show|give|charge|hold|deduct|mark|record|reverse|release|send)\b/g, 'Meesho $1s')
+        .replace(/Meesho cut it/g, 'Meesho cuts it').replace(/money they gave back/g, 'money it gave back').replace(/when they have no/g, 'when it has no')
+        .replace(/\btheir fees\b/g, 'its fees').replace(/what they pay you/g, 'what it pays you').replace(/a claim they paid/g, 'a claim it paid');
+      if (t2 !== t) out = look(t2);
+    }
+    return out == null ? null : out.split('Meesho').join(NAME_HI[key.toLowerCase()] || key);
+  }
+  function look2(p) { var x = look(p); return x == null ? swap(p) : x; }
+
   // English text -> Hindi. Leading and trailing spaces are kept.
   function tr(s) {
     if (!s || !/[A-Za-z]/.test(s)) return s;
     var m = /^(\s*)([\s\S]*?)(\s*)$/.exec(s), core = m[2].replace(/\s+/g, ' ');
-    var out = look(core);
+    var out = look2(core);
     if (out == null) {
       // several sentences in one message: translate each
-      var parts = core.replace(/\.\s+(?=[A-Z0-9])/g, '.\u0001').split('\u0001');
+      var parts = core.replace(/\.\s+(?=[A-Z0-9₹−-])/g, '.\u0001').split('\u0001'); // a sentence can start with an amount
       if (parts.length > 1) {
-        var done = parts.map(function (p) { var x = look(p); return x == null ? look(p.replace(/\.$/, '')) : x; });
+        var done = parts.map(function (p) { var x = look2(p); return x == null ? look2(p.replace(/\.$/, '')) : x; });
         if (done.every(function (x) { return x != null; })) out = done.join(' ');
       }
     }
@@ -1227,8 +1374,12 @@
 
   // Whole sentences with markup, where Hindi needs a different word order.
   var HTML = {
+    'up.amz': 'Seller Central में <strong>Payments</strong>, फिर <strong>All statements</strong> खोलें और हर सेटलमेंट के लिए <strong>Download Flat File V2</strong> चुनें (.txt फ़ाइल)। Date Range Report (Reports, Payments) और Transaction view की CSV भी चलती है। फ़ीस, रिफ़ंड, TCS, TDS और विज्ञापन सब पढ़े जाते हैं।',
+    'up.fk': 'Flipkart Seller Hub में <strong>Payments</strong>, फिर <strong>Reports</strong> खोलें और अपनी तारीखों के लिए <strong>Settled transactions</strong> डाउनलोड करें (Excel फ़ाइल)। हर शीट पढ़ी जाती है: Orders, Ads, Storage, MP Fee Rebate, TDS और TCS recovery।',
+    'up.shop': 'Shopify में <strong>Orders</strong> खोलें, <strong>Export</strong> चुनें, <strong>All orders</strong>, CSV फ़ाइल के रूप में। Shopify Payments हो तो सही फ़ीस के लिए पेआउट के लेन-देन भी एक्सपोर्ट करें (Finances, Payouts); नहीं तो Settings में अपनी गेटवे फ़ीस और कूरियर खर्च लिखें।',
+    'up.other': 'Myntra, Ajio, JioMart, आपकी अपनी वेबसाइट: सेटलमेंट या पेमेंट रिपोर्ट अपलोड करें (Excel या CSV)। PakkaBill एक बार पूछता है कि ऑर्डर नंबर, पेमेंट की तारीख और मिली रकम किन कॉलम में हैं, और उसे याद रखता है।',
     'up.pay': 'Meesho सप्लायर पैनल में <strong>Payments</strong> खोलें और जिन तारीखों की चाहिए उनकी पेमेंट रिपोर्ट डाउनलोड करें। यह Excel फ़ाइल होती है जिसमें Order Payments और Ads Cost जैसी शीट होती हैं। जितनी पेमेंट फ़ाइलें हैं सब जोड़ें; दोहराई गई लाइनें एक ही बार गिनी जाती हैं।',
     'up.ord': '<strong>Orders</strong> में जाकर ऑर्डर CSV डाउनलोड करें। इससे वे ऑर्डर भी जुड़ते हैं जिनका पेमेंट अभी नहीं आया, ताकि बाकी और देर वाले पेमेंट दिखें।'
   };
-  window.HI18N = { tr: tr, dict: D, html: HTML };
+  window.HI18N = { tr: tr, dict: D, html: HTML, names: names };
 })();
