@@ -12,8 +12,12 @@
 
   const r2 = (v) => { const n = Number(v) || 0; return (n < 0 ? -1 : 1) * Math.round((Math.abs(n) + Number.EPSILON) * 100) / 100; };
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
-  const OPS = { AARCM9332R: 'Meesho', AAICA3918J: 'Amazon', AACCF0683K: 'Flipkart' };
-  const SRC = { meesho: 'Meesho', amazon: 'Amazon', flipkart: 'Flipkart', carry: 'Carried from last return' };
+  // Operators by their PAN (characters 3 to 12 of a GSTIN), and the platforms a report can be from
+  // (the ones after Flipkart are read by their columns, gstr1map.js).
+  const OPS = { AARCM9332R: 'Meesho', AAICA3918J: 'Amazon', AACCF0683K: 'Flipkart', AAECM9636P: 'Myntra', AABCR1718E: 'Reliance Retail (AJIO, JioMart)', AABCJ8820B: 'Snapdeal', AAFCN5072P: 'Nykaa' };
+  const SRC = { meesho: 'Meesho', amazon: 'Amazon', flipkart: 'Flipkart', myntra: 'Myntra', ajio: 'AJIO', jiomart: 'JioMart', snapdeal: 'Snapdeal', nykaa: 'Nykaa', tatacliq: 'Tata CLiQ', firstcry: 'FirstCry', otherm: 'Other marketplace', website: 'Own website or shop', carry: 'Carried from last return' };
+  const BY_COLUMNS = new Set(['myntra', 'ajio', 'jiomart', 'snapdeal', 'nykaa', 'tatacliq', 'firstcry', 'otherm', 'website']);
+  const OWN = new Set(['website']);
   const MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const MON3 = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const pan = (g) => String(g || '').slice(2, 12);
@@ -84,6 +88,7 @@
     let skippedNil = 0, noOperator = 0, noState = 0;
     (rows || []).forEach((r) => {
       if (!r || r.source === 'carry' || !months.has(r.period)) return;
+      if (OWN.has(r.source)) return; // your own website or shop: no operator, no TCS
       const etin = r.etin || ebs[r.source] || '';
       if (!etin) { noOperator++; return; }
       if (isNil(r)) { skippedNil++; return; }
@@ -293,12 +298,17 @@
       files: [{ id: 'main', label: 'Sales Report', file: 'Sales Report .xlsx', what: 'Sales, returns and cash-back notes, with HSN and invoice numbers' }] },
     { key: 'portal', name: 'GST Portal TCS', type: 'GSTR-8 TCS', color: '#1e3a8a', mono: 'GST', perMonth: true, optional: true,
       where: 'gst.gov.in → Returns Dashboard → pick the month → TDS and TCS Credit Received → download. Used only for the TCS Report.',
-      files: [{ id: 'main', label: 'TCS credit received', file: 'the .zip or .xlsx from the portal', what: 'What Meesho, Amazon and Flipkart reported in GSTR-8' }] },
+      files: [{ id: 'main', label: 'TCS credit received', file: 'the .zip or .xlsx from the portal', what: 'What each e-commerce operator reported in GSTR-8' }] },
+    { key: 'other', name: 'Any other platform', type: 'Sales report, by columns', color: '#475569', mono: '+', perMonth: true, optional: true,
+      also: 'myntra ajio jiomart snapdeal nykaa tata cliq firstcry shopify woocommerce website own shop offline',
+      where: 'Myntra, AJIO, JioMart, Snapdeal, Nykaa, Tata CLiQ, FirstCry, Shopify, WooCommerce or your own sales sheet: download the month\'s sales or GST (tax) report as .xlsx or .csv. The first time, PakkaBill asks which column holds what; files with the same columns are then read the same way.',
+      files: [{ id: 'main', label: 'Sales or GST report', file: 'any .xlsx or .csv', what: 'Every sale and return of the month, with the customer state and the GST' }] },
   ];
   const platformOf = (f) => {
     if (!f) return '';
     if (f.kind === 'portaltcs') return 'portal';
     if (f.source === 'amazon') return (f.tcs || []).some((r) => r.buyerGstin) ? 'amazonb2b' : 'amazon';
+    if (BY_COLUMNS.has(f.source)) return 'other';
     return f.source || '';
   };
   const slotOf = (f) => (f.source === 'meesho' && f.kind !== 'portaltcs' ? f.kind : 'main');
@@ -550,7 +560,7 @@
 
   function importHtml() {
     const D = S.data, cov = coverage(D.files, D.months), q = S.q.trim().toLowerCase();
-    const list = cov.filter((p) => !q || (p.name + ' ' + p.type).toLowerCase().includes(q));
+    const list = cov.filter((p) => !q || (p.name + ' ' + p.type + ' ' + (p.also || '')).toLowerCase().includes(q));
     const used = cov.filter((p) => p.added.length);
     const m = (D.months || []).length;
     let h = `<section class="paper g1v" aria-labelledby="g1v-imp"><h3 id="g1v-imp">Import Platform Data</h3><p class="sub">Search and upload platform data, then check the statement and generate GSTR-1.</p>
@@ -559,13 +569,14 @@
         <ul><li><b>Meesho:</b> 3 files a month: tcs_sales, tcs_sales_return and Tax_invoice_details (or the one GST Report .zip that holds them).</li>
         <li><b>Amazon:</b> 1 file a month, the MTR B2C report. Add the MTR B2B report too if you sold to buyers with a GSTIN.</li>
         <li><b>Flipkart:</b> 1 file a month, the Sales Report.</li>
-        <li><b>GST portal TCS file:</b> optional, 1 a month, for the TCS Report.</li></ul>
+        <li><b>GST portal TCS file:</b> optional, 1 a month, for the TCS Report.</li>
+        <li><b>Any other platform</b> (Myntra, AJIO, JioMart, Snapdeal, Nykaa, Shopify, your own website or shop): 1 file a month, its sales or GST report. Choose its columns once.</li></ul>
         Upload only the platforms you sell on.${used.length ? ` Added so far: ${used.map((p) => `${esc(p.name)} ${p.have} of ${p.need}`).join(' · ')}.` : ''}</div>
       <label class="g1v-search"><input type="search" placeholder="Search for portal" value="${esc(S.q)}" data-g1v-q aria-label="Search for portal"><span aria-hidden="true">→</span></label>
       <div class="g1v-plats">${list.map((p) => {
         const btn = p.status === 'done' ? '<span class="g1v-btn done">✓ Uploaded</span>' : p.status === 'partial' ? `<span class="g1v-btn part">${p.have} of ${p.need} uploaded</span>` : '<span class="g1v-btn">Import data</span>';
         return `<button type="button" class="g1v-plat" data-g1v-plat="${p.key}" aria-label="${esc(p.name)}: ${p.status === 'done' ? 'uploaded' : 'import data'}">${logo(p)}<b>${esc(p.name)}</b><small>${esc(p.type)}</small><span class="need">${perLabel(p.files.length)}${p.optional ? ' · optional' : ''}</span>${btn}</button>`;
-      }).join('')}${list.length ? '' : `<p class="g1v-note">No platform called "${esc(S.q)}". PakkaBill reads Meesho, Amazon, Amazon B2B, Flipkart and the GST portal TCS file.</p>`}</div>
+      }).join('')}${list.length ? '' : `<p class="g1v-note">No platform called "${esc(S.q)}". PakkaBill reads Meesho, Amazon, Amazon B2B, Flipkart, the GST portal TCS file and, under "Any other platform", any platform's sales report by its columns.</p>`}</div>
       ${D.busy ? '<p class="g1v-note" style="text-align:center">Reading reports…</p>' : ''}</section>`;
     return h;
   }
@@ -600,7 +611,7 @@
   function statementHtml(C) {
     const D = S.data, P = C.st.platforms;
     let h = `<section class="paper g1v" aria-labelledby="g1v-st"><h3 id="g1v-st">Statement of Imported Data</h3><p class="sub">Please check this statement to verify whether the data has been imported correctly and completely. Months in grey are not in ${esc(periodLabel())}.</p>`;
-    if (!P.length) h += `<p class="g1v-note" style="text-align:center">No platform data yet. Go to Import Data and add your Meesho, Amazon or Flipkart reports.</p>`;
+    if (!P.length) h += `<p class="g1v-note" style="text-align:center">No platform data yet. Go to Import Data and add your platforms' reports.</p>`;
     P.forEach((p) => {
       h += `<div class="g1v-card"><div class="hd"><b>${esc(p.name)}</b><span class="g1v-pill off">B2C TYPE${p.months.some((m) => m.b2b || m.cdnr) ? ' + B2B' : ''}</span></div><div class="bd"><div class="tw"><table>
         <thead><tr><th class="l">Month</th><th class="l">Data</th><th>Taxable</th><th>IGST</th><th>SGST</th><th>CGST</th><th>Invoice</th><th></th></tr></thead><tbody>`;
@@ -638,7 +649,7 @@
 
   function tcsHtml(C) {
     const D = S.data, T = C.tcs;
-    let h = `<section class="paper g1v" aria-labelledby="g1v-tcs"><h3 id="g1v-tcs">TCS Report</h3><p class="sub">Your platform data against what Meesho, Amazon and Flipkart reported to GST in their GSTR-8, month by month and state by state. The TCS they collected is credited to your cash ledger.</p>`;
+    let h = `<section class="paper g1v" aria-labelledby="g1v-tcs"><h3 id="g1v-tcs">TCS Report</h3><p class="sub">Your platform data against what each e-commerce operator (Meesho, Amazon, Flipkart and others) reported to GST in their GSTR-8, month by month and state by state. The TCS they collected is credited to your cash ledger.</p>`;
     if (!T.hasPortal && T.portalFile) {
       h += `<div class="g1v-card"><div class="hd"><b>The portal's TCS file has nothing for ${esc(periodLabel())}</b></div><div class="bd"><p class="g1v-note">Its entries are for other months. Check the return month in GST Profile, or download the file for this month.</p></div></div>`;
     } else if (!T.hasPortal) {

@@ -109,7 +109,18 @@ eq([c('meesho').need, c('meesho').have, c('meesho').status], [9, 6, 'partial'], 
 eq(c('meesho').slots.map((sl) => sl.months.filter((x) => x.ok).length), [2, 1, 3], 'import: months covered per Meesho file');
 eq([c('amazon').status, c('amazonb2b').status, c('amazonb2b').have], ['done', 'partial', 1], 'import: Amazon B2B report told apart from B2C by the buyer GSTIN');
 eq([c('flipkart').status, c('portal').have], ['empty', 1], 'import: platforms with nothing added, and the portal TCS file');
-eq(V.coverage([], ['2025-03']).map((p) => p.need), [3, 1, 1, 1, 1], 'import: files needed for one month');
+eq(V.coverage([], ['2025-03']).map((p) => p.need), [3, 1, 1, 1, 1, 1], 'import: files needed for one month');
+
+/* Any other platform: files read by their columns (gstr1map.js) */
+const cvo = V.coverage([f({ source: 'myntra', kind: 'mixed', tcs: [row({ source: 'myntra' })] }), f({ source: 'website', kind: 'mixed', tcs: [row({ source: 'website' })] })], ['2025-03']);
+eq([cvo.find((p) => p.key === 'other').status, cvo.find((p) => p.key === 'other').added.length], ['done', 2], 'import: Myntra and own-website files count under "Any other platform"');
+const own = [row({ source: 'website', taxable: 500, tax: 25 }), row({ source: 'myntra', taxable: 700, tax: 35 })];
+const To = V.tcsReport(own, [], { months: ['2025-03'], etinBySource: {} });
+eq(To.noOperator, 1, 'tcs: own website sales never need an operator GSTIN; a marketplace without one is counted');
+const MYNTRA = g('24AAECM9636P2C');
+const Tm = V.tcsReport(own, [{ etin: MYNTRA, period: '2025-03', pos: '24', gross: 700, returned: 0, net: 700, igst: 0, cgst: 1.75, sgst: 1.75 }], { months: ['2025-03'], etinBySource: { myntra: MYNTRA } });
+eq([Tm.groups.map((x) => x.name), Tm.total.status], [['Myntra'], 'match'], 'tcs: Myntra recognised by its PAN and matched with the portal');
+eq(V.statement(own, { home: '24', months: ['2025-03'] }).platforms.map((p) => p.name).sort(), ['Myntra', 'Own website or shop'], 'statement: new platforms by name');
 
 console.log(`${checks - fails}/${checks} checks passed`);
 process.exit(fails ? 1 : 0);

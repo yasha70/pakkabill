@@ -85,11 +85,17 @@ function gstr1Builder() {
       const n = p.node.id && p.node.id.name;
       if (n === 'cm') cmPath = p;
       if (n === 'cp') {
-        // async function cp(file) { ... return function (book, file) { ...reports... }(book, info) }
+        // async function cp(file) { ... return function (book, file) { ...reports... }(book, info) }, or
+        // let pbR = function (book, file) { ... }(book, info) when the page then offers its column picker
+        // for files that are none of the known reports (the app keeps the known reports only)
         p.traverse({
           ReturnStatement(r) {
             const a = r.node.argument;
             if (r.getFunctionParent() === p && a && a.type === 'CallExpression' && a.callee.type === 'FunctionExpression') parsePath = r.get('argument.callee');
+          },
+          VariableDeclarator(v) {
+            const i = v.node.init;
+            if (v.node.id.name === 'pbR' && v.getFunctionParent() === p && i && i.type === 'CallExpression' && i.callee.type === 'FunctionExpression') parsePath = v.get('init.callee');
           },
         });
       }
