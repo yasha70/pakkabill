@@ -3,6 +3,8 @@
 // and soft shadows treated as background, for the clean white version), the versions (all small,
 // professional changes; the seller's own photo first), light and colour changes on pixels, the cover
 // zoom for turned photos, results and savings, reading Meesho's price, and the ZIP of the photos.
+// Also the "Fit every platform" tab: each platform's photo rules, the checks against them, how white
+// a background is, where the product goes in each shape and how big each photo is made.
 // Run: node test/lowship-audit.js   (exits 1 on any failure)
 'use strict';
 const fs = require('fs');
@@ -205,5 +207,42 @@ eq(E.photoCheck(1000, 1000, 300000, 0.8), [], 'a good 1000×1000 photo passes');
 eq(E.photoCheck(400, 600, 300000, null).map((n) => n.bad), [true, false], 'too small (and tall) is flagged');
 ok(E.photoCheck(1000, 1000, 3e6, 0.3).some((n) => /2 MB/.test(n.text)) && E.photoCheck(1000, 1000, 1, 0.3).some((n) => /fills 30%/.test(n.text)), 'heavy files and a tiny product are flagged');
 
-console.log(`${checks - fails}/${checks} low shipping image checks passed`);
+/* 14. photos that fit every platform: each platform's rules, the checks, where the product goes */
+eq(E.FIT.map((r) => r.key), ['amazon', 'flipkart', 'meesho', 'myntra', 'ajio', 'nykaa', 'shopify', 'other'], 'rules for Amazon, Flipkart, Meesho, Myntra, AJIO, Nykaa, own website and the rest');
+ok(E.FIT.every((r) => r.w >= 1000 && r.h >= 1000 && r.fill >= 0.75 && r.fill <= 0.9 && Array.isArray(r.kb) && r.rule.length > 40 && ['must', 'should'].includes(r.shape)), 'every rule has a size, a product share, a file weight and words for the seller');
+eq(['myntra', 'ajio', 'nykaa'].map((k) => E.fitRule(k).w / E.fitRule(k).h), [0.75, 0.8, 0.75], 'fashion platforms are portrait: Myntra and Nykaa 3:4, AJIO 4:5');
+eq([E.whiteness([255, 255, 255], 0.97), E.whiteness([246, 246, 246], 0.9), E.whiteness([254, 254, 253], 0.7), E.whiteness([180, 200, 190], 0.95), E.whiteness([255, 255, 255], 0.3), E.whiteness(null, 1)], ['pure', 'near', 'near', 'no', 'no', 'no'], 'background: pure white, almost white, not white, busy');
+const amz = E.fitRule('amazon'), myn = E.fitRule('myntra'), fk = E.fitRule('flipkart'), oth = E.fitRule('other');
+eq(E.fitCheck(amz, { w: 2000, h: 2000, bytes: 300000, white: 'pure', fill: 0.88 }), [], 'a 2000 px square on pure white, product 88%: fits Amazon');
+const smallAmz = E.fitCheck(amz, { w: 400, h: 400, bytes: 30000, white: 'pure', fill: 0.88 });
+ok(smallAmz.length === 1 && smallAmz[0].bad && /500 px or more for Amazon/.test(smallAmz[0].text), 'under 500 px is refused by Amazon', JSON.stringify(smallAmz));
+ok(E.fitCheck(amz, { w: 800, h: 800, bytes: 30000, white: 'pure', fill: 0.9 }).every((n) => !n.bad && /zoom/.test(n.text)), '500-999 px: accepted, but buyers cannot zoom');
+const nearAmz = E.fitCheck(amz, { w: 2000, h: 2000, bytes: 3e5, white: 'near', fill: 0.88 }), busyAmz = E.fitCheck(amz, { w: 2000, h: 2000, bytes: 3e5, white: 'no', fill: null });
+ok(nearAmz[0].bad && /almost white.*255, 255, 255/.test(nearAmz[0].text) && busyAmz[0].bad && /not white/.test(busyAmz[0].text), 'Amazon: almost white and busy backgrounds are both refused');
+ok(E.fitCheck(fk, { w: 1500, h: 1500, bytes: 3e5, white: 'no', fill: null }).every((n) => !n.bad), 'Flipkart: a non-white background is only a tip');
+ok(/85% or more asked for on Amazon/.test(E.fitCheck(amz, { w: 2000, h: 2000, bytes: 3e5, white: 'pure', fill: 0.62 })[0].text), 'Amazon: a small product is named against its 85%');
+const myBad = E.fitCheck(myn, { w: 1200, h: 900, bytes: 2e6, white: 'near', fill: 0.6 });
+eq(myBad.map((n) => n.bad), [true, true, true], 'Myntra: landscape 1200×900 at 2 MB is too small, the wrong shape and too heavy');
+ok(/1080 px or more on each side for Myntra/.test(myBad[0].text) && /portrait 3:4 needed for Myntra/.test(myBad[1].text) && /over the 1 MB limit for Myntra/.test(myBad[2].text), 'and says so in plain words', JSON.stringify(myBad));
+eq(E.fitCheck(myn, { w: 1500, h: 2000, bytes: 9e5, white: 'no', fill: null }), [], 'a 1500×2000 photo under 1 MB fits Myntra, whatever its background');
+ok(/on most platforms/.test(E.fitCheck(oth, { w: 1000, h: 800, bytes: 1e5, white: 'pure', fill: 0.85 })[0].text) && /for your website|on your website/.test(E.fitCheck(E.fitRule('shopify'), { w: 2048, h: 1800, bytes: 1e5, white: 'pure', fill: 0.85 })[0].text), 'sentences read right for "most platforms" and "your website"');
+ok(E.fitCheck(fk, { w: 1000, h: 1000, bytes: 1e5, white: 'pure', fill: 0.85, up: 2 }).some((n) => !n.bad && /bigger from a small photo/.test(n.text)), 'a photo blown up more than 1.5× is pointed out');
+// where the product goes
+const fp = E.fitPlace({ x: 450, y: 150, w: 300, h: 560 }, 1200, 900, 1000, 1000, 0.88);
+ok(near(fp.dh * 560 / fp.sh, 880, 1) && near(fp.fill, 0.88, 0.001) && near(fp.dx + (450 + 150 - fp.sx) * fp.k, 500, 1) && near(fp.dy + (150 + 280 - fp.sy) * fp.k, 500, 1), 'square: the tall product is 88% of the height, in the middle', JSON.stringify(fp));
+const fq = E.fitPlace({ x: 450, y: 150, w: 300, h: 560 }, 1200, 900, 1080, 1440, 0.86);
+ok(near(560 * fq.k, 0.86 * 1440, 1) && near(fq.fill, 0.86, 0.001), 'portrait 3:4: the product fills 86% of the height', JSON.stringify(fq));
+const wide = E.fitPlace({ x: 100, y: 400, w: 1000, h: 200 }, 1200, 900, 1000, 1000, 0.85);
+ok(near(1000 * wide.k, 850, 1) && near(wide.fill, 0.85, 0.001), 'a wide product: 85% of the width');
+const sp = E.fitFrame(800, 1000, 1000, 1000), tr = E.fitFrame(800, 1000, 1080, 1440), same = E.fitFrame(1500, 2000, 1500, 2000);
+ok(sp.mode === 'space' && near(sp.dw, 800, 0.5) && near(sp.dx, 100, 0.5) && sp.sw === 800, 'a 4:5 busy photo in a square: all of it, with space at the sides', JSON.stringify(sp));
+ok(tr.mode === 'trim' && near(tr.sw, 750, 0.5) && near(tr.sx, 25, 0.5) && tr.dw === 1080 && tr.dh === 1440, '4:5 into 3:4: 6% trimmed off the sides', JSON.stringify(tr));
+eq([same.mode, same.k], ['same', 1], 'the same shape: drawn as it is');
+// how big PakkaBill makes it
+eq(E.FIT.map((r) => E.fitFloor(r)), [1000, 1000, 1000, 1440, 1250, 2000, 1000, 1000], 'the smallest made: 1000 px for zoom, or what the platform needs (Myntra 1080×1440, AJIO 1000×1250, Nykaa 1500×2000)');
+eq([E.fitScale(amz, 3.1), E.fitScale(amz, 1.5), E.fitScale(amz, 0.6), E.fitScale(E.fitRule('nykaa'), 4)], [0.5, 2 / 3, 1, 1], 'a small photo is not blown up past what the platform needs; a big one is made full size');
+eq([E.fitName('Red kurti.jpg', 'amazon'), E.fitName('', 'other'), E.fitName('kurti.v2', 'myntra'), E.fitName('नया.png', 'flipkart')], ['Red-kurti-amazon.jpg', 'photo-other.jpg', 'kurtiv2-myntra.jpg', 'photo-flipkart.jpg'], 'file names for each platform');
+eq([E.sizeText(1048576 * 1.5), E.sizeText(300 * 1024), E.sizeText(1024 * 1024)], ['1.5 MB', '300 KB', '1 MB'], 'file weights in plain words');
+
+console.log(`${checks - fails}/${checks} product photo checks passed (low shipping and every platform)`);
 if (fails) process.exit(1);

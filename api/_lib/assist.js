@@ -296,11 +296,11 @@ const KB = [
     text: () => 'This usually happens when the phone is still running an older copy of PakkaBill. Tap "Update PakkaBill now" below: it downloads the latest version and restarts the app. Your bills and settings stay safe on this phone.\n\nIf it still happens after that, reply here with a screenshot and tell us which page you were on.',
     actions: ['update'], outcome: 'answered',
   },
-  // The Meesho tools added later. Last, so a tie with an older answer keeps the older one.
+  // The seller tools added later (P&L, labels, cropper, photos, Meesho listing). Last, so a tie with an older answer keeps the older one.
   {
     id: 'labels', cats: ['meesho'],
     re: /\blabels?\b|packing chart|pick ?list|manifest|ready to ship|size groups?/i,
-    text: () => 'In "Labels & packing", add the labels PDF and the manifest PDF of your Ready to Ship orders from Meesho together, from the same day. Labels are checked against the manifest both ways and anything missing is named on the page; pages PakkaBill cannot read are kept at the end in their original order. How sizes are counted comes from "Count sizes in groups" and "Change size groups".\n\nIf a count or the order still looks wrong, reply with a screenshot and the SKU or order number.',
+    text: () => 'In "Labels & packing", add the labels PDF and the manifest PDF of your Ready to Ship orders from Meesho together, from the same day. Labels are checked against the manifest both ways and anything missing is named on the page. Flipkart, Amazon (Easy Ship) and courier label PDFs can be added as they are; they are sorted by SKU and size too, but only Meesho labels are on Meesho\'s manifest; pages PakkaBill cannot read are kept at the end in their original order. How sizes are counted comes from "Count sizes in groups" and "Change size groups".\n\nIf a count or the order still looks wrong, reply with a screenshot and the SKU or order number.',
     actions: ['labels'], outcome: 'answered',
   },
   {
@@ -312,7 +312,7 @@ const KB = [
   {
     id: 'lowship', cats: ['meesho'],
     re: /low shipping|shipping (charge|cost|price)|shipping kam|kam shipping|photo versions?|image versions?|pb shipping/i,
-    text: () => 'In "Low shipping image" the versions are made on your device from your own photo. For Meesho\'s real shipping of each one: on a laptop use the PakkaBill Lens extension ("Check in Meesho"); on a phone tap "Open Meesho", upload your own photo once in Add Single Catalog, then tap the PB Shipping bookmark. If Meesho shows no price or says you are logged out, log in to the supplier panel again and start the check once more. You can always type the shipping Meesho shows under a version.\n\nIf it still does not work, reply with a screenshot.',
+    text: () => 'In "Product photos", the "Low shipping (Meesho)" tab makes versions on your device from your own photo (only Meesho sets shipping from the photo; for Amazon, Flipkart, Myntra and others use the "Fit every platform" tab, which makes the photo fit each platform\'s rules). For Meesho\'s real shipping of each one: on a laptop use the PakkaBill Lens extension ("Check in Meesho"); on a phone tap "Open Meesho", upload your own photo once in Add Single Catalog, then tap the PB Shipping bookmark. If Meesho shows no price or says you are logged out, log in to the supplier panel again and start the check once more. You can always type the shipping Meesho shows under a version.\n\nIf it still does not work, reply with a screenshot.',
     actions: ['lowship'], outcome: 'answered',
   },
   {
@@ -485,7 +485,8 @@ What PakkaBill does:
 - Free plan: a monthly number of bills (given in the findings), estimates don't count, resets on the 1st. Pro adds unlimited bills, PDF download, WhatsApp sharing, logo and signature, GSTR-1 JSON export, Pro designs.
 - Pro payment: the customer pays the shop's UPI QR on the Plan page and submits the 12-digit UTR. A person checks the UTR against the bank statement and approves it, usually within a few hours. Nobody can approve a payment automatically.
 - GST summary page: monthly B2B/B2C/HSN tables and GSTR-1 JSON (Pro).
-- Meesho tools: "Meesho listing" fills Meesho's bulk-upload template; "Meesho Lens" compares a product with competitors; "Meesho P&L" reads Meesho payment/order files and shows profit per SKU (pack size is read from SKUs like RGWM(GREY)05 = 5 pieces).
+- Seller tools: "Profit & Loss" reads payment reports from Meesho, Amazon (Flat File V2), Flipkart (settled transactions), Shopify (orders export) and any other platform (the seller picks the columns once), and shows profit per SKU and platform (pack size is read from SKUs like RGWM(GREY)05 = 5 pieces). "Labels & packing" sorts Meesho, Flipkart, Amazon and courier labels by SKU and size. "Label cropper" cuts labels to 4x4 or 4x6. "Product photos" makes a photo fit each platform's rules, and finds Meesho's lowest-shipping photo. "GSTR-1 JSON" reads Meesho, Amazon and Flipkart GST reports and any other platform's sales report.
+- Meesho-only tools: "Meesho listing" fills Meesho's bulk-upload template; "Meesho Lens" compares a product with competitors on Meesho; "Auto listing" fills Meesho's catalogue form.
 - Most "app not opening / blank / old behaviour" problems are fixed by updating the app (the "update" action).
 
 You receive the ticket, the conversation so far, the findings of an automatic investigation of the customer's account, payments and app, and a draft answer written by rules. The findings are facts from our database: rely on them and do not contradict them. Write the reply the customer will read.

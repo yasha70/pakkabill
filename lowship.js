@@ -1,4 +1,9 @@
-// PakkaBill: low shipping images for Meesho.
+// PakkaBill: product photos. Two tabs on #/lowship:
+// 1. Fit every platform: one product photo checked against each platform's main-photo rules (Amazon,
+//    Flipkart, Meesho, Myntra, AJIO, Nykaa, Shopify or own website, others) and a version made for each:
+//    the right size and shape, the product cut out onto pure white where the platform asks for it, as
+//    big as the platform wants, and a file weight it takes (FIT, fitCheck, fitPlace, fitFrame below).
+// 2. Low shipping (Meesho), below. Only Meesho sets shipping from the photo.
 // Meesho works out a product's shipping charge from its main catalogue photo, so the same product can
 // show a different charge for photos that look almost the same. Tools that cut this charge make many
 // versions of the seller's own photo with small changes and test each one in Meesho's catalogue
@@ -8,7 +13,8 @@
 // The seller's own photo is version 1, so the saving is clear. With PakkaBill Lens on a laptop each
 // version is checked in Meesho and the real shipping shows here live; on a phone the seller types it.
 // Everything runs in the browser: photos never leave the device.
-// The app calls window.pbLowShipMount(el) when #/lowship opens. window.PBShip is the engine (tested in Node).
+// The app calls window.pbLowShipMount(el) when #/lowship opens (#/lowship?tab=fit or ?tab=ship picks the
+// tab). window.PBShip is the engine (tested in Node).
 (function () {
   'use strict';
   const root = typeof window !== 'undefined' ? window : globalThis;
@@ -493,7 +499,100 @@
     return out;
   }
 
-  const engine = { TWEAKS, FRAMES, STICKERS, FILLS, STUDIO, BACKDROPS, LOOKS, LEVELS, STRENGTH, tweaks, order, pick, needsCut, encode, decode, describe, around, placeFill, fillOf, ranking, photoCheck, tweakOf, keyLabel, byCategory, coverScale, adjustPixels, sharpen, outSize, borderColor, backgroundMask, productBox, analyze, bestOf, summary, rupeesIn, crc32, zipParts };
+  /* ---------- photos that fit each platform (any platform, not only Meesho) */
+
+  // Each platform's rules for the main photo, from public seller guides (checked December 2026). They
+  // change and can differ by category, so the page says so; the platform's own photo check decides.
+  // w×h: the biggest size PakkaBill makes (smaller when the photo is small: see fitScale). who: the
+  // platform in a sentence ("for Myntra", "on your website"). shape: 'must' (refused otherwise) or 'should' (shown cut or with
+  // space). minShort / minLong: the smallest accepted (each side / longest side); recLong: big enough
+  // to zoom. white: 'must' | 'should' | '' (any plain background). fill: how big PakkaBill makes the
+  // product; fillMin: what the guide asks for. kb: [least, most] file weight in KB (0: no rule).
+  const FIT = [
+    { key: 'amazon', name: 'Amazon', w: 2000, h: 2000, shape: 'should', minLong: 500, recLong: 1000, white: 'must', fill: 0.88, fillMin: 0.85, kb: [0, 10240],
+      rule: 'Main photo on pure white (RGB 255, 255, 255), the product filling 85% or more, nothing else in it: no text, logos, watermarks or extra items. 1000 px or more on the longest side so buyers can zoom; JPEG preferred, up to 10 MB.' },
+    { key: 'flipkart', name: 'Flipkart', w: 1500, h: 1500, shape: 'should', minShort: 500, recLong: 1000, white: 'should', fill: 0.85, fillMin: 0.7, kb: [0, 0],
+      rule: 'Square, 1000 × 1000 px or more, the product filling most of the photo, no text, tags or watermarks. White background for most categories; some fashion categories ask for light grey, so check your category in Seller Hub.' },
+    { key: 'meesho', name: 'Meesho', w: 1000, h: 1000, shape: 'should', minShort: 500, recLong: 1000, white: 'should', fill: 0.8, fillMin: 0.6, kb: [0, 2048],
+      rule: 'At least 500 px, the product 70-85% of the photo on a plain background, no watermarks or other brands. Shown cut to a square. For the lowest shipping, use the Low shipping (Meesho) tab.' },
+    { key: 'myntra', name: 'Myntra', w: 1500, h: 2000, shape: 'must', minShort: 1080, white: '', fill: 0.86, fillMin: 0.6, kb: [0, 1024],
+      rule: 'Portrait 3:4, at least 1080 × 1440 px (1500 × 2000 suits every guide), JPEG up to about 1 MB, plain studio background.' },
+    { key: 'ajio', name: 'AJIO', w: 1200, h: 1500, shape: 'must', minShort: 1000, white: '', fill: 0.86, fillMin: 0.6, kb: [0, 1024],
+      rule: 'Portrait 4:5 (1 : 1.25), more than 1000 px on both sides, JPEG or PNG up to about 1 MB.' },
+    { key: 'nykaa', name: 'Nykaa', w: 1500, h: 2000, shape: 'must', minShort: 1500, white: '', fill: 0.86, fillMin: 0.6, kb: [0, 1024],
+      rule: 'Portrait 3:4, 1500 × 2000 px or more, JPEG or PNG. Guides give the file weight as under 2 MB or as 500 KB to 1 MB, so PakkaBill keeps it near 1 MB.' },
+    { key: 'shopify', name: 'Shopify or own website', who: 'your website', w: 2048, h: 2048, shape: 'should', recLong: 1000, white: 'should', fill: 0.85, fillMin: 0.6, kb: [0, 20480],
+      rule: 'Square 2048 × 2048 px looks sharp in most themes; keep every product photo the same shape and background so the shop looks tidy. Files up to 20 MB (smaller loads faster).' },
+    { key: 'other', name: 'Other platforms', who: 'most platforms', also: 'JioMart, Snapdeal, Tata CLiQ, FirstCry, IndiaMART', w: 1000, h: 1000, shape: 'should', minShort: 500, recLong: 1000, white: 'should', fill: 0.85, fillMin: 0.6, kb: [0, 1024],
+      rule: 'Safe settings most marketplaces accept: square 1000 × 1000 px on white, the product 80-85% of the photo, no text or watermarks, under 1 MB. Check the platform\'s own seller help for its exact rules.' },
+  ];
+  const fitRule = (key) => FIT.find((r) => r.key === key) || null;
+
+  // How white a background is: 'pure' (255, what Amazon asks for), 'near' (plain and light) or 'no'.
+  function whiteness(bg, uniform) {
+    if (!bg || !(uniform >= 0.6)) return 'no';
+    const lo = Math.min(...bg);
+    return lo >= 253 && uniform >= 0.9 ? 'pure' : lo >= 225 ? 'near' : 'no';
+  }
+  const shapeName = (r) => (Math.abs(r - 1) < 0.01 ? 'square' : Math.abs(r - 0.75) < 0.01 ? 'portrait 3:4' : Math.abs(r - 0.8) < 0.01 ? 'portrait 4:5' : r < 1 ? 'portrait' : 'landscape');
+  const sizeText = (bytes) => (bytes >= 1024 * 1024 ? (bytes / 1048576).toFixed(1).replace(/\.0$/, '') + ' MB' : Math.max(1, Math.round(bytes / 1024)) + ' KB');
+
+  // A photo against platform R. p: { w, h, bytes, white: whiteness(), fill (product share or null),
+  // up (how much it was enlarged) }. Notes: bad = the platform can refuse it; the rest are tips.
+  function fitCheck(R, p) {
+    const notes = [], long = Math.max(p.w, p.h), short = Math.min(p.w, p.h), ratio = R.w / R.h, px = `${p.w}×${p.h}`, who = R.who || R.name;
+    if (R.minShort && short < R.minShort) notes.push({ bad: true, text: `Small (${px}): ${R.minShort} px or more on each side for ${who}` });
+    else if (R.minLong && long < R.minLong) notes.push({ bad: true, text: `Small (${px}): ${R.minLong} px or more for ${who}` });
+    else if (R.recLong && long < R.recLong) notes.push({ bad: false, text: `Under ${R.recLong} px: buyers cannot zoom in` });
+    if (Math.abs(p.w / p.h - ratio) / ratio > 0.03) {
+      notes.push(R.shape === 'must' ? { bad: true, text: `Shape ${px}: ${shapeName(ratio)} needed for ${who}` } : { bad: false, text: `Not ${shapeName(ratio)}: shown cut or with empty space on ${who}` });
+    }
+    if (R.kb[1] && p.bytes > R.kb[1] * 1024) notes.push({ bad: true, text: `${sizeText(p.bytes)}: over the ${sizeText(R.kb[1] * 1024)} limit for ${who}` });
+    if (R.kb[0] && p.bytes < R.kb[0] * 1024) notes.push({ bad: false, text: `${sizeText(p.bytes)}: some guides ask for ${R.kb[0]} KB or more for ${who}` });
+    if (R.white === 'must' && p.white !== 'pure') notes.push({ bad: true, text: p.white === 'near' ? `Background is almost white: pure white (255, 255, 255) needed for ${who}` : `Background is not white: the main photo needs pure white for ${who}` });
+    else if (R.white === 'should' && p.white === 'no') notes.push({ bad: false, text: `Background is not white: white is preferred on ${who}` });
+    if (p.fill != null && p.fill < R.fillMin - 0.005) notes.push({ bad: false, text: `Product fills ${Math.round(p.fill * 100)}%: ${R.white === 'must' ? `${Math.round(R.fillMin * 100)}% or more asked for on ${who}` : 'buyers see a small product'}` });
+    if (p.up > 1.5) notes.push({ bad: false, text: 'Made bigger from a small photo: it can look soft when zoomed' });
+    return notes;
+  }
+
+  // The smallest PakkaBill makes for R (longest side): what the platform needs, and 1000 px for zoom.
+  function fitFloor(R) {
+    const long = Math.max(R.w, R.h), short = Math.min(R.w, R.h);
+    return Math.min(long, Math.max(1000, R.recLong || 0, R.minLong || 0, R.minShort ? Math.ceil((R.minShort * long) / short) : 0));
+  }
+  // How big to make R's photo, as a share of R.w × R.h: no bigger than the photo allows without being
+  // blown up (up: how much the photo would be enlarged at full size), never under fitFloor.
+  const fitScale = (R, up) => Math.min(1, Math.max(fitFloor(R) / Math.max(R.w, R.h), up > 0 ? 1 / up : 1));
+
+  // Where the cut-out product goes in a W×H photo: in the middle, as big as fits in fill × each side.
+  // box: the product in the source (srcW×srcH); a little margin round it keeps soft edges.
+  function fitPlace(box, srcW, srcH, W, H, fill) {
+    const pad = Math.round(Math.max(box.w, box.h) * 0.02);
+    const sx = Math.max(0, box.x - pad), sy = Math.max(0, box.y - pad);
+    const sw = Math.min(srcW, box.x + box.w + pad) - sx, sh = Math.min(srcH, box.y + box.h + pad) - sy;
+    const k = Math.min((fill * W) / box.w, (fill * H) / box.h);
+    const cx = (box.x + box.w / 2 - sx) * k, cy = (box.y + box.h / 2 - sy) * k;
+    return { sx, sy, sw, sh, dx: W / 2 - cx, dy: H / 2 - cy, dw: sw * k, dh: sh * k, k, fill: Math.max((box.w * k) / W, (box.h * k) / H) };
+  }
+
+  // A whole photo (busy background, nothing to cut out) in a W×H frame: when the shapes are close, a
+  // little is trimmed off the edges (at most maxCut of the photo); otherwise all of it, with plain
+  // space round it.
+  function fitFrame(srcW, srcH, W, H, maxCut = 0.1) {
+    const s = srcW / srcH, t = W / H;
+    if (1 - Math.min(s, t) / Math.max(s, t) <= maxCut) {
+      const sw = s > t ? srcH * t : srcW, sh = s > t ? srcH : srcW / t;
+      return { mode: Math.abs(s - t) < 1e-9 ? 'same' : 'trim', sx: (srcW - sw) / 2, sy: (srcH - sh) / 2, sw, sh, dx: 0, dy: 0, dw: W, dh: H, k: W / sw };
+    }
+    const k = Math.min(W / srcW, H / srcH), dw = srcW * k, dh = srcH * k;
+    return { mode: 'space', sx: 0, sy: 0, sw: srcW, sh: srcH, dx: (W - dw) / 2, dy: (H - dh) / 2, dw, dh, k };
+  }
+
+  // The file name for a platform's version: "Red kurti.jpg" for Amazon -> "Red-kurti-amazon.jpg".
+  const fitName = (name, key) => `${String(name || '').replace(/\.(jpe?g|png|webp|heic|gif|bmp|tiff?)$/i, '').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'photo'}-${key}.jpg`;
+
+  const engine = { TWEAKS, FRAMES, STICKERS, FILLS, STUDIO, BACKDROPS, LOOKS, LEVELS, STRENGTH, tweaks, order, pick, needsCut, encode, decode, describe, around, placeFill, fillOf, ranking, photoCheck, tweakOf, keyLabel, byCategory, coverScale, adjustPixels, sharpen, outSize, borderColor, backgroundMask, productBox, analyze, bestOf, summary, rupeesIn, crc32, zipParts, FIT, fitRule, whiteness, fitCheck, fitFloor, fitScale, fitPlace, fitFrame, fitName, sizeText };
   root.PBShip = engine;
   if (typeof document === 'undefined') return;
 
@@ -522,15 +621,15 @@
   }
 
   // The photo's background colour; the product cut out (background see-through, soft edge kept), the
-  // same on plain white, the product's box and how much of the photo it fills. Without a plain
-  // background (busy photo) only the colour.
-  function study(src, strength) {
+  // same on plain white (not when lean), the product's box and how much of the photo it fills.
+  // Without a plain background (busy photo) only the colour.
+  function study(src, strength, lean) {
     const s = Math.min(1, SMALL / Math.max(src.width, src.height));
     const sm = canvas(Math.max(1, Math.round(src.width * s)), Math.max(1, Math.round(src.height * s)));
     const sx = sm.getContext('2d', { willReadFrequently: true });
     sx.drawImage(src, 0, 0, sm.width, sm.height);
     const a = analyze(sx.getImageData(0, 0, sm.width, sm.height), { strength });
-    if (!a.mask) return { bg: a.bg, white: null, cut: null, box: null, fill: null };
+    if (!a.mask) return { bg: a.bg, uniform: a.uniform, white: null, cut: null, box: null, fill: null };
     const cut = canvas(src.width, src.height), cx = cut.getContext('2d', { willReadFrequently: true });
     cx.drawImage(src, 0, 0);
     const id = cx.getImageData(0, 0, cut.width, cut.height), d = id.data, m = a.mask, W = sm.width, H = sm.height;
@@ -546,7 +645,7 @@
     }
     cx.putImageData(id, 0, 0);
     const box = { x: Math.floor(a.box.x * fx), y: Math.floor(a.box.y * fy), w: Math.ceil(a.box.w * fx), h: Math.ceil(a.box.h * fy) };
-    return { bg: a.bg, cut, white: onColor(cut, BACKDROPS.white), box, fill: fillOf(a.box, W, H) };
+    return { bg: a.bg, uniform: a.uniform, cut, white: lean ? null : onColor(cut, BACKDROPS.white), box, fill: fillOf(a.box, W, H) };
   }
   // The cut-out product on a plain colour, same size and place.
   function onColor(cut, rgb) {
@@ -806,6 +905,35 @@
 .pls-auto{border:1.5px solid var(--carbon)}
 .pls-link{color:var(--carbon);font-weight:700;margin-left:8px}
 .pls-ok{color:var(--green);font-weight:700}
+.pls-tabs{display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--desk);margin:0 0 16px;max-width:520px}
+.pls-tabs button{flex:1;border:0;background:none;font:inherit;font-size:14.5px;font-weight:700;padding:10px 12px;border-radius:10px;color:var(--ink-2);cursor:pointer}
+.pls-tabs button[aria-selected=true]{background:var(--paper);color:var(--carbon);box-shadow:0 1px 3px #0002}
+.pls-tabs button:focus-visible,.pls-plat:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.pls-plats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.pls-plat{display:grid;gap:2px;text-align:left;font:inherit;padding:9px 12px 9px 34px;border:1.5px solid var(--rule);border-radius:12px;background:var(--paper);color:var(--ink);cursor:pointer;position:relative}
+.pls-plat:before{content:"";position:absolute;left:11px;top:12px;width:15px;height:15px;border-radius:5px;border:1.5px solid var(--rule)}
+.pls-plat[aria-pressed=true]{border-color:var(--carbon);background:var(--carbon-tint)}
+.pls-plat[aria-pressed=true]:before{content:"✓";border-color:var(--carbon);background:var(--carbon);color:#fff;font-size:11px;line-height:15px;text-align:center;font-weight:800}
+.pls-plat b{font-size:14.5px}
+.pls-plat small{font-size:11.5px;color:var(--ink-3);font-weight:600}
+.pls-fitgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;align-items:start}
+.pls-fit{margin:0;border:1.5px solid var(--rule);border-radius:16px;padding:8px;display:grid;gap:8px;background:var(--paper)}
+.pls-fit.is-bad{border-color:var(--amber,#b26a00)}
+.pls-fit__img{background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0 0/16px 16px;border-radius:10px;border:1px solid var(--rule-soft,#eee);overflow:hidden;max-height:260px;display:grid;place-items:center}
+.pls-fit__img img{width:100%;height:100%;object-fit:contain;display:block}
+.pls-fit figcaption{display:grid;gap:5px;font-size:13px}
+.pls-fit figcaption b{font-size:15px}
+.pls-fit .pls-meta{margin:0}
+.pls-fit small{color:var(--ink-3);font-size:12px;line-height:1.35}
+.pls-fitnotes{margin:0;padding:0;list-style:none;display:grid;gap:3px;font-size:12.5px;color:var(--ink-2);line-height:1.35}
+.pls-fitnotes .is-bad{color:var(--red,#b42318);font-weight:600}
+.pls-own{border-top:1px solid var(--rule-soft,#eee);padding-top:5px}
+.pls-rules{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px 18px}
+.pls-rules b{font-size:15px}
+.pls-rules small{color:var(--ink-3);font-size:12px}
+.pls-rules p{margin:4px 0;font-size:13.5px;color:var(--ink-2);line-height:1.45}
+.pls-rules span{font-size:12.5px;color:var(--ink-3)}
+@media (max-width:520px){.pls-plats{grid-template-columns:repeat(2,minmax(0,1fr))}.pls-fitgrid{grid-template-columns:1fr}.pls-fit{grid-template-columns:112px minmax(0,1fr);align-items:start}.pls-fit__img{max-height:150px}.pls-tabs button{font-size:13.5px;padding:9px 8px}}
 @media (max-width:520px){.pls-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px}.pls-v{padding:6px;border-radius:14px;gap:6px}.pls-v__name{font-size:12px}.pls-rate{font-size:12px;gap:4px}.pls-rate b{font-size:14px}.pls-ship__h{font-size:10px;letter-spacing:.05em}.pls-dl{font-size:12.5px;padding-left:6px;padding-right:6px}.pls-tag{left:8px;font-size:10.5px}}
 `;
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -822,6 +950,13 @@
     pending: [], photos: [], busy: 0, made: 0, total: 0, ext: null, sent: 0, live: null, lens: null, started: 0,
     bm: null, bmWin: null, mark: null, bmHelp: false,
   };
+  // The fit tab: plats: the platforms chosen; photos: [{ id, name, file, url, w, h, bytes, white, fill,
+  // cutOk, out: { platform: { blob, url, w, h, bytes, mode, notes } } }]. Photos stay on the device.
+  const F = { plats: [].concat(lsGet('pb-fit-plats', ['amazon', 'flipkart', 'meesho'])).filter((k) => fitRule(k)), strength: lsGet('pb-fit-strength', 'normal'), pending: [], photos: [], busy: 0, total: 0, redo: null };
+  // Which tab opens: the one asked for in the link (#/lowship?tab=ship), else the last one used, else
+  // low shipping for sellers who used it before and the fit tab for everyone else.
+  let tab = ['fit', 'ship'].includes(lsGet('pb-photo-tab', '')) ? lsGet('pb-photo-tab', '') : (S.cats.length || Object.keys(store().cats || {}).length ? 'ship' : 'fit');
+  const tabFromLink = () => { const m = /[?&]tab=(fit|ship)\b/.exec(location.hash || ''); if (m) tab = m[1]; };
 
   function addPending(files) {
     const list = [...files].filter((f) => /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic)$/i.test(f.name));
@@ -1088,11 +1223,29 @@
     drawing = true;
     try { paint(); } finally { drawing = false; }
   }
+  // The page: two tabs, photos that fit every platform and low shipping photos for Meesho.
   function paint() {
-    const fromMeesho = S.mcats.some((c) => c.leaf !== false);
     el.innerHTML = `<div class="pls">
-      <div class="page-head"><div><h1 class="page-title">Low shipping image</h1><p class="page-sub">Meesho can charge a different shipping for photos that look almost the same. PakkaBill makes versions of your photo and gets Meesho's real shipping for each one, in up to 5 categories. Use the cheapest as your main photo.</p></div></div>
-      <section class="paper pls-card pls-gen"><h2>Create new generation</h2>
+      <div class="page-head"><div><h1 class="page-title">Product photos</h1><p class="page-sub">${tab === 'fit'
+        ? 'Make your product photo fit Amazon, Flipkart, Meesho, Myntra, AJIO, Nykaa, your own website and more: the right size, shape, background and file weight for each.'
+        : 'Meesho can charge a different shipping for photos that look almost the same. PakkaBill makes versions of your photo and gets Meesho\'s real shipping for each one, in up to 5 categories. Use the cheapest as your main photo. (Only Meesho sets shipping from the photo; other platforms charge by weight and package size.)'}</p></div></div>
+      <div class="pls-tabs" role="tablist" aria-label="Photo tools"><button type="button" role="tab" id="pls-tab-fit" data-tab="fit" aria-selected="${tab === 'fit'}" tabindex="${tab === 'fit' ? 0 : -1}">Fit every platform</button><button type="button" role="tab" id="pls-tab-ship" data-tab="ship" aria-selected="${tab === 'ship'}" tabindex="${tab === 'ship' ? 0 : -1}">Low shipping (Meesho)</button></div>
+      <div role="tabpanel" aria-labelledby="pls-tab-${tab}">${tab === 'fit' ? fitHtml() : shipHtml()}</div>
+    </div>`;
+    el.querySelectorAll('[data-tab]').forEach((b) => {
+      b.addEventListener('click', () => setTab(b.dataset.tab, true));
+      b.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); setTab(tab === 'fit' ? 'ship' : 'fit', true); } });
+    });
+    if (tab === 'fit') wireFit(); else wire();
+  }
+  function setTab(t, focus) {
+    if (t !== 'fit' && t !== 'ship') return;
+    if (t !== tab) { tab = t; lsSet('pb-photo-tab', t); draw(); }
+    if (focus && el) el.querySelector(`[data-tab="${t}"]`)?.focus();
+  }
+  function shipHtml() {
+    const fromMeesho = S.mcats.some((c) => c.leaf !== false);
+    return `<section class="paper pls-card pls-gen"><h2>Create new generation</h2>
         <div class="pls-lbl"><span>Select categories</span><small>Max ${MAX_CATS}</small></div>
         <div class="pls-cats" data-cats>${catsHtml()}</div>
         <p class="pls-src">${fromMeesho ? `✓ Your categories from Meesho (${S.mcats.filter((c) => c.leaf !== false).length})` : 'Common Meesho categories. With PakkaBill Lens, your exact Meesho categories show here after you open Meesho\'s category picker once.'}</p>
@@ -1121,9 +1274,7 @@
         <li>Coloured frames keep the product whole. Stickers with words ("Hot sale", "Best seller") can be refused in Meesho's photo check; frames without words are safer.</li>
         <li>Enter the real weight and package size in Meesho. A lower weight than the real one can lead to weight disputes and penalties.</li>
         <li>"Mirror image" (in 40 versions) flips the photo: skip it if your product has writing or a logo.</li>
-      </ul></section>
-    </div>`;
-    wire();
+      </ul></section>`;
   }
 
   // A result for one version of one photo, in one category: from Meesho (live) or typed in.
@@ -1135,7 +1286,7 @@
   }
   let ticker = 0;
   function refresh() {
-    if (!el) return;
+    if (!el || tab !== 'ship' || !el.querySelector('[data-mine]')) return;
     S.photos.forEach((ph) => { const card = el.querySelector(`[data-ph="${ph.id}"]`); if (card) mark(card, ph); });
     const pr = el.querySelector('[data-prog]');
     if (pr) pr.innerHTML = progressHtml();
@@ -1282,6 +1433,197 @@
     if (S.open && box && !box.contains(e.target)) { S.open = false; S.q = ''; box.innerHTML = catsHtml(); wireCats(); }
   }
 
+  /* ======================================================= photos that fit every platform */
+
+  // One photo made to fit platform R: the cut-out product on white (or on the photo's own plain
+  // background), as big as R asks; on a busy photo the whole photo, trimmed a little or with space round it.
+  // work: { src, bg, cut, box } from study().
+  function renderFit(work, R, scale) {
+    // first how much the photo would be enlarged at the biggest size, then the size that avoids it
+    const at = (W, H) => (work.cut ? fitPlace(work.box, work.cut.width, work.cut.height, W, H, R.fill) : fitFrame(work.src.width, work.src.height, W, H));
+    const t = fitScale(R, at(R.w, R.h).k * scale), W = Math.round(R.w * t), H = Math.round(R.h * t);
+    const p = at(W, H), c = canvas(W, H), x = c.getContext('2d');
+    x.fillStyle = `rgb(${(R.white ? BACKDROPS.white : work.bg).join(',')})`;
+    x.fillRect(0, 0, W, H);
+    x.imageSmoothingQuality = 'high';
+    x.drawImage(work.cut || work.src, p.sx, p.sy, p.sw, p.sh, p.dx, p.dy, p.dw, p.dh);
+    return { c, mode: work.cut ? 'cut' : p.mode, up: p.k * scale, fill: work.cut ? p.fill : null };
+  }
+  // A JPEG within the platform's file weight (and at most 2 MB, so uploads stay quick); a little
+  // heavier where a guide asks for a least weight.
+  async function jpegFit(c, kb) {
+    const most = Math.min(kb[1] || 2048, 2048) * 1024, least = (kb[0] || 0) * 1024;
+    const enc = (q) => new Promise((ok) => c.toBlob(ok, 'image/jpeg', q));
+    let b = null;
+    for (const q of [0.92, 0.88, 0.84, 0.8, 0.74, 0.68, 0.6]) {
+      b = await enc(q);
+      if (!b || b.size <= most) break;
+    }
+    if (b && least && b.size < least) for (const q of [0.96, 0.99]) { const m = await enc(q); if (m && m.size <= most) b = m; if (b.size >= least) break; }
+    return b;
+  }
+  // Makes the versions of ph for the platforms not made yet.
+  async function fitMake(ph, work, keys) {
+    const scale = work.src.width / ph.w; // the working copy against the real photo (≤ 1)
+    for (const key of keys) {
+      const R = fitRule(key);
+      if (!R || ph.out[key]) continue;
+      const r = renderFit(work, R, scale), blob = await jpegFit(r.c, R.kb);
+      if (!blob) continue;
+      const white = r.mode === 'cut' ? (R.white ? 'pure' : whiteness(work.bg, 1)) : ph.white, w = r.c.width, h = r.c.height;
+      ph.out[key] = { blob, url: URL.createObjectURL(blob), w, h, bytes: blob.size, mode: r.mode, notes: fitCheck(R, { w, h, bytes: blob.size, white, fill: r.fill, up: r.up }) };
+      await new Promise((ok) => setTimeout(ok)); // keep the page responsive
+    }
+  }
+  async function workOf(file) {
+    const { im, url } = await loadImage(file);
+    const src = sourceCanvas(im);
+    return { im, url, work: { src, ...study(src, F.strength, true) } };
+  }
+  async function fitPhoto(file) {
+    const { im, url, work } = await workOf(file);
+    const ph = { id: Math.random().toString(36).slice(2, 10), name: file.name.replace(/\.[^.]+$/, '') || 'photo', file, url, w: im.naturalWidth, h: im.naturalHeight, bytes: file.size, white: whiteness(work.bg, work.uniform), fill: work.fill, cutOk: !!work.cut, out: {} };
+    await fitMake(ph, work, F.plats);
+    return ph;
+  }
+  // Platforms added (or the cut-out changed) after photos were made: make what is missing. A change
+  // made while photos are being made waits in F.redo ('all': make every version again).
+  function afterBusy() {
+    const redo = F.redo;
+    F.redo = null;
+    if (redo === 'all') F.photos.forEach((ph) => { Object.values(ph.out).forEach((o) => URL.revokeObjectURL(o.url)); ph.out = {}; });
+    if (redo) fitMore();
+  }
+  async function fitMore() {
+    const need = F.photos.filter((ph) => F.plats.some((k) => !ph.out[k]));
+    if (!need.length) return draw();
+    F.busy = F.total = need.length;
+    draw();
+    for (const ph of need) {
+      try {
+        const { url, work } = await workOf(ph.file);
+        URL.revokeObjectURL(url);
+        Object.assign(ph, { white: whiteness(work.bg, work.uniform), fill: work.fill, cutOk: !!work.cut });
+        await fitMake(ph, work, F.plats);
+      } catch (e) { toast(e.message || 'Could not open this photo.', true); }
+      F.busy--;
+      draw();
+    }
+    afterBusy();
+  }
+  function fitAdd(files) {
+    const list = [...files].filter((f) => /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic)$/i.test(f.name));
+    if (!list.length) return toast('Choose a photo (JPG, PNG or WebP).', true);
+    const room = Math.max(0, 10 - F.pending.length);
+    if (list.length > room) toast(`Up to 10 photos at a time: ${room ? `the first ${room} were added` : 'make these first'}.`, true);
+    list.slice(0, room).forEach((f) => F.pending.push({ file: f, url: URL.createObjectURL(f) }));
+    draw();
+  }
+  async function fitGo() {
+    if (!F.plats.length) return toast('Choose where you sell first.', true);
+    const list = F.pending.splice(0);
+    if (!list.length) return toast('Add your product photo first.', true);
+    F.busy = F.total = list.length;
+    draw();
+    for (const p of list) {
+      try { F.photos.unshift(await fitPhoto(p.file)); } catch (e) { toast(e.message || 'Could not open this photo.', true); }
+      URL.revokeObjectURL(p.url);
+      F.busy--;
+      draw();
+    }
+    afterBusy();
+    setTimeout(() => el && el.querySelector('[data-fitres]') && el.querySelector('[data-fitres]').scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+  }
+  // "1000 × 1000 to 2000 × 2000 px (as big as your photo allows)" or "1500 × 2000 px"
+  function fitRange(R) {
+    const t = fitFloor(R) / Math.max(R.w, R.h), w = Math.round(R.w * t), h = Math.round(R.h * t);
+    return t >= 1 ? `${R.w} × ${R.h} px` : `${w} × ${h} to ${R.w} × ${R.h} px (as big as your photo allows)`;
+  }
+  const bgText = (ph) => (ph.white === 'pure' ? 'pure white background' : ph.white === 'near' ? 'almost white background' : ph.cutOk ? 'plain background' : 'busy background');
+
+  function fitHtml() {
+    const can = F.pending.length && F.plats.length && !F.busy;
+    const strength = [['gentle', 'Gentle (white or light products)'], ['normal', 'Normal'], ['strong', 'Strong (shadows, uneven light)']];
+    return `<section class="paper pls-card pls-gen"><h2>Photos that fit every platform</h2>
+      <p class="pls-note" style="margin-top:0">Every platform has its own rules for the main photo: size, shape, background and file weight. Add your photo once: PakkaBill checks it against each platform you sell on and makes a version that fits each one, on your device.</p>
+      <div class="pls-lbl"><span>Where you sell</span><small>Choose one or more</small></div>
+      <div class="pls-plats" role="group" aria-label="Platforms">${FIT.map((R) => `<button type="button" class="pls-plat" data-plat="${R.key}" aria-pressed="${F.plats.includes(R.key)}"${R.also ? ` title="${esc(R.also)}"` : ''}><b>${esc(R.name)}</b><small>${shapeName(R.w / R.h)} · ${R.white === 'must' ? 'pure white' : R.white ? 'white' : 'your background'}</small></button>`).join('')}</div>
+      <label class="pls-drop" tabindex="0"><input type="file" accept="image/*" multiple class="pls-sr" data-ffiles><b>📷 Upload photos</b><span>Up to 10 product photos. On a plain, light background PakkaBill can cut the product out and make the background pure white.</span></label>
+      ${F.pending.length ? `<div class="pls-pend">${F.pending.map((p, i) => `<figure><img src="${p.url}" alt=""><figcaption>${esc(p.file.name)}</figcaption><button type="button" data-funpend="${i}" aria-label="Remove ${esc(p.file.name)}">×</button></figure>`).join('')}</div>` : ''}
+      <div class="pls-opts"><label>Background cut-out<select data-fopt="strength">${strength.map(([k, v]) => `<option value="${k}"${F.strength === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label></div>
+      <button type="button" class="pls-btn pls-go" data-fit${can ? '' : ' disabled'}>${F.busy ? `Making photos… ${F.total - F.busy + 1} of ${F.total}` : '✨ Make photos'}</button>
+      ${!F.plats.length ? '<p class="pls-src">Choose at least one platform above.</p>' : ''}
+    </section>
+    <div data-fitres>${F.photos.length ? `<div class="pls-tools"><h2 style="margin:0">Your photos</h2><span><button type="button" class="pls-btn pls-btn--ghost pls-btn--sm" data-fzipall>⬇ All (ZIP)</button> <button type="button" class="pls-btn pls-btn--ghost pls-btn--sm" data-fclear>Clear</button></span></div>` : ''}${F.photos.map(fitPhotoHtml).join('')}</div>
+    <section class="paper pls-card"><h2>Each platform's photo rules</h2>
+      <div class="pls-rules">${FIT.map((R) => `<div><b>${esc(R.name)}</b>${R.also ? ` <small>${esc(R.also)}</small>` : ''}<p>${esc(R.rule)}</p><span>PakkaBill makes ${fitRange(R)}${R.white ? ' on white' : ''}, the product ${Math.round(R.fill * 100)}% of the photo, under ${sizeText(Math.min(R.kb[1] || 2048, 2048) * 1024)}.</span></div>`).join('')}</div>
+      <p class="pls-note">From each platform's public seller guides and seller-tool documentation, checked December 2026. Rules change and can differ by category: if a platform refuses a photo, its message says why. This is for the main photo; the other photos of a listing (back, details, in use) can show more.</p></section>`;
+  }
+  function fitPhotoHtml(ph) {
+    const keys = F.plats.filter((k) => ph.out[k]);
+    return `<section class="paper pls-res" data-fph="${ph.id}"><div class="pls-res__head"><img src="${ph.url}" alt=""><div><b>${esc(ph.name)}</b><span>Your photo: ${ph.w}×${ph.h} · ${sizeText(ph.bytes)} · ${bgText(ph)}${ph.cutOk && ph.fill != null ? ` · product fills ${Math.round(ph.fill * 100)}%` : ''}</span>${ph.cutOk ? '' : '<span class="pls-warn">The background is not plain, so it stays as it is. For a pure white background, take the photo on a plain, light background.</span>'}</div><button type="button" class="pls-x" data-fdel aria-label="Remove ${esc(ph.name)}">×</button></div>
+      <div class="pls-fitgrid">${keys.map((k) => fitTile(ph, k)).join('')}</div>
+      ${keys.length > 1 ? `<p style="margin:12px 0 0"><button type="button" class="pls-btn pls-btn--ghost pls-btn--sm" data-fzip>⬇ All ${keys.length} for this photo (ZIP)</button></p>` : ''}</section>`;
+  }
+  function fitTile(ph, k) {
+    const R = fitRule(k), o = ph.out[k], bad = o.notes.some((n) => n.bad);
+    const mine = fitCheck(R, { w: ph.w, h: ph.h, bytes: ph.bytes, white: ph.white, fill: ph.cutOk ? ph.fill : null, up: 0 });
+    const how = o.mode === 'trim' ? 'Edges trimmed a little to fit the shape.' : o.mode === 'space' ? 'Plain space added round your photo to fit the shape.' : '';
+    return `<figure class="pls-fit${bad ? ' is-bad' : ''}"><div class="pls-fit__img" style="aspect-ratio:${R.w}/${R.h}"><img src="${o.url}" alt="${esc(ph.name)}, made for ${esc(R.name)}" loading="lazy"></div>
+      <figcaption><b>${esc(R.name)}</b><span class="pls-meta${bad ? ' is-bad' : ''}">${o.w}×${o.h} · ${sizeText(o.bytes)} ${bad ? '⚠' : '✓'}</span>
+      ${o.notes.length ? `<ul class="pls-fitnotes">${o.notes.map((n) => `<li${n.bad ? ' class="is-bad"' : ''}>${n.bad ? '⚠' : 'ⓘ'} ${esc(n.text)}</li>`).join('')}</ul>` : `<span class="pls-ok">✓ Fits ${esc(R.name)}'s rules</span>`}
+      ${how ? `<small>${how}</small>` : ''}
+      <small class="pls-own">${mine.length ? `Your photo as it is: ${esc(mine.map((n) => (n.bad ? '⚠ ' : '') + n.text).join('; '))}` : 'Your photo as it is fits too.'}</small>
+      <button type="button" class="pls-btn pls-btn--sm pls-dl" data-fdl="${k}">⬇ Download</button></figcaption></figure>`;
+  }
+  async function fitZip(list, name) {
+    const files = [];
+    for (const ph of list) for (const k of F.plats) if (ph.out[k]) files.push({ name: fitName(ph.name, k), data: new Uint8Array(await ph.out[k].blob.arrayBuffer()) });
+    if (!files.length) return toast('Make the photos first.', true);
+    const seen = new Map(); // two photos with the same name: number them
+    files.forEach((f) => { const n = seen.get(f.name) || 0; seen.set(f.name, n + 1); if (n) f.name = f.name.replace(/\.jpg$/, `-${n + 1}.jpg`); });
+    download(name, new Blob(zipParts(files), { type: 'application/zip' }));
+  }
+  function forgetPhoto(ph) {
+    URL.revokeObjectURL(ph.url);
+    Object.values(ph.out).forEach((o) => URL.revokeObjectURL(o.url));
+  }
+  function wireFit() {
+    el.querySelectorAll('[data-plat]').forEach((b) => b.addEventListener('click', () => {
+      const k = b.dataset.plat, on = F.plats.includes(k);
+      F.plats = FIT.map((r) => r.key).filter((x) => (x === k ? !on : F.plats.includes(x)));
+      lsSet('pb-fit-plats', F.plats);
+      if (!on && F.busy) F.redo = F.redo || true;
+      if (!on && F.photos.length && !F.busy) fitMore(); else draw();
+      el.querySelector(`[data-plat="${k}"]`)?.focus();
+    }));
+    const fileIn = el.querySelector('[data-ffiles]'), drop = fileIn.closest('.pls-drop');
+    fileIn.addEventListener('change', () => { fitAdd(fileIn.files); fileIn.value = ''; });
+    drop.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileIn.click(); } });
+    ['dragenter', 'dragover'].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add('is-over'); }));
+    ['dragleave', 'drop'].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove('is-over'); }));
+    drop.addEventListener('drop', (e) => fitAdd(e.dataTransfer.files));
+    el.querySelectorAll('[data-funpend]').forEach((b) => b.addEventListener('click', () => { const p = F.pending.splice(Number(b.dataset.funpend), 1)[0]; if (p) URL.revokeObjectURL(p.url); draw(); }));
+    el.querySelector('[data-fit]').addEventListener('click', fitGo);
+    el.querySelector('[data-fopt="strength"]').addEventListener('change', (e) => {
+      F.strength = e.target.value;
+      lsSet('pb-fit-strength', F.strength);
+      if (F.busy) { F.redo = 'all'; return; }
+      if (!F.photos.length) return;
+      F.photos.forEach((ph) => { Object.values(ph.out).forEach((o) => URL.revokeObjectURL(o.url)); ph.out = {}; });
+      fitMore();
+    });
+    el.querySelector('[data-fzipall]')?.addEventListener('click', () => fitZip(F.photos, 'photos-for-every-platform.zip'));
+    el.querySelector('[data-fclear]')?.addEventListener('click', () => { if (F.busy) return; F.photos.forEach(forgetPhoto); F.photos = []; draw(); });
+    el.querySelectorAll('[data-fph]').forEach((card) => {
+      const ph = F.photos.find((p) => p.id === card.dataset.fph);
+      if (!ph) return;
+      card.querySelector('[data-fdel]').addEventListener('click', () => { if (F.busy) return; forgetPhoto(ph); F.photos = F.photos.filter((p) => p !== ph); draw(); });
+      card.querySelectorAll('[data-fdl]').forEach((b) => b.addEventListener('click', () => { const o = ph.out[b.dataset.fdl]; if (o) download(fitName(ph.name, b.dataset.fdl), o.blob); }));
+      card.querySelector('[data-fzip]')?.addEventListener('click', () => fitZip([ph], fitName(ph.name, 'all-platforms').replace(/\.jpg$/, '.zip')));
+    });
+  }
+
   // Messages from the PakkaBill Lens extension (its bridge runs on this site).
   if (typeof window !== 'undefined' && window.addEventListener) {
     const setCats = (list) => {
@@ -1331,7 +1673,9 @@
       const fresh = S.bm !== e.source;
       S.bm = e.source;
       if (m.type === 'hello') {
-        if (fresh && el) draw();
+        // the seller tapped the shipping bookmark in Meesho: show the low shipping tab (unless busy fitting photos)
+        if (tab !== 'ship' && !F.photos.length && !F.pending.length) { tab = 'ship'; if (el) draw(); }
+        else if (fresh && el) draw();
         if (S.photos.length) sendToLens(true); else S.bm.postMessage({ pbsb: 1, type: 'ping' }, MEESHO);
       } else if (m.type === 'state') { if (m.lens && typeof m.lens === 'object') S.lens = m.lens; refresh(); }
       else if (m.type === 'cats') { setCats(m.cats); if (el && !S.open) { const box = el.querySelector('[data-cats]'); if (box) { box.innerHTML = catsHtml(); wireCats(); } } }
@@ -1347,6 +1691,7 @@
       document.head.appendChild(st);
     }
     el = target;
+    tabFromLink();
     draw();
     window.postMessage({ type: 'pb-ship-hello' }, location.origin); // PakkaBill Lens answers when installed
   };

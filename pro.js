@@ -136,21 +136,21 @@
     renew: () => (acct && acct.user && acct.user.paidUntil ? `Your Pro plan ends on ${dateStr(acct.user.paidUntil)}. Renew now; the new time adds on top of what is left.` : 'Renew PakkaBill Pro.'),
   };
   const PERKS = [
-    'Full Meesho profit & loss report, with PDF and Excel download',
+    'Full profit & loss report for Meesho, Amazon, Flipkart, Shopify and more, with PDF and Excel download',
     'Unlimited bills every month',
     'Up to 10 shops (GSTINs) in one app',
     'Cloud backup: your bills on every phone and laptop you log in on',
     'All 20 bill designs, including Royal, Sapphire and Zari, with your logo and signature',
     'PDF download, share and WhatsApp',
-    'GSTR-1 JSON from Meesho, Amazon and Flipkart reports',
+    'GSTR-1 JSON from Meesho, Amazon, Flipkart and any other platform\'s reports',
     'Auto listing on Meesho: unlimited templates and products',
   ];
   // Free vs Pro, for the Plan page.
   function compareHtml() {
     const free = cfg ? cfg.freeBills : 15;
     const rows = [
-      ['Meesho P&L: real profit summary', '✓', '✓'],
-      ['Meesho P&L: full report, reconcile, PDF and Excel', '–', '✓'],
+      ['P&L (every platform): real profit summary', '✓', '✓'],
+      ['P&L (every platform): full report, reconcile, PDF and Excel', '–', '✓'],
       ['Bills every month', `${free}`, 'Unlimited'],
       ['Shops (GSTINs)', '1', 'Up to 10'],
       ['Cloud backup and sync', '–', '✓'],
@@ -512,7 +512,7 @@
   // What a free account really gives on this server (cloud backup needs Pro once paid plans are on).
   function accountGets() {
     const t = trialDays();
-    if (enforced()) return [t ? `${t} days of Pro free: full Meesho P&L, unlimited bills, PDF and WhatsApp` : 'Your Pro plan on every phone and laptop you log in on', t ? 'Cloud backup of your bills while Pro is on' : 'Offers and free Pro days from PakkaBill', 'Your help requests in one place'];
+    if (enforced()) return [t ? `${t} days of Pro free: full P&L, unlimited bills, PDF and WhatsApp` : 'Your Pro plan on every phone and laptop you log in on', t ? 'Cloud backup of your bills while Pro is on' : 'Offers and free Pro days from PakkaBill', 'Your help requests in one place'];
     return ['Cloud backup: your bills stay safe even if you lose your phone', 'Open your shops on any phone or laptop', 'Offers and help requests in one place'];
   }
   function authWhy(feature, arg) {
@@ -1266,9 +1266,9 @@
   function pbLocked(el, feature) {
     if (el._pbLocked) return;
     el._pbLocked = true;
-    el.innerHTML = `<div class="page-head"><div><h1 class="page-title">GSTR-1 JSON</h1><p class="page-sub">Build your GSTR-1 file from Meesho's reports.</p></div></div>
+    el.innerHTML = `<div class="page-head"><div><h1 class="page-title">GSTR-1 JSON</h1><p class="page-sub">Build your GSTR-1 file from your Meesho, Amazon, Flipkart or other platform reports.</p></div></div>
       <section class="paper pbp-card pbp-lock"><div class="pbp-badge">PRO</div><h2 class="form-sec__title">${esc(WHY[feature]())}</h2>
-      <p class="pbp-fine">Upload Meesho's sales, returns and tax invoice reports and get a ready GSTR-1 JSON to file on the GST portal.</p>
+      <p class="pbp-fine">Upload the GST reports from Meesho, Amazon, Flipkart or any other platform and get a ready GSTR-1 JSON to file on the GST portal.</p>
       <button type="button" class="pbp-btn">See Pro plans</button></section>`;
     el.querySelector('.pbp-btn').addEventListener('click', () => openUpgrade(feature));
   }
@@ -1671,7 +1671,7 @@ p.pbp-help{display:block}
     return out;
   }
 
-  // The Meesho P&L (pnl.html, in a frame) asks this: the full report and downloads need a login and Pro
+  // The P&L (pnl.html, in a frame) asks this: the full report and downloads need a login and Pro
   // (or everything free, when paid plans are off).
   const pbPnlAccess = () => {
     const login = !!(acct && acct.token);

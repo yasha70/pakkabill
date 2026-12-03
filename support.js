@@ -8,7 +8,7 @@
   var API = '/api/support', GUEST = 'pb-support-guest', LAST = 'pb-support-last';
   var TOPICS = [
     ['bug', 'Something is not working'], ['payment', 'Payment or Pro plan'], ['bills', 'Bills, PDF or printing'],
-    ['gst', 'GST summary or GSTR-1'], ['meesho', 'Meesho tools'], ['account', 'Login or account'],
+    ['gst', 'GST summary or GSTR-1'], ['meesho', 'Seller tools (P&L, labels, photos, Meesho)'], ['account', 'Login or account'],
     ['idea', 'Suggestion'], ['other', 'Something else']
   ];
   var STATUS = { open: ['Open', 'is-open'], progress: ['In progress', 'is-progress'], waiting: ['Waiting for you', 'is-waiting'], resolved: ['Resolved', 'is-resolved'], closed: ['Closed', 'is-closed'] };
@@ -17,9 +17,9 @@
   var ACTIONS = {
     update: ['⟳', 'Update PakkaBill now'], refresh_plan: ['✦', 'Refresh my plan'], plan: ['★', 'Open Plan page'], login: ['→', 'Log in'],
     shop: ['🏪', 'Open Shop (backup, logo)'], reports: ['₹', 'Open GST summary'], gstr1: ['📄', 'Open GSTR-1 JSON'], new_bill: ['+', 'Make a new bill'], items: ['▦', 'Open Items'],
-    parties: ['👥', 'Open Parties'], listing: ['📦', 'Open Meesho listing'], lens: ['🔍', 'Open Meesho Lens'], pnl: ['📊', 'Open Meesho P&L'],
+    parties: ['👥', 'Open Parties'], listing: ['📦', 'Open Meesho listing'], lens: ['🔍', 'Open Meesho Lens'], pnl: ['📊', 'Open Profit & Loss'],
     tickets: ['🎫', 'Open my tickets'], help_center: ['📚', 'Browse help topics'], shops: ['🏪', 'Open Shops & cloud'],
-    labels: ['🏷', 'Open Labels & packing'], crop: ['✂', 'Open Label cropper'], lowship: ['🖼', 'Open Low shipping image'], autolist: ['⚡', 'Open Auto listing']
+    labels: ['🏷', 'Open Labels & packing'], crop: ['✂', 'Open Label cropper'], lowship: ['🖼', 'Open Product photos'], autolist: ['⚡', 'Open Auto listing']
   };
   var PAGES = { plan: '#/plan', login: '#/plan', shop: '#/shop', reports: '#/reports', gstr1: '#/gstr1', new_bill: '#/new', items: '#/items', parties: '#/parties', listing: '#/listing', lens: '#/lens', pnl: '#/pnl', tickets: '#/support', help_center: '#/support?guide=1', shops: '#/shops',
     labels: '#/labels', crop: '#/crop', lowship: '#/lowship', autolist: '#/autolist' };
@@ -244,7 +244,7 @@
     payment: ['Payment & Pro plan', 'Paid but not active, UTR, renew', 'g3', SVG('<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h4"/>')],
     bug: ['App not working', "Won't open, slow, button or error", 'g5', SVG('<path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>')],
     gst: ['GST & GSTR-1', 'IGST or CGST, HSN, GSTR-1 file', 'g2', SVG('<path d="M3 21h18M6 17v-5M11 17V7M16 17v-8M21 17V4"/>')],
-    meesho: ['Meesho tools', 'P&L, labels, shipping, listing', 'g1', SVG('<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>')],
+    meesho: ['Seller tools', 'P&L, labels, photos, Meesho tools', 'g1', SVG('<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>')],
     account: ['Login & account', 'Log in, password, new phone', 'g4', SVG('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>')],
     idea: ['Suggest a feature', 'Tell us what to build next', 'g6', SVG('<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/>')],
     other: ['Something else', 'Ask us anything', 'g4', SVG('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/>')]
@@ -252,7 +252,7 @@
   var TOPIC_ORDER = ['bills', 'payment', 'bug', 'gst', 'meesho', 'account', 'idea', 'other'];
   var Q = {
     device: { id: 'device', short: 'Device', label: 'Where do you use PakkaBill?', options: ['Android phone', 'iPhone', 'Computer'] },
-    page: { id: 'page', short: 'Page', label: 'Which page?', options: ['Bills', 'New bill', 'Items', 'Parties', 'GST summary', 'Shop', 'Plan', 'Meesho tools', 'Other'] },
+    page: { id: 'page', short: 'Page', label: 'Which page?', options: ['Bills', 'New bill', 'Items', 'Parties', 'GST summary', 'Shop', 'Plan', 'Seller tools', 'Other'] },
     utr: { id: 'utr', short: 'UTR', label: 'UTR: the 12-digit UPI transaction ID', type: 'utr', hint: 'PhonePe: "UTR" · Google Pay: "UPI transaction ID" · Paytm: "UPI Ref No." Leave empty if you don\'t have it.' }
   };
   // [id, label, questions]; the id is what the assistant uses to find the right answer
@@ -284,11 +284,11 @@
     ],
     meesho: [
       ['listing', 'Meesho listing or bulk upload', []],
-      ['pnl', 'Meesho P&L numbers look wrong', []],
+      ['pnl', 'P&L numbers look wrong', []],
       ['lens', 'Meesho Lens shows nothing', []],
       ['labels', 'Labels or packing chart look wrong', []],
       ['crop', 'Label cropper or label printing', []],
-      ['lowship', 'Low shipping image', []],
+      ['lowship', 'Product photos or low shipping image', []],
       ['autolist', 'Auto listing doesn\'t fill Meesho\'s form', []]
     ],
     account: [
@@ -633,10 +633,10 @@
     [/^#\/gstr1/, 'GSTR-1 JSON', ['How do I file GSTR-1 from Meesho?', 'Amazon GST report for GSTR-1']],
     [/^#\/listing/, 'Meesho listing', ['How to use Meesho listing', 'Meesho bulk upload template']],
     [/^#\/lens/, 'Meesho Lens', ['Install Meesho Lens', 'Use Meesho Lens on my phone']],
-    [/^#\/pnl/, 'Meesho P&L', ['How to use Meesho P&L', 'Combo pack pieces are wrong']],
-    [/^#\/labels/, 'Labels & packing', ['How to sort Meesho labels', 'Count blouse sizes as L, XL, XXL', 'Make a packing chart from the manifest']],
+    [/^#\/pnl/, 'Profit & Loss', ['How to use Profit & Loss', 'Amazon or Flipkart profit', 'Combo pack pieces are wrong']],
+    [/^#\/labels/, 'Labels & packing', ['How to sort labels', 'Sort Flipkart or Amazon labels', 'Count blouse sizes as L, XL, XXL', 'Make a packing chart from the manifest']],
     [/^#\/crop/, 'Label cropper', ['Crop labels for a thermal printer', 'Cut the white space under labels']],
-    [/^#\/lowship/, 'Low shipping image', ['How does low shipping image work?', 'Get Meesho shipping on my phone']],
+    [/^#\/lowship/, 'Product photos', ['Make my photo fit Amazon or Flipkart', 'How does low shipping image work?', 'Get Meesho shipping on my phone']],
     [/^#\/autolist/, 'Auto listing', ['How does auto listing work?', 'Fill Meesho\'s catalogue form automatically']],
     [/^#\/plan/, 'Plan', ['Am I on Pro?', 'What do I get with Pro?', 'How do I pay for Pro?', 'I paid but Pro is not active']],
     [/^#\/shops/, 'Shops & cloud', ['Add a second GSTIN', 'How does cloud backup work?', 'Get my bills on a new phone']]

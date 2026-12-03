@@ -16,7 +16,7 @@ const CATEGORIES = {
   payment: 'Payment or Pro plan',
   bills: 'Bills, PDF or printing',
   gst: 'GST summary or GSTR-1',
-  meesho: 'Meesho tools',
+  meesho: 'Seller tools',
   account: 'Login or account',
   idea: 'Suggestion',
   other: 'Something else',

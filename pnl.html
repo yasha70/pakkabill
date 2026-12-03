@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>PakkaBill: Meesho P&amp;L and reconciliation</title>
+<title>PakkaBill: P&amp;L and reconciliation for Meesho, Amazon, Flipkart and Shopify</title>
 <script>(function () { try { if (/[?&]embed=1(&|$)/.test(location.search)) document.documentElement.classList.add('embed'); } catch (e) { /* ignore */ } })();</script>
 <style>
 :root {
@@ -4540,7 +4540,7 @@ details.more[open] > summary { margin-bottom: 10px; }
   function hero(big) {
     var R = A.hasData() ? S.R : null, kpi = '';
     // the Home screen of PakkaBill shows this (never for the sample data)
-    if (!S.demo) { try { if (R && S.per && S.per.label) localStorage.setItem('hisaab:last', JSON.stringify({ np: R.NP, margin: R.NR ? R.margin : null, label: S.per.label, at: Date.now() })); else if (!R) localStorage.removeItem('hisaab:last'); } catch (e) { /* ignore */ } }
+    if (!S.demo) { try { if (R && S.per && S.per.label) localStorage.setItem('hisaab:last', JSON.stringify({ np: R.NP, margin: R.NR ? R.margin : null, label: S.per.label, pn: PN() === E.MANY ? '' : PN(), at: Date.now() })); else if (!R) localStorage.removeItem('hisaab:last'); } catch (e) { /* ignore */ } }
     if (R && !big) {
       kpi = '<div class="hero-kpi"><div class="hk-top"><span>' + (R.NP < 0 ? 'Real loss' : 'Real profit') + '</span>' +
         (R.NR ? '<em class="hk-chip' + (R.NP < 0 ? ' neg' : '') + '">' + pct(R.margin) + ' margin</em>' : '') + '</div>' +
@@ -4818,7 +4818,8 @@ details.more[open] > summary { margin-bottom: 10px; }
     } else if (x.k === 'ship') {
       t = '<b>' + esc(x.sku) + '</b>' + sp(' pays ' + rs(x.avg) + ' shipping per order with GST, ' + rs(x.avg - x.others) + ' more than your other products: ' + rs(x.extra, true) + ' extra in this period.') + ' ' +
         sp('Check its packed weight and size: a lighter, smaller pack can move it to a lower shipping slab.');
-      btn = '<a class="btn sm" href="/#/lowship" target="_top">Low shipping image</a>';
+      // only Meesho sets shipping from the photo, so the photo tool is offered for Meesho shipping only
+      btn = MS() || !ONE() ? '<a class="btn sm" href="/#/lowship?tab=ship" target="_top">Low shipping image</a>' : '';
     } else if (x.k === 'priceUp') {
       t = '<b>' + esc(x.sku) + '</b>' + sp(': ' + rs(x.add, true) + ' more on the price would add about ' + rs(x.perMonth, true) + ' a month (' + rs(x.perOrder) + ' on each kept order' + (x.gst ? ', after GST' : '') + '), if orders stay the same.') + ' ' +
         sp('Price check shows what any price leaves you.');

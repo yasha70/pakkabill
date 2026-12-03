@@ -1,21 +1,26 @@
 # PakkaBill
 
-Tools for Meesho sellers, with GST billing on the side. One static page that works offline.
+Tools for online sellers on Meesho, Amazon, Flipkart, Shopify, Myntra and any other platform, with GST
+billing on the side. One static page that works offline.
 
-The app opens on Home. The Meesho tools are the main navigation (sidebar: Home, then the group
-"Meesho tools"; phone tabs Home · Profit · + New bill · Labels · Profile); Meesho Lens and the Label cropper sit under "More tools". Billing is one compact tab: every billing page (Bills, Parties, Items, GST summary,
+The app opens on Home. The seller tools are the main navigation (sidebar: Home, then the group
+"Seller tools": Profit & Loss, Labels & packing chart, Product photos, Label cropper; phone tabs Home · Profit
+· + New bill · Labels · Profile); the tools that only work with Meesho (Auto listing, Meesho listing, Meesho
+Lens) sit under "Meesho tools". Billing is one compact tab: every billing page (Bills, Parties, Items, GST summary,
 GSTR-1) shows a small bar of chips to move between them, with New bill; the Profile page shows the same
 bar so bills stay one tap away on a phone. The logo opens Home.
 
 - Meesho P&L: profit and loss and payment reconciliation from the payment reports of Meesho, Amazon, Flipkart,
   Shopify and any other platform, together or one by one, with Excel and PDF.
-- Labels & packing chart: a packing chart from Meesho's manifest (sizes counted in the seller's own groups for any product, blouse inches as L / XL / XXL to start), and shipping labels in SKU and size order, as one PDF.
-- Meesho Lens: competitor prices and sales.
-- Label cropper: cuts the empty white space under shipping labels in a PDF.
+- Labels & packing chart: Meesho, Flipkart, Amazon (Easy Ship) and courier labels in SKU and size order with a packing chart (sizes counted in the seller's own groups for any product, blouse inches as L / XL / XXL to start), checked against Meesho's manifest, as one PDF.
+- Product photos (`#/lowship`): one photo checked against each platform's main-photo rules (Amazon, Flipkart, Meesho, Myntra, AJIO, Nykaa, Shopify or own website, others) and a version made to fit each; plus low shipping photos for Meesho.
+- Meesho Lens: competitor prices and sales on Meesho.
+- Label cropper: label-only 4×4 / 4×6 pages or cuts the empty space, for Meesho, Flipkart, Amazon and courier labels.
 - Meesho listing: the bulk catalog upload Excel from catalogue photos and a Meesho template.
 - Billing: bills with Original / Duplicate / Triplicate copies, CGST+SGST or IGST by place of supply,
   the garment 5% / 18% slab, UPI QR, PDF, printing and WhatsApp sharing; GSTR-1 JSON built from
-  Meesho's sales, sales return and tax invoice reports.
+  Meesho's sales, sales return and tax invoice reports, Amazon's and Flipkart's GST reports, and any other
+  platform's sales report (Myntra, AJIO, JioMart, Snapdeal, Nykaa, Shopify, own website) read by its columns.
 - Bill designs and columns: 20 designs in a picture gallery (Shop, the bill form and the bill view).
   Free: Carbon, Modern, Classic, Ledger, Plain, Trader (the full GST tax invoice format, every part in a
   box), Compact (small type, 30+ items on one page), Bill book (like a printed bill book, amounts in
@@ -160,7 +165,7 @@ live-looking Profit & Loss card for the app's sample shop, ₹1,15,741 sales and
 phone screen) and ticks under the buttons; the reports PakkaBill reads; the problem and the answer (where
 every ₹100 of the sample's sales went, and "without / with PakkaBill"); the tools as a bento of small,
 real-looking parts (the sample's best SKU, the packing chart, a filled-in listing form, two real bills,
-the GSTR-1 tables), under a "Your Meesho week" rail that puts all nine tools in a seller's order (List & price,
+the GSTR-1 tables), under a "Your selling week" rail that puts all nine tools in a seller's order (List & price,
 Pack & ship, See profit, Bill & file GST), as Flipkart Seller Hub and Lisstify do; "20 bill designs"
 with the real sample bill in Bill book, Sapphire, Utsav and Zari (`img/home-design-*.webp`); how it works
 (dark, with the app's "In short" screen); privacy, with who makes PakkaBill (the business name, address,
@@ -227,7 +232,8 @@ inside the app, for Meesho Lens and Auto listing, which work on Meesho's pages.
   - Labels & packing chart: Meesho label and manifest PDFs (picked, or shared from any app with "Sort
     labels in PakkaBill") to the packing chart and the labels sorted by SKU and size, as PDF, CSV or
     WhatsApp text, saved, shared or printed.
-  - GSTR-1 JSON: Meesho, Amazon and Flipkart reports (CSV/Excel) to the GST portal file, the
+  - GSTR-1 JSON: Meesho, Amazon and Flipkart reports (CSV/Excel) to the GST portal file (any other platform's
+    report by its columns on the website), the
     statement, TCS report and Excel for the CA, plus the checker for a GSTR-1 JSON; the same JSON as
     the website, byte for byte.
   - Low shipping image: versions of the main photo, saved to the gallery, and Meesho's real shipping
@@ -388,9 +394,26 @@ with the money a month it saves). Rates are the Returns tab's. To give it to eve
 - Uploaded reports stay on the device in the `hisaab` IndexedDB; costs, expenses, return marks and
   settings in localStorage under `hisaab.v1.`. Settings > Download backup moves them to another device.
 
-## Low shipping image (Meesho)
+## Product photos (every platform) and low shipping image (Meesho)
 
-Meesho can show a different shipping charge for photos of the same product that look almost the
+`#/lowship` has two tabs (`#/lowship?tab=fit` or `?tab=ship` opens one; otherwise the last one used, and
+low shipping for sellers who used it before).
+
+**Fit every platform** (`FIT`, `fitCheck`, `fitPlace`, `fitFrame`, `fitScale` in `lowship.js`, tested in
+`test/lowship-audit.js`): the seller picks where they sell and adds up to 10 photos. Each photo is checked
+against each platform's main-photo rules (smallest size, shape, pure white or white background, how much of
+the photo the product fills, file weight) and a version is made for each: on a plain background the product
+is cut out (the same flood fill as below) and placed in the middle at the share the platform asks for, on pure
+white where the platform asks for white; a busy photo is kept whole, trimmed a little (up to 10%) or with plain
+space round it to get the shape. Sizes: Amazon square up to 2000 px (pure white, product 88%), Flipkart square
+up to 1500 px, Meesho 1000 × 1000, Myntra 3:4 (1080 × 1440 to 1500 × 2000), AJIO 4:5 (1000 × 1250 to
+1200 × 1500), Nykaa 3:4 1500 × 2000, Shopify or own website square up to 2048 px, other platforms 1000 × 1000.
+A photo is made only as big as it allows without being blown up (never under what the platform needs or
+1000 px for zoom), and a JPEG under the platform's file limit (at most 2 MB). The rules come from each
+platform's public seller guides and seller-tool documentation (checked December 2026) and can differ by
+category, so the page says so; the platform's own check decides.
+
+**Low shipping (Meesho)**: Meesho can show a different shipping charge for photos of the same product that look almost the
 same. Tools that cut this charge make many versions of the seller's own photo and test each one in
 Meesho's catalogue upload. `#/lowship` (the **Image** tab, in place of Listing, which moved to More
 tools) does the same, professionally: the product stays full size and every version still looks like
@@ -441,7 +464,8 @@ submits a catalogue. On a phone the seller types the shipping Meesho shows.
 ## Labels & packing chart
 
 `#/labels` (also `/labels.html` on its own) takes the label PDFs Meesho gives for Ready to Ship orders
-and the manifest PDF, reads the Product Details table on each label (SKU, size, quantity, colour, order
+and the manifest PDF (Flipkart's and Amazon's label PDFs and courier labels that show the SKU are read too, and
+sorted the same way; only Meesho labels are checked against Meesho's manifest), reads the Product Details table on each label (SKU, size, quantity, colour, order
 number) and the courier, and makes one PDF: a pick list (pieces of each SKU and size, with tick boxes),
 the labels in SKU-then-size or size-then-SKU order (optionally grouped by courier, orders with two or
 more products last), then the manifest. Labels are checked against the manifest both ways. "Label
@@ -606,7 +630,7 @@ changes (checked every 30 s, when the app is hidden, and before switching shops)
 
 ## Label cropper
 
-`#/crop` (under "More tools" in the side menu and the All tools sheet; not in the phone tabs or on Home)
+`#/crop` (under "Seller tools" in the side menu and the All tools sheet; not in the phone tabs)
 makes label PDFs print one label per label on thermal printers. **Label size**: 4 × 4 inch (default) or
 4 × 6 inch makes every page exactly that size: the label alone (all sides cut, the Meesho invoice under it left
 out at the "TAX INVOICE" line) is scaled to fit inside the "Margin", turned upright by its text, and clipped so

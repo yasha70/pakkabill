@@ -22,9 +22,9 @@
   var GO = svg('<path d="M5 12h14M13 6l6 6-6 6"/>', 16);
   var GRID = svg('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>', 18);
   var TRUST = [
-    [svg('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'), 'Your files stay with you', 'Meesho reports are read on your own phone or laptop. They are not uploaded to us.'],
+    [svg('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'), 'Your files stay with you', 'Your reports are read on your own phone or laptop. They are not uploaded to us.'],
     [svg('<path d="M12 3 4 6v6c0 5 3.4 8.3 8 9 4.6-.7 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/>'), 'No ads. Never sold.', 'We never sell your data, show no ads and use no outside tracking.'],
-    [svg('<path d="M4 4v16h16"/><path d="m8 14 3-3 3 3 5-6"/>'), 'Checked to the paisa', 'Your profit is matched to what Meesho paid you. GST is worked out by the rules.'],
+    [svg('<path d="M4 4v16h16"/><path d="m8 14 3-3 3 3 5-6"/>'), 'Checked to the paisa', 'Your profit is matched to what each platform paid you. GST is worked out by the rules.'],
     [svg('<path d="M4 13a8 8 0 0 1 16 0v4a2 2 0 0 1-2 2h-1v-6h3M4 13v4a2 2 0 0 0 2 2h1v-6H4"/>'), 'Real help', 'Ask the assistant in English or Hindi, or write to our team.'],
   ];
 
@@ -41,8 +41,9 @@
     });
     return s;
   }
-  // what the P&L tool last showed for the seller's own Meesho files (never the sample data)
-  function profit() { var p = ls('hisaab:last'); return p && typeof p.np === 'number' && p.label ? p : null; }
+  // what the P&L tool last showed for the seller's own files (never the sample data); pn: the platform,
+  // '' when several (older saves have none: they were Meesho's)
+  function profit() { var p = ls('hisaab:last'); if (!p || typeof p.np !== 'number' || !p.label) return null; p.pn = typeof p.pn === 'string' ? p.pn.slice(0, 30) : 'Meesho'; return p; }
   function plan() {
     var a = acct(), cfg = ls('pb-cfg') || {};
     var paid = !!(cfg.enabled && cfg.enforce), trial = paid ? Number(cfg.trialDays) || 0 : 0;
@@ -53,23 +54,23 @@
 
   /* ---------------- drawing ---------------- */
   var MAIN = [
-    ['pnl', '#/pnl', 'Check my profit', 'Profit & Loss from Meesho’s payment report', 1],
+    ['pnl', '#/pnl', 'Check my profit', 'Profit & Loss from Meesho, Amazon, Flipkart or Shopify reports', 1],
     ['new', '#/new', 'New bill', 'GST invoice or estimate'],
     ['labels', '#/labels', 'Sort labels', 'Packing chart and labels in one PDF'],
-    ['lowship', '#/lowship', 'Low shipping photo', 'Find the photo Meesho charges less for'],
+    ['lowship', '#/lowship', 'Product photos', 'Photos that fit every platform, and low shipping on Meesho'],
   ];
   function hello() { var h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; }
 
   function numbers(st) {
     var p = profit(), b = st.bill || {}, cells = [];
-    if (p) cells.push('<a class="pbh-n" href="#/pnl"><small>Meesho ' + (p.np < 0 ? 'loss' : 'profit') + '</small><b class="' + (p.np < 0 ? 'is-neg' : 'is-pos') + '">' + rupees(p.np) + '</b><span>' + esc(p.label) + '</span></a>');
+    if (p) cells.push('<a class="pbh-n" href="#/pnl"><small>' + esc(p.pn ? p.pn + ' ' + (p.np < 0 ? 'loss' : 'profit') : p.np < 0 ? 'Loss' : 'Profit') + '</small><b class="' + (p.np < 0 ? 'is-neg' : 'is-pos') + '">' + rupees(p.np) + '</b><span>' + esc(p.label) + '</span></a>');
     if (b.any) {
       cells.push('<a class="pbh-n" href="#/bills"><small>Billed in ' + MONTHS[new Date().getMonth()] + '</small><b>' + rupees(b.monthSales) + '</b><span>' + b.monthBills + ' bill' + (b.monthBills === 1 ? '' : 's') + '</span></a>');
       cells.push('<a class="pbh-n" href="#/bills"><small>To collect</small><b' + (b.due > 0 ? ' class="is-neg"' : '') + '>' + rupees(b.due) + '</b><span>' + (b.dueBills ? b.dueBills + ' unpaid' : 'All paid') + '</span></a>');
     }
     if (!cells.length) return '';
     return '<section class="pbh-sec" aria-labelledby="pbh-n"><h2 class="pbh-h" id="pbh-n">Your numbers</h2><div class="paper pbh-nums">' + cells.join('') + '</div>' +
-      (p ? '<p class="pbh-fine">Meesho profit is what Profit &amp; Loss last showed for your own reports' + (p.at ? ', on ' + longDate(p.at) : '') + '.</p>' : '') + '</section>';
+      (p ? '<p class="pbh-fine">' + esc(p.pn ? p.pn + ' profit' : 'Profit') + ' is what Profit &amp; Loss last showed for your own reports' + (p.at ? ', on ' + longDate(p.at) : '') + '.</p>' : '') + '</section>';
   }
   function trust() {
     var biz = (ls('pb-cfg') || {}).biz || {}, name = String(biz.name || '').trim(), addr = String(biz.address || '').trim(), mail = String(biz.email || '').trim(), phone = String(biz.phone || '').trim();
@@ -101,7 +102,7 @@
     el.innerHTML = '<div class="pbh">' +
       '<header class="pbh-hello"><p class="pbh-date">' + DAYS[now.getDay()] + ', ' + now.getDate() + ' ' + MONTHS[now.getMonth()] + '</p>' +
         '<h1 class="page-title">' + (fresh ? 'Welcome to PakkaBill' : hello() + (st.name ? ', <span>' + esc(st.name) + '</span>' : '')) + '</h1>' +
-        '<p class="page-sub">' + (fresh ? 'Know your real profit on Meesho, make GST bills and sort labels. Free to start, no sign-up needed.' : 'What would you like to do today?') + '</p></header>' +
+        '<p class="page-sub">' + (fresh ? 'Know your real profit on Meesho, Amazon, Flipkart and more, make GST bills and sort labels. Free to start, no sign-up needed.' : 'What would you like to do today?') + '</p></header>' +
       '<section aria-label="Main tools"><div class="pbh-main">' + MAIN.map(function (t) {
         return '<a class="pbh-m' + (t[4] ? ' pbh-m--pri' : '') + '" href="' + t[1] + '"><span class="pbh-mi">' + (t[0] === 'new' ? PLUS : icon(t[0])) + '</span><span class="pbh-mt"><b>' + t[2] + '</b><small>' + t[3] + '</small></span><span class="pbh-go">' + GO + '</span></a>';
       }).join('') + '</div><button type="button" class="pbh-all" data-pbh="tools">' + GRID + 'All tools<span>Bills, GST, GSTR-1, listing, Lens and more</span></button></section>' +

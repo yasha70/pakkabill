@@ -1,7 +1,7 @@
 {
   "name": "PakkaBill: Know your real profit",
   "short_name": "PakkaBill",
-  "description": "Know your real profit on Meesho: every fee, return, RTO and GST taken out. Plus GST bills that work offline.",
+  "description": "Know your real profit on Meesho, Amazon, Flipkart, Shopify and more: every fee, return, RTO and GST taken out. Plus labels, product photos and GST bills that work offline.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
