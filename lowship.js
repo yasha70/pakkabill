@@ -505,8 +505,8 @@
   // change and can differ by category, so the page says so; the platform's own photo check decides.
   // w×h: the biggest size PakkaBill makes (smaller when the photo is small: see fitScale). who: the
   // platform in a sentence ("for Myntra", "on your website"). shape: 'must' (refused otherwise) or 'should' (shown cut or with
-  // space). minShort / minLong: the smallest accepted (each side / longest side); recLong: big enough
-  // to zoom. white: 'must' | 'should' | '' (any plain background). fill: how big PakkaBill makes the
+  // space). minShort / minLong: the smallest accepted (each side / longest side; over: more than
+  // minShort, not equal); recLong / recShort: the smallest PakkaBill makes (longest / shortest side). white: 'must' | 'should' | '' (any plain background). fill: how big PakkaBill makes the
   // product; fillMin: what the guide asks for. kb: [least, most] file weight in KB (0: no rule).
   const FIT = [
     { key: 'amazon', name: 'Amazon', w: 2000, h: 2000, shape: 'should', minLong: 500, recLong: 1000, white: 'must', fill: 0.88, fillMin: 0.85, kb: [0, 10240],
@@ -517,7 +517,7 @@
       rule: 'At least 500 px, the product 70-85% of the photo on a plain background, no watermarks or other brands. Shown cut to a square. For the lowest shipping, use the Low shipping (Meesho) tab.' },
     { key: 'myntra', name: 'Myntra', w: 1500, h: 2000, shape: 'must', minShort: 1080, white: '', fill: 0.86, fillMin: 0.6, kb: [0, 1024],
       rule: 'Portrait 3:4, at least 1080 × 1440 px (1500 × 2000 suits every guide), JPEG up to about 1 MB, plain studio background.' },
-    { key: 'ajio', name: 'AJIO', w: 1200, h: 1500, shape: 'must', minShort: 1000, white: '', fill: 0.86, fillMin: 0.6, kb: [0, 1024],
+    { key: 'ajio', name: 'AJIO', w: 1200, h: 1500, shape: 'must', minShort: 1000, over: true, recShort: 1080, white: '', fill: 0.86, fillMin: 0.6, kb: [0, 1024],
       rule: 'Portrait 4:5 (1 : 1.25), more than 1000 px on both sides, JPEG or PNG up to about 1 MB.' },
     { key: 'nykaa', name: 'Nykaa', w: 1500, h: 2000, shape: 'must', minShort: 1500, white: '', fill: 0.86, fillMin: 0.6, kb: [0, 1024],
       rule: 'Portrait 3:4, 1500 × 2000 px or more, JPEG or PNG. Guides give the file weight as under 2 MB or as 500 KB to 1 MB, so PakkaBill keeps it near 1 MB.' },
@@ -541,7 +541,7 @@
   // up (how much it was enlarged) }. Notes: bad = the platform can refuse it; the rest are tips.
   function fitCheck(R, p) {
     const notes = [], long = Math.max(p.w, p.h), short = Math.min(p.w, p.h), ratio = R.w / R.h, px = `${p.w}×${p.h}`, who = R.who || R.name;
-    if (R.minShort && short < R.minShort) notes.push({ bad: true, text: `Small (${px}): ${R.minShort} px or more on each side for ${who}` });
+    if (R.minShort && (R.over ? short <= R.minShort : short < R.minShort)) notes.push({ bad: true, text: `Small (${px}): ${R.over ? `more than ${R.minShort} px` : `${R.minShort} px or more`} on each side for ${who}` });
     else if (R.minLong && long < R.minLong) notes.push({ bad: true, text: `Small (${px}): ${R.minLong} px or more for ${who}` });
     else if (R.recLong && long < R.recLong) notes.push({ bad: false, text: `Under ${R.recLong} px: buyers cannot zoom in` });
     if (Math.abs(p.w / p.h - ratio) / ratio > 0.03) {
@@ -559,7 +559,8 @@
   // The smallest PakkaBill makes for R (longest side): what the platform needs, and 1000 px for zoom.
   function fitFloor(R) {
     const long = Math.max(R.w, R.h), short = Math.min(R.w, R.h);
-    return Math.min(long, Math.max(1000, R.recLong || 0, R.minLong || 0, R.minShort ? Math.ceil((R.minShort * long) / short) : 0));
+    const s = Math.max(R.minShort || 0, R.recShort || 0);
+    return Math.min(long, Math.max(1000, R.recLong || 0, R.minLong || 0, s ? Math.ceil((s * long) / short) : 0));
   }
   // How big to make R's photo, as a share of R.w × R.h: no bigger than the photo allows without being
   // blown up (up: how much the photo would be enlarged at full size), never under fitFloor.
@@ -1571,7 +1572,7 @@
     const how = o.mode === 'trim' ? 'Edges trimmed a little to fit the shape.' : o.mode === 'space' ? 'Plain space added round your photo to fit the shape.' : '';
     return `<figure class="pls-fit${bad ? ' is-bad' : ''}"><div class="pls-fit__img" style="aspect-ratio:${R.w}/${R.h}"><img src="${o.url}" alt="${esc(ph.name)}, made for ${esc(R.name)}" loading="lazy"></div>
       <figcaption><b>${esc(R.name)}</b><span class="pls-meta${bad ? ' is-bad' : ''}">${o.w}×${o.h} · ${sizeText(o.bytes)} ${bad ? '⚠' : '✓'}</span>
-      ${o.notes.length ? `<ul class="pls-fitnotes">${o.notes.map((n) => `<li${n.bad ? ' class="is-bad"' : ''}>${n.bad ? '⚠' : 'ⓘ'} ${esc(n.text)}</li>`).join('')}</ul>` : `<span class="pls-ok">✓ Fits ${esc(R.name)}'s rules</span>`}
+      ${o.notes.length ? `<ul class="pls-fitnotes">${o.notes.map((n) => `<li${n.bad ? ' class="is-bad"' : ''}>${n.bad ? '⚠' : 'ⓘ'} ${esc(n.text)}</li>`).join('')}</ul>` : `<span class="pls-ok">✓ Fits the rules for ${esc(R.who || R.name)}</span>`}
       ${how ? `<small>${how}</small>` : ''}
       <small class="pls-own">${mine.length ? `Your photo as it is: ${esc(mine.map((n) => (n.bad ? '⚠ ' : '') + n.text).join('; '))}` : 'Your photo as it is fits too.'}</small>
       <button type="button" class="pls-btn pls-btn--sm pls-dl" data-fdl="${k}">⬇ Download</button></figcaption></figure>`;

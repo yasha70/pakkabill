@@ -406,7 +406,7 @@ the photo the product fills, file weight) and a version is made for each: on a p
 is cut out (the same flood fill as below) and placed in the middle at the share the platform asks for, on pure
 white where the platform asks for white; a busy photo is kept whole, trimmed a little (up to 10%) or with plain
 space round it to get the shape. Sizes: Amazon square up to 2000 px (pure white, product 88%), Flipkart square
-up to 1500 px, Meesho 1000 × 1000, Myntra 3:4 (1080 × 1440 to 1500 × 2000), AJIO 4:5 (1000 × 1250 to
+up to 1500 px, Meesho 1000 × 1000, Myntra 3:4 (1080 × 1440 to 1500 × 2000), AJIO 4:5 (1080 × 1350 to
 1200 × 1500), Nykaa 3:4 1500 × 2000, Shopify or own website square up to 2048 px, other platforms 1000 × 1000.
 A photo is made only as big as it allows without being blown up (never under what the platform needs or
 1000 px for zoom), and a JPEG under the platform's file limit (at most 2 MB). The rules come from each

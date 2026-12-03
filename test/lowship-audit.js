@@ -239,7 +239,10 @@ ok(sp.mode === 'space' && near(sp.dw, 800, 0.5) && near(sp.dx, 100, 0.5) && sp.s
 ok(tr.mode === 'trim' && near(tr.sw, 750, 0.5) && near(tr.sx, 25, 0.5) && tr.dw === 1080 && tr.dh === 1440, '4:5 into 3:4: 6% trimmed off the sides', JSON.stringify(tr));
 eq([same.mode, same.k], ['same', 1], 'the same shape: drawn as it is');
 // how big PakkaBill makes it
-eq(E.FIT.map((r) => E.fitFloor(r)), [1000, 1000, 1000, 1440, 1250, 2000, 1000, 1000], 'the smallest made: 1000 px for zoom, or what the platform needs (Myntra 1080×1440, AJIO 1000×1250, Nykaa 1500×2000)');
+eq(E.FIT.map((r) => E.fitFloor(r)), [1000, 1000, 1000, 1440, 1350, 2000, 1000, 1000], 'the smallest made: 1000 px for zoom, or what the platform needs (Myntra 1080×1440, AJIO 1080×1350, Nykaa 1500×2000)');
+const ajio = E.fitRule('ajio'), ajSmall = E.fitCheck(ajio, { w: 1000, h: 1250, bytes: 3e5, white: 'no', fill: null });
+ok(ajSmall.length === 1 && ajSmall[0].bad && /more than 1000 px on each side for AJIO/.test(ajSmall[0].text) && E.fitCheck(ajio, { w: 1080, h: 1350, bytes: 3e5, white: 'no', fill: null }).length === 0, 'AJIO asks for more than 1000 px: 1000×1250 is flagged, 1080×1350 fits', JSON.stringify(ajSmall));
+ok(Math.min(...[0.3, 1, 4].map((up) => E.fitScale(ajio, up) * ajio.w)) > 1000, 'AJIO versions are always more than 1000 px wide');
 eq([E.fitScale(amz, 3.1), E.fitScale(amz, 1.5), E.fitScale(amz, 0.6), E.fitScale(E.fitRule('nykaa'), 4)], [0.5, 2 / 3, 1, 1], 'a small photo is not blown up past what the platform needs; a big one is made full size');
 eq([E.fitName('Red kurti.jpg', 'amazon'), E.fitName('', 'other'), E.fitName('kurti.v2', 'myntra'), E.fitName('नया.png', 'flipkart')], ['Red-kurti-amazon.jpg', 'photo-other.jpg', 'kurtiv2-myntra.jpg', 'photo-flipkart.jpg'], 'file names for each platform');
 eq([E.sizeText(1048576 * 1.5), E.sizeText(300 * 1024), E.sizeText(1024 * 1024)], ['1.5 MB', '300 KB', '1 MB'], 'file weights in plain words');
