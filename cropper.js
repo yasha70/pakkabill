@@ -116,7 +116,48 @@
     return { m: mul(v2o, userToVisual(view, rot)), turned, scale: turned ? s2 : s1 };
   }
 
-  root.PBCrop = { contentBox, cutBox, toPdf, visualSize, pdfRect, SIZES, mul, apply, userToVisual, fitMatrix, WHITE, MIN_SIZE };
+  // Whose label page it is, from words only that platform prints (the same rule as the label sorter):
+  // Flipkart's label, Amazon's label page and Amazon's invoice page. 'meesho' for Meesho's, '' for others.
+  function platText(txt) {
+    txt = String(txt || '');
+    if (/Tax\s*Invoice\s*\/\s*Bill\s*of\s*Supply\s*\/\s*Cash\s*Memo/i.test(txt) && /\b\d{3}-\d{7}-\d{7}\b/.test(txt)) return 'amazoninv';
+    if (/\bSKU\s*ID\s*\|\s*Description\b/i.test(txt) || (/\bHBD\s*:/.test(txt) && /\bCPD\s*:/.test(txt)) || (/Ordered\s+through/i.test(txt) && /\bOD\d{12,}\b/.test(txt))) return 'flipkart';
+    if (/\bOrder\s*Id\s*:?\s*\d{3}-\d{7}-\d{7}\b/i.test(txt) || /Sold\s+on\s*:?\s*(www\.)?amazon\.in/i.test(txt)) return 'amazon';
+    if (/if\s+undelivered,?\s+return\s+to|\bmeesho\b|product\s+details/i.test(txt)) return 'meesho';
+    return '';
+  }
+  // Where the invoice under a label starts. Meesho: any of its invoice words (as before). Flipkart: its
+  // "Tax Invoice" heading (its label itself says "Sold By" and the address). Amazon's label page: nowhere
+  // (its invoice is a page of its own). Others: an invoice heading with invoice words under it, so a
+  // courier label's own "Ship To" or "Sold By" is never taken for an invoice.
+  const STOP_FK = /^\s*(tax\s*invoice|bill\s*of\s*supply)\b/i;
+  const INV_HEAD = /^\s*(tax\s*invoice|retail\s*invoice|invoice|bill\s*of\s*supply)\b/i;
+  const INV_WORDS = /invoice\s*(no|number|date|#)|taxable|\bigst\b|\bcgst\b|\bsgst\b|\bhsn\b|grand\s*total|total\s*amount|place\s+of\s+supply/i;
+  // lines: [{ str, top }] (top in visual points, y down). Returns the top of the invoice, or null.
+  function invoiceTop(lines, plat, height, meeshoStop) {
+    if (plat === 'amazon' || plat === 'amazoninv') return null;
+    let best = null;
+    for (const l of lines) {
+      if (l.top <= height * 0.15 || (best != null && l.top >= best)) continue;
+      const ok = plat === 'meesho' ? meeshoStop.test(l.str) : plat === 'flipkart' ? STOP_FK.test(l.str)
+        : INV_HEAD.test(l.str) && lines.some((m) => m.top > l.top + 2 && INV_WORDS.test(m.str));
+      if (ok) best = l.top;
+    }
+    return best;
+  }
+  // a row of many short dashes across most of the width (Flipkart's line between label and invoice)
+  function dashRow(data, width, y, white) {
+    white = white == null ? WHITE : white;
+    let segs = 0, ink = 0, first = -1, last = -1, prev = false;
+    for (let x = 0, i = y * width * 4; x < width; x++, i += 4) {
+      const k = data[i] < white || data[i + 1] < white || data[i + 2] < white;
+      if (k) { ink++; if (first < 0) first = x; last = x; if (!prev) segs++; }
+      prev = k;
+    }
+    return segs >= 12 && last - first >= width * 0.6 && ink / (last - first + 1) < 0.85;
+  }
+
+  root.PBCrop = { contentBox, cutBox, toPdf, visualSize, pdfRect, SIZES, mul, apply, userToVisual, fitMatrix, WHITE, MIN_SIZE, platText, invoiceTop, dashRow };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.PBCrop;
   if (typeof document === 'undefined') return;
 
@@ -124,7 +165,7 @@
 
   const S = {
     size: '4x4',     // '4x4' | '4x6' | 'any' (see SIZES)
-    inv: true,       // leave out the invoice under a Meesho label (cut at "TAX INVOICE")
+    inv: true,       // leave out the invoice: under a Meesho or Flipkart label, and Amazon's invoice pages
     gap: 8,          // points kept around the label (fixed sizes: margin inside the label)
     all: false,      // also cut top and sides
     files: [],       // { id, file, name, status: 'wait'|'work'|'done'|'err', msg, out, thumbs, pages, cut, size }
@@ -145,7 +186,8 @@
   const kb = (n) => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
   const isPdf = (f) => /pdf$/i.test(f.type || '') || /\.pdf$/i.test(f.name || '');
   const outName = (n) => String(n || 'labels').replace(/\.pdf$/i, '') + (SIZES[S.size] ? '-' + S.size : '-cropped') + '.pdf';
-  // Where a Meesho invoice starts under the label (the same words the label sorter stops at).
+  // Where a Meesho invoice starts under the label (the same words the label sorter stops at). Other
+  // platforms use their own rule (invoiceTop).
   const STOP = /tax\s*invoice|\binvoice\b|bill\s*to|ship\s*to|sold\s*by|original\s*for|bill\s*of\s*supply/i;
 
   function loadLibs() {
@@ -198,23 +240,26 @@
       if (w[best] > 0 && w[best] > w[0] * 1.5) rot = (base + [0, 270, 180, 90][best]) % 360;
     }
     const v1 = page.getViewport({ scale: 1, rotation: rot });
+    const plat = items ? root.PBCrop.platText(items.map((t) => t.str || '').join(' ')) : '';
+    // Amazon's invoice page: left out with the invoice
+    if (cutInvoice && plat === 'amazoninv') return { rot, vw: v1.width, vh: v1.height, invoice: true, skip: true, box: null, plat };
     // the top of the invoice, as shown (visual points); content below it is left out
     let limit = v1.height;
     if (cutInvoice && items) {
-      {
-        for (const t of items) {
-          if (!t.str || !STOP.test(t.str)) continue;
-          const z = Math.hypot(t.transform[2], t.transform[3]) || Math.abs(t.transform[3]) || 10;
-          const a = v1.convertToViewportPoint(t.transform[4], t.transform[5]);
-          // only text that reads left to right as the page is shown (a turned page's invoice is not "below")
-          const e = v1.convertToViewportPoint(t.transform[4] + t.transform[0], t.transform[5] + t.transform[1]);
-          if (!(e[0] - a[0] > 3 * Math.abs(e[1] - a[1]))) continue;
-          const b = v1.convertToViewportPoint(t.transform[4] - t.transform[2], t.transform[5] + z);
-          const top = Math.min(a[1], b[1]) - 2;
-          // only when there is a label above it (not an invoice-only page)
-          if (top > v1.height * 0.15 && top < limit) limit = top;
-        }
+      const tops = [];
+      for (const t of items) {
+        if (!t.str || !/\S/.test(t.str)) continue;
+        const z = Math.hypot(t.transform[2], t.transform[3]) || Math.abs(t.transform[3]) || 10;
+        const a = v1.convertToViewportPoint(t.transform[4], t.transform[5]);
+        // only text that reads left to right as the page is shown (a turned page's invoice is not "below")
+        const e = v1.convertToViewportPoint(t.transform[4] + t.transform[0], t.transform[5] + t.transform[1]);
+        if (!(e[0] - a[0] > 3 * Math.abs(e[1] - a[1]))) continue;
+        const b = v1.convertToViewportPoint(t.transform[4] - t.transform[2], t.transform[5] + z);
+        tops.push({ str: t.str, top: Math.min(a[1], b[1]) - 2 });
       }
+      // only when there is a label above it (not an invoice-only page)
+      const top = root.PBCrop.invoiceTop(tops, plat, v1.height, STOP);
+      if (top != null && top < limit) limit = top;
     }
     const scale = Math.max(0.5, Math.min(2.5, MAX_SIDE / Math.max(v1.width, v1.height)));
     const vp = page.getViewport({ scale, rotation: rot });
@@ -225,10 +270,14 @@
     try {
       await page.render({ canvasContext: ctx, viewport: vp }).promise;
       const img = ctx.getImageData(0, 0, c.width, c.height);
-      const rows = Math.max(1, Math.min(img.height, Math.floor(limit * scale)));
+      let rows = Math.max(1, Math.min(img.height, Math.floor(limit * scale))), dash = null;
+      // Flipkart: the label ends above the dashed line to its invoice
+      if (plat === 'flipkart' && limit < v1.height) {
+        for (let y = Math.floor(img.height * 0.3); y < rows; y++) if (root.PBCrop.dashRow(img.data, img.width, y)) { rows = y; dash = y / scale; break; }
+      }
       const b = contentBox(img.data, img.width, rows);
       return {
-        rot, vw: v1.width, vh: v1.height, invoice: limit < v1.height,
+        rot, vw: v1.width, vh: v1.height, invoice: limit < v1.height, plat, dash,
         box: b && { top: b.top / scale, bottom: b.bottom / scale, left: b.left / scale, right: b.right / scale },
       };
     } finally { c.width = c.height = 0; }
@@ -273,6 +322,7 @@
       const pages = out.getPages();
       if (pages.length !== src.numPages) throw new Error('This PDF has a damaged page list.');
       let cut = 0, before = 0, after = 0;
+      const drop = [];
       for (let i = 0; i < src.numPages; i++) {
         if (run !== S.run) return null;
         it.msg = `Checking page ${i + 1} of ${src.numPages}…`; status(it);
@@ -281,6 +331,7 @@
           const fixed = SIZES[S.size];
           const m = await measure(p, S.inv, !!fixed);
           const view = p.view, rot = m.rot;
+          if (m.skip) { drop.push(i); continue; }
           before += (view[2] - view[0]) * (view[3] - view[1]);
           if (!m.box) { // blank page: leave it (a fixed size still gets the exact page size, empty)
             if (fixed) { const pg = pages[i]; pg.setRotation(root.PDFLib.degrees(0)); setBoxes(pg, [0, 0, fixed[0], fixed[1]]); pg.node.set(root.PDFLib.PDFName.of('Contents'), out.context.obj([])); cut++; }
@@ -295,6 +346,7 @@
           }
           const vc = cutBox(m.vw, m.vh, m.box, S.gap, S.all);
           if (m.invoice) vc.y1 = Math.min(vc.y1, m.box.bottom + Math.min(S.gap, 4)); // never into the invoice
+          if (m.dash != null) vc.y1 = Math.max(m.box.bottom, Math.min(vc.y1, m.dash - 0.5)); // nor onto its dashed line
           const r = pdfRect(view, rot, vc);
           after += r[2] * r[3];
           const same = Math.abs(r[0] - view[0]) < 0.5 && Math.abs(r[1] - view[1]) < 0.5 &&
@@ -305,9 +357,11 @@
         } finally { p.cleanup(); }
       }
       if (run !== S.run) return null;
+      if (drop.length === src.numPages) throw new Error('This PDF has only Amazon invoice pages, no labels. Turn off "Leave out the invoice" to crop them too.');
+      for (let k = drop.length - 1; k >= 0; k--) out.removePage(drop[k]);
       it.msg = 'Saving…'; status(it);
       const res = await out.save({ useObjectStreams: false });
-      return { bytes: res, pages: src.numPages, cut, saved: before > 0 ? Math.round((1 - after / before) * 100) : 0 };
+      return { bytes: res, pages: src.numPages - drop.length, cut, left: drop.length, saved: before > 0 ? Math.round((1 - after / before) * 100) : 0 };
     } finally { src.destroy(); }
   }
 
@@ -349,7 +403,7 @@
           const th = await thumbsOf(r.bytes, run);
           if (run !== S.run) { it.status = 'wait'; continue; }
           it.out = new Blob([r.bytes], { type: 'application/pdf' });
-          it.bytes = r.bytes; it.pages = r.pages; it.size = S.size; it.cut = r.cut; it.saved = r.saved; it.thumbs = th;
+          it.bytes = r.bytes; it.pages = r.pages; it.size = S.size; it.cut = r.cut; it.left = r.left; it.saved = r.saved; it.thumbs = th;
           it.status = 'done'; it.msg = '';
         } catch (e) {
           console.warn('label cropper:', e);
@@ -449,7 +503,7 @@
 
   function fileHtml(f) {
     const meta = f.status === 'done'
-      ? `${f.pages} page${f.pages === 1 ? '' : 's'} · ${f.size !== 'any' ? `every page exactly ${f.size.replace('x', ' × ')} inch` : f.cut ? `${f.cut} cropped${f.saved > 0 ? `, ${f.saved}% smaller` : ''}` : 'nothing to cut'} · ${kb(f.out.size)}`
+      ? `${f.pages} page${f.pages === 1 ? '' : 's'} · ${f.size !== 'any' ? `every page exactly ${f.size.replace('x', ' × ')} inch` : f.cut ? `${f.cut} cropped${f.saved > 0 ? `, ${f.saved}% smaller` : ''}` : 'nothing to cut'}${f.left ? ` · ${f.left} invoice page${f.left === 1 ? '' : 's'} left out` : ''} · ${kb(f.out.size)}`
       : f.status === 'err' ? esc(f.msg) : `<span class="pcr-spin" aria-hidden="true"></span>${esc(f.msg || 'Working…')}`;
     const acts = f.status === 'done'
       ? `<button type="button" class="pcr-btn" data-dl="${f.id}">⬇ Download</button>${canShare() ? `<button type="button" class="pcr-btn pcr-btn--ghost" data-share="${f.id}">Share</button>` : ''}`
@@ -478,7 +532,7 @@
         ${S.note ? `<p class="pcr-note pcr-warn">${esc(S.note)}</p>` : ''}
       </section>
       ${S.files.length ? `<div class="pcr-bar"><h2>Your files</h2><span class="pcr-acts">${done > 1 ? `<button type="button" class="pcr-btn" data-all-dl>⬇ All in one PDF</button>` : ''}<button type="button" class="pcr-btn pcr-btn--ghost" data-clear>Clear</button></span></div>${S.files.map(fileHtml).join('')}` :
-        `<section class="paper pcr-card"><ol class="pcr-how"><li>Download the labels PDF from Meesho (or any courier).</li><li>Choose it above. Each page is checked and cut just under the label.</li><li>Download or share the cropped PDF and print it.</li></ol></section>`}
+        `<section class="paper pcr-card"><ol class="pcr-how"><li>Download the labels PDF from Meesho, Flipkart, Amazon or your courier.</li><li>Choose it above. Each page is checked and cut just under the label (Amazon's separate invoice pages are left out when you print the label only).</li><li>Download or share the cropped PDF and print it.</li></ol></section>`}
     </div>`;
     wire();
   }

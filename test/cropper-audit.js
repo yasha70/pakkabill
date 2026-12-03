@@ -93,5 +93,30 @@ for (const rot of [0, 90, 180, 270]) {
   ok(c.every(([x, y]) => x > -1e-6 && x < 288 + 1e-6 && y > -1e-6 && y < 432 + 1e-6), `rot ${rot}: turned label inside the page`, JSON.stringify(c));
 }
 
+// whose label it is, and where its invoice starts (Meesho as before; Flipkart at its "Tax Invoice";
+// Amazon's label page never; other couriers only at an invoice heading with invoice words under it)
+eq(E.platText('If undelivered, return to: Kavya Fashions Product Details SKU Size Qty'), 'meesho', 'Meesho label');
+eq(E.platText('E-Kart Logistics Ordered through Flipkart OD432187650912345678 SKU ID | Description QTY HBD: 12-11 CPD: 14-11'), 'flipkart', 'Flipkart label');
+eq(E.platText('Ship To: Asha Order Id: 402-1234567-1234567 ATSPL Sold on: www.amazon.in'), 'amazon', 'Amazon label page');
+eq(E.platText('Tax Invoice/Bill of Supply/Cash Memo (Original for Recipient) Order Number: 402-1234567-1234567'), 'amazoninv', 'Amazon invoice page');
+eq(E.platText('Shiprocket Ship To: Asha AWB 1234'), '', 'other courier');
+const MEESHO_STOP = /tax\s*invoice|\binvoice\b|bill\s*to|ship\s*to|sold\s*by|original\s*for|bill\s*of\s*supply/i;
+const L = (str, top) => ({ str, top });
+eq(E.invoiceTop([L('If undelivered, return to:', 20), L('Product Details', 200), L('BILL TO / SHIP TO', 430), L('TAX INVOICE', 420)], 'meesho', 842, MEESHO_STOP), 420, 'Meesho: first invoice word (unchanged)');
+eq(E.invoiceTop([L('Sold By: Kavya Fashions', 300), L('SKU ID | Description', 250), L('Tax Invoice', 470), L('Sold By: Kavya', 500)], 'flipkart', 842, MEESHO_STOP), 470, 'Flipkart: its Tax Invoice heading, not "Sold By" on the label');
+eq(E.invoiceTop([L('Sold By: Kavya Fashions', 300)], 'flipkart', 842, MEESHO_STOP), null, 'Flipkart label alone: no cut');
+eq(E.invoiceTop([L('Ship To:', 200), L('Tax Invoice', 500)], 'amazon', 842, MEESHO_STOP), null, 'Amazon label page: never cut');
+eq(E.invoiceTop([L('Ship To:', 200), L('Sold By: X', 300)], '', 842, MEESHO_STOP), null, 'other courier: "Ship To" and "Sold By" are not an invoice');
+eq(E.invoiceTop([L('Ship To:', 200), L('Tax Invoice', 500), L('Invoice No: 77', 520), L('HSN 6204', 560)], '', 842, MEESHO_STOP), 500, 'other courier: invoice heading with invoice words under it');
+eq(E.invoiceTop([L('Ship To:', 200), L('Tax Invoice', 500)], '', 842, MEESHO_STOP), null, 'other courier: a heading alone is not enough');
+eq(E.invoiceTop([L('Tax Invoice', 50), L('Invoice No: 77', 70)], '', 842, MEESHO_STOP), null, 'invoice-only page (heading at the top): no cut');
+// a dashed line across the page, a solid line and a line of text
+function rowOf(w, segs) { const d = new Uint8ClampedArray(w * 4).fill(255); for (const [a, b] of segs) for (let x = a; x < b; x++) d[x * 4] = d[x * 4 + 1] = d[x * 4 + 2] = 0; return d; }
+const dashes = []; for (let x = 20; x < 380; x += 12) dashes.push([x, x + 6]);
+ok(E.dashRow(rowOf(400, dashes), 400, 0), 'dashed line across the page');
+ok(!E.dashRow(rowOf(400, [[20, 380]]), 400, 0), 'a solid line is not dashed');
+ok(!E.dashRow(rowOf(400, dashes.slice(0, 10)), 400, 0), 'a short dashed piece is not the line');
+ok(!E.dashRow(rowOf(400, []), 400, 0), 'a white row is not the line');
+
 console.log(`${checks - fails}/${checks} checks passed`);
 if (fails) process.exit(1);

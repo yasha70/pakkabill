@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>PakkaBill: Meesho labels and packing chart</title>
-<meta name="description" content="Packing chart from the Meesho manifest (blouse sizes as L, XL, XXL), Meesho labels sorted by SKU and size, and one PDF to print. Free, and your files never leave your phone or computer.">
+<title>PakkaBill: Labels and packing chart for Meesho, Flipkart and Amazon</title>
+<meta name="description" content="Shipping labels from Meesho, Flipkart, Amazon and couriers sorted by SKU and size, a packing chart (from the Meesho manifest too), and one PDF to print. Free, and your files never leave your phone or computer.">
 <link rel="icon" href="icon-192.png">
 <script>(function () { try { if (/[?&]embed=1(&|$)/.test(location.search)) document.documentElement.classList.add('embed'); } catch (e) { /* ignore */ } })();</script>
 <style>
@@ -212,7 +212,7 @@ dialog.sz.fb { display: block; position: fixed; top: 16px; left: 0; right: 0; ma
 
   /* ---------------- reading a label ---------------- */
   var COURIERS = [['Valmo', /\bvalmo\b/i], ['Delhivery', /\bdelhivery\b/i], ['Xpress Bees', /xpress\s*bees/i], ['Ecom Express', /ecom\s*express/i],
-    ['Shadowfax', /shadow\s*fax/i], ['Ekart', /\bekart\b/i], ['DTDC', /\bdtdc\b/i], ['Blue Dart', /blue\s*dart/i], ['Amazon Shipping', /amazon\s*(shipping|transportation)/i],
+    ['Shadowfax', /shadow\s*fax/i], ['Ekart', /\be-?kart\b/i], ['DTDC', /\bdtdc\b/i], ['Blue Dart', /blue\s*dart/i], ['Amazon Shipping', /amazon\s*(shipping|transportation)|\bATSPL\b/i],
     ['India Post', /india\s*post|speed\s*post/i], ['Smartr', /\bsmartr\b/i], ['Elastic Run', /elastic\s*run/i], ['Loadshare', /load\s*share/i],
     ['Shree Maruti', /shree\s*maruti/i], ['Gati', /\bgati\b/i], ['Shiprocket', /\bshiprocket\b/i]];
   var KEY = { sku: 'sku', skuid: 'sku', skucode: 'sku', size: 'size', qty: 'qty', quantity: 'qty', total: 'qty', color: 'color', colour: 'color',
@@ -309,6 +309,10 @@ dialog.sz.fb { display: block; position: fixed; top: 16px; left: 0; right: 0; ma
 
   // The "Product Details" table on a Meesho label: SKU | Size | Qty | Color | Order No.
   function parseLabel(ls) {
+    var pl = platOf(ls);
+    if (pl === 'flipkart') { var fk = flipkartLabel(ls); if (fk) return fk; }
+    else if (pl === 'amazoninv') return amazonInvoice(ls);
+    else if (pl === 'amazon') return amazonLabel(ls);
     var h = findHead(ls, isItemHead);
     if (!h) return kvLabel(ls);
     var hi = h.i, cols = h.cols, head = ls[hi];
@@ -366,6 +370,156 @@ dialog.sz.fb { display: block; position: fixed; top: 16px; left: 0; right: 0; ma
     top.forEach(function (l) { l.words.forEach(function (w) { var s = cleanTok(w.s); if (isTrackId(s) && !orders[s]) ids[s] = 1; }); });
     res.orders = Object.keys(orders); res.ids = Object.keys(ids);
     return res;
+  }
+
+  /* ---------------- other platforms ---------------- */
+  // Whose page this is, from words only that platform prints: Flipkart's label (the "SKU ID | Description"
+  // box, HBD and CPD dates, "Ordered through" with an OD order number), Amazon's label page (order number
+  // 123-1234567-1234567) and Amazon's invoice page. 'meesho' for Meesho's, '' for any other page; both are
+  // read as before.
+  function platOf(ls) { return platText(ls.map(function (l) { return l.text; }).join('\n')); }
+  function platText(txt) {
+    txt = String(txt || '');
+    if (/Tax\s*Invoice\s*\/\s*Bill\s*of\s*Supply\s*\/\s*Cash\s*Memo/i.test(txt) && /\b\d{3}-\d{7}-\d{7}\b/.test(txt)) return 'amazoninv';
+    if (/\bSKU\s*ID\s*\|\s*Description\b/i.test(txt) || (/\bHBD\s*:/.test(txt) && /\bCPD\s*:/.test(txt)) || (/Ordered\s+through/i.test(txt) && /\bOD\d{12,}\b/.test(txt))) return 'flipkart';
+    if (/\bOrder\s*Id\s*:?\s*\d{3}-\d{7}-\d{7}\b/i.test(txt) || /Sold\s+on\s*:?\s*(www\.)?amazon\.in/i.test(txt)) return 'amazon';
+    if (/if\s+undelivered,?\s+return\s+to|\bmeesho\b/i.test(txt)) return 'meesho';
+    return '';
+  }
+  // A size written in a product name: "Hoodie - Black (M)", "(Blue, XL)", "(6-7 Years)", "Size: 32"
+  function looksSize(v) {
+    var c = canonSize(v);
+    if (!c || c.length > 14) return false;
+    return c === 'FREE SIZE' || LETTER.indexOf(c) >= 0 || (/\d/.test(c) && sizeNumber(c) != null);
+  }
+  function sizeIn(desc) {
+    var d = String(desc || ''), m = d.match(/\bSize\s*[:\-]\s*([A-Za-z0-9. \-]{1,14}?)\s*(?=[,;)|]|$)/i);
+    if (m && looksSize(m[1])) return m[1].trim();
+    var ps = d.match(/\(([^()]{1,40})\)/g) || [];
+    for (var i = ps.length - 1; i >= 0; i--) {
+      var parts = ps[i].slice(1, -1).split(/[,/]/), last = parts[parts.length - 1].trim();
+      if (looksSize(last)) return last;
+    }
+    return '';
+  }
+  // a letter size at the end of a SKU ("KURTA-BLUE-XL"); never a number, which is more often a design number
+  function sizeOfSku(sku) {
+    var m = String(sku || '').match(/[-_ /]([A-Za-z0-9]{1,6})$/), c = m && canonSize(m[1]);
+    return c && (c === 'FREE SIZE' || LETTER.indexOf(c) >= 0) ? m[1] : '';
+  }
+  // Flipkart's label: a box "SKU ID | Description" with QTY on the right; each product is
+  // "1  SKU-ID | product name (size)", the name running on to the next lines. The Tax Invoice is under the label.
+  function flipkartLabel(ls) {
+    var hi = -1, qx = null;
+    for (var i = 0; i < ls.length && hi < 0; i++) {
+      if (!/\bSKU\s*ID\b/i.test(ls[i].text)) continue;
+      ls[i].words.forEach(function (w) { if (/^(QTY|QUANTITY)[.:]?$/i.test(w.s)) qx = w; });
+      if (qx) hi = i;
+    }
+    if (hi < 0) return null;
+    var head = ls[hi], qx0 = qx.x - Math.max(6, qx.w * 0.6), items = [], cur = null, prevY = head.y, lastY = head.y, end = hi;
+    for (var j = hi + 1; j < ls.length && j <= hi + 40; j++) {
+      var L = ls[j];
+      if (prevY - L.y > Math.max(3 * head.h, 30)) break;
+      if (STOP.test(L.text) || /not\s+for\s+resale|printed\s+at/i.test(L.text)) break;
+      var left = [], q = '';
+      L.words.forEach(function (w) { if (w.x >= qx0) { if (!q && /^\d{1,4}$/.test(w.s)) q = w.s; } else left.push(w.s); });
+      var txt = left.join(' ').trim();
+      if (!txt) { if (q && cur && !cur.qty) cur.qty = q; prevY = L.y; continue; }
+      if (left.length === 1 && isTrackId(cleanTok(txt))) break; // the tracking number under the box
+      var m = txt.match(/^(\d{1,3})\s+(\S.*)$/), pipe = /\|/.test(txt);
+      if (m && (q || /\|/.test(m[2]))) { cur = { text: m[2], qty: q }; items.push(cur); }
+      else if (pipe && (q || !cur)) { cur = { text: txt, qty: q }; items.push(cur); }
+      else if (cur) { cur.text += ' ' + txt; if (q && !cur.qty) cur.qty = q; }
+      else break;
+      prevY = L.y; lastY = L.y; end = j;
+    }
+    var all = ls.map(function (l) { return l.text; }).join('\n'), om = all.match(/\bOD\d{12,}\b/);
+    var rows = items.map(function (it) {
+      var t = it.text.replace(/\s+/g, ' ').trim(), k = t.indexOf('|');
+      var sku = (k < 0 ? t.split(' ')[0] : t.slice(0, k)).trim(), desc = (k < 0 ? t.slice(sku.length) : t.slice(k + 1)).trim();
+      return fixRow({ sku: sku, size: sizeIn(desc) || sizeOfSku(sku), qty: it.qty || '1', color: '', order: om ? om[0] : '' });
+    }).filter(function (r) { return r.sku; });
+    if (!rows.length) return { ok: false, why: 'table' };
+    var cutY = null;
+    for (var k2 = end + 1; k2 < ls.length; k2++) if (/^\s*tax\s*invoice\b/i.test(ls[k2].text)) { cutY = ls[k2].y + ls[k2].h * 0.95; break; }
+    return finish({ ok: true, rows: rows, headY: head.y + head.h, lastY: lastY, cutY: cutY, firstGap: true }, ls);
+  }
+  // Amazon's label page, when its text can be read (often it is a picture): the order number and courier.
+  // Its products are on the invoice page after it (pairInvoices).
+  function amazonLabel(ls) {
+    var all = ls.map(function (l) { return l.text; }).join('\n'), om = all.match(/\b\d{3}-\d{7}-\d{7}\b/);
+    var res = finish({ ok: false, why: 'amz', rows: [], headY: null, lastY: null, cutY: null }, ls);
+    res.order = om ? om[0] : '';
+    return res;
+  }
+  // Amazon's invoice page: "Order Number: 402-...", then the table Sl. No | Description | Unit Price | Qty | ...
+  // A product's description ends "| ASIN ( SKU )" before "HSN:"; that SKU is the one sorted by.
+  function amazonInvoice(ls) {
+    var all = ls.map(function (l) { return l.text; }).join('\n'), om = all.match(/\b\d{3}-\d{7}-\d{7}\b/), order = om ? om[0] : '';
+    var res = { ok: false, why: 'inv', rows: [], order: order, headY: null, lastY: null, cutY: null, courier: '', pay: '', orders: order ? [order] : [], ids: [] };
+    var hi = -1, dx = null, qx = null;
+    for (var i = 0; i < ls.length && hi < 0; i++) {
+      var d = null, q = null;
+      ls[i].words.forEach(function (w) { var s = w.s.replace(/[.:]+$/, ''); if (!d && /^Description$/i.test(s)) d = w; else if (!q && /^(Qty|Quantity)$/i.test(s)) q = w; });
+      if (d && q && q.x > d.x) { hi = i; dx = d; qx = q; }
+    }
+    if (hi < 0) return res;
+    // the description column runs from "Description" to the next heading on its right
+    var right = Infinity;
+    ls[hi].words.forEach(function (w) { if (w.x > dx.x + dx.w + 2 && w.x < right) right = w.x; });
+    var items = [], cur = null, qc = qx.x + qx.w / 2, qt = Math.max(14, qx.w);
+    for (var j = hi + 1; j < ls.length; j++) {
+      var L = ls[j];
+      if (/^\s*TOTAL\b/i.test(L.text) || /amount\s+in\s+words/i.test(L.text)) break;
+      var sn = '', desc = [], qq = '';
+      L.words.forEach(function (w) {
+        if (w.x + w.w <= dx.x + 1 && /^\d{1,3}\.?$/.test(w.s)) sn = w.s;
+        else if (w.x >= dx.x - 4 && w.x < right - 2) desc.push(w.s);
+        else if (Math.abs(w.x + w.w / 2 - qc) < qt && /^\d{1,4}$/.test(w.s)) qq = w.s;
+      });
+      if (sn && (desc.length || qq)) { cur = { text: desc.join(' '), qty: qq }; items.push(cur); }
+      else if (cur && desc.length) { cur.text += ' ' + desc.join(' '); if (qq && !cur.qty) cur.qty = qq; }
+    }
+    res.rows = items.map(function (it) {
+      var x = amazonSku(it.text);
+      return fixRow({ sku: x.sku, size: x.size, qty: it.qty || '1', color: '', order: order });
+    }).filter(function (r) { return r.sku; });
+    return res;
+  }
+  function amazonSku(text) {
+    var t = String(text || '').replace(/\s+/g, ' ').trim();
+    var m = t.match(/\bB0[A-Z0-9]{8}\b\s*\(\s*([^()]+?)\s*\)/) || t.match(/\|\s*[A-Z0-9]{10}\s*\(\s*([^()]+?)\s*\)/);
+    var title = t.split('|')[0].replace(/\bHSN\s*:?.*$/i, '').replace(/\bShipping\s+Charges\b.*$/i, '').trim();
+    return { sku: m ? m[1].trim() : title.slice(0, 60).trim(), size: sizeIn(title) };
+  }
+  // Amazon gives each label page, then its invoice page(s). The invoice has the products, so they go to the
+  // label before it (the same order number when the label's text can be read; a label that is a picture has
+  // none), and the invoice pages travel with that label. An invoice with no label before it stands as a label.
+  // pages: [{ lab }] in file order. Sets lab on each label, and on invoice pages: of (its label page).
+  function pairInvoices(pages) {
+    var last = null, prev = null;
+    pages.forEach(function (p) {
+      var lab = p.lab || {};
+      if (lab.why !== 'inv') { prev = null; last = lab.why === 'amz' || lab.why === 'image' ? p : null; return; }
+      var to = null;
+      if (prev && prev.of && (!lab.order || lab.order === prev.lab.order)) to = prev.of; // the same invoice runs on
+      else if (last && !last.att && (!last.lab.order || !lab.order || last.lab.order === lab.order)) to = last;
+      else if (lab.order) pages.forEach(function (q) { if (!to && !q.att && q.lab && q.lab.why === 'amz' && q.lab.order === lab.order) to = q; });
+      prev = p;
+      if (!to) {
+        if (lab.rows.length) p.lab = { ok: true, rows: lab.rows, headY: null, lastY: null, cutY: null, courier: 'Amazon', pay: '', orders: lab.orders, ids: [], order: lab.order, alone: true };
+        else lab.why = 'table';
+        p.of = null; return;
+      }
+      p.of = to; to.att = (to.att || []).concat([p]);
+      var had = to.lab.ok ? to.lab : null;
+      to.lab = { ok: lab.rows.length > 0 || !!had, rows: (had ? had.rows : []).concat(lab.rows), headY: null, lastY: null, cutY: null,
+        courier: (had ? had.courier : to.lab.courier !== 'Amazon Shipping' && to.lab.courier) || 'Amazon', pay: (had || to.lab).pay || '',
+        orders: lab.order ? [lab.order] : (had ? had.orders : []), ids: (had || to.lab).ids || [], order: lab.order || (had && had.order) || '' };
+      if (!to.lab.ok) to.lab.why = 'amz';
+    });
+    return pages;
   }
 
   /* ---------------- the manifest ---------------- */
@@ -733,13 +887,13 @@ dialog.sz.fb { display: block; position: fixed; top: 16px; left: 0; right: 0; ma
 
   root.PBL = { words: words, lines: lines, parseLabel: parseLabel, parseManifest: parseManifest, checkManifest: checkManifest, canonSize: canonSize,
     showSize: showSize, sizeCmp: sizeCmp, skuCmp: skuCmp, itemCmp: itemCmp, sortLabels: sortLabels, pickList: pickList, isMixed: isMixed, labelSize: labelSize, courierOrder: courierOrder,
-    skuKey: skuKey, pageKind: pageKind, manifestPage: manifestPage, pickCheck: pickCheck, blouseSize: blouseSize, skuRange: skuRange, looksBlouse: looksBlouse, packChart: packChart,
+    skuKey: skuKey, pageKind: pageKind, platText: platText, platOf: platOf, pairInvoices: pairInvoices, sizeIn: sizeIn, manifestPage: manifestPage, pickCheck: pickCheck, blouseSize: blouseSize, skuRange: skuRange, looksBlouse: looksBlouse, packChart: packChart,
     sizes: sizes, setSizes: setSizes, checkSizes: checkSizes, defaultSizes: defaultSizes, groupName: groupName, sizeNumber: sizeNumber,
     LETTERS: LETTER.slice(), MAX_SIZES: MAX_SIZES, MAX_NAME: MAX_NAME };
 })(typeof window !== 'undefined' ? window : this);
 </script>
 <script>
-/* PakkaBill label sorter: puts Meesho labels in SKU and size order and makes one PDF with a pick list
+/* PakkaBill label sorter: puts Meesho, Flipkart, Amazon and other labels in SKU and size order and makes one PDF with a pick list
    and the manifest. Everything happens in the browser; no file is sent anywhere. */
 (function () {
   'use strict';
@@ -789,6 +943,13 @@ dialog.sz.fb { display: block; position: fixed; top: 16px; left: 0; right: 0; ma
     'These need a bigger packet and more checking.': 'इनमें बड़ा पैकेट और ज़्यादा जाँच लगती है।',
     'Page': 'पेज',
     'Full page': 'पूरा पेज', 'Label and invoice, as Meesho gives it': 'लेबल और बिल, जैसे Meesho देता है',
+    'Label and invoice, as the platform gives them': 'लेबल और बिल, जैसे प्लेटफ़ॉर्म देता है',
+    'No labels found yet. Add the label PDF from Meesho, Flipkart, Amazon or your courier.': 'अभी कोई लेबल नहीं मिला। Meesho, Flipkart, Amazon या अपने कूरियर से लेबल वाली PDF जोड़ें।',
+    'Put Meesho, Flipkart, Amazon and other labels in SKU and size order, make a packing chart, and print everything as one PDF.': 'Meesho, Flipkart, Amazon और दूसरे लेबल SKU और साइज़ के क्रम में लगाएँ, पैकिंग चार्ट बनाएँ और सब कुछ एक PDF में प्रिंट करें।',
+    'Flipkart: download the shipping labels of your orders from Seller Hub (the label and its Tax Invoice on one page). Amazon: download the label and invoice PDF of your Easy Ship orders and add it as it is; PakkaBill reads the products from each invoice page and keeps it with its label. Labels from Shiprocket and other couriers are read when they show the SKU.': 'Flipkart: Seller Hub से अपने ऑर्डर के शिपिंग लेबल डाउनलोड करें (लेबल और उसका Tax Invoice एक ही पेज पर)। Amazon: Easy Ship ऑर्डर की लेबल और बिल वाली PDF डाउनलोड करें और वैसी ही जोड़ें; PakkaBill हर बिल वाले पेज से प्रोडक्ट पढ़ता है और उसे उसके लेबल के साथ रखता है। Shiprocket और दूसरे कूरियर के लेबल तब पढ़े जाते हैं जब उन पर SKU लिखा हो।',
+    'an Amazon label: add its invoice page too, the products are on it': 'Amazon का लेबल: इसका बिल वाला पेज भी जोड़ें, प्रोडक्ट उसी पर लिखे हैं',
+    'Flipkart and Amazon labels are not on Meesho’s manifest, so they are not checked.': 'Flipkart और Amazon के लेबल Meesho के मैनिफ़ेस्ट में नहीं होते, इसलिए उनकी जाँच नहीं होती।',
+    '1 invoice page with its label': 'बिल वाला 1 पेज, अपने लेबल के साथ', '{n} invoice pages with their labels': 'बिल वाले {n} पेज, अपने लेबल के साथ',
     'Label only, 4×6 inch': 'सिर्फ़ लेबल, 4×6 इंच', 'For thermal label printers': 'थर्मल लेबल प्रिंटर के लिए',
     'Label only, 4×4 inch': 'सिर्फ़ लेबल, 4×4 इंच', 'For 4×4 thermal labels, exact size': '4×4 थर्मल लेबल के लिए, सही नाप',
     'Cut empty space': 'खाली जगह काटें', 'Label and invoice, blank white area at the bottom cut off': 'लेबल और बिल, नीचे की खाली सफ़ेद जगह काट दी जाती है', 'Cutting empty space {n} of {n}…': 'खाली जगह काट रहे हैं {n} / {n}…',
@@ -925,6 +1086,10 @@ dialog.sz.fb { display: block; position: fixed; top: 16px; left: 0; right: 0; ma
 
   // every page of every file, classified
   function allPages() { var a = []; S.files.forEach(function (f) { (f.pages || []).forEach(function (p) { a.push(p); }); }); return a; }
+  // labels from Flipkart or Amazon in the batch: the wording drops "Meesho" and the manifest check skips them
+  function isOtherPlat(p) { return p.plat === 'flipkart' || p.plat === 'amazon' || p.plat === 'amazoninv'; }
+  function anyOther(labs) { return labs.some(isOtherPlat); }
+  function meeshoLabs(labs) { return labs.filter(function (p) { return !isOtherPlat(p); }); }
   function labelPages() { return allPages().filter(function (p) { return p.kind === 'label'; }); }
   function manPages() { return allPages().filter(function (p) { return p.kind === 'man'; }); }
   function badPages() { return allPages().filter(function (p) { return p.kind === 'bad'; }); }
@@ -1005,7 +1170,7 @@ dialog.sz.fb { display: block; position: fixed; top: 16px; left: 0; right: 0; ma
         p = p.then(function () { return doc.getPage(i); }).then(function (page) {
           return page.getTextContent().then(function (tc) {
             var ls = lines(words(tc.items)), mk = pageKind(ls), lab = mk ? { ok: false, why: 'man' } : parseLabel(ls);
-            f.pages.push({ fid: f.id, pi: i - 1, lab: lab, lines: ls, view: page.view.slice(), rot: page.rotate || 0, mk: mk, man: !!mk });
+            f.pages.push({ fid: f.id, pi: i - 1, lab: lab, lines: ls, view: page.view.slice(), rot: page.rotate || 0, mk: mk, man: !!mk, plat: mk ? 'meesho' : L.platOf(ls) });
             S.busy = { msg: t('Reading {n} of {n} pages…', i, doc.numPages), done: i, of: doc.numPages }; paintBusy();
           });
         });
@@ -1020,10 +1185,12 @@ dialog.sz.fb { display: block; position: fixed; top: 16px; left: 0; right: 0; ma
   }
   // label / manifest / unread, page by page
   function classify(f) {
+    L.pairInvoices(f.pages);
     var anyLabel = f.pages.some(function (p) { return p.lab.ok; }), anyMan = f.pages.some(function (p) { return p.man; });
     var prevMan = false;
     f.pages.forEach(function (p) {
-      if (p.lab.ok) p.kind = 'label';
+      if (p.of) p.kind = 'att'; // an Amazon invoice page: printed after its label
+      else if (p.lab.ok) p.kind = 'label';
       else if (p.man || (!anyLabel && anyMan) || (prevMan && p.lines.length)) p.kind = 'man';
       else p.kind = 'bad';
       prevMan = p.kind === 'man';
@@ -1081,16 +1248,30 @@ dialog.sz.fb { display: block; position: fixed; top: 16px; left: 0; right: 0; ma
         var W = cv.width, H = cv.height, d = ctx.getImageData(0, 0, W, H).data;
         function inkRow(y) { for (var x = 0, o = y * W * 4; x < W; x++, o += 4) if (d[o] < 225 || d[o + 1] < 225 || d[o + 2] < 225) return true; return false; }
         function py(yPt) { return Math.max(0, Math.min(H, Math.round((v[3] - yPt) * SC))); }
-        var lab = p.lab, stop = H;
+        // many short dashes across most of the width
+        function dashRow(y) {
+          var segs = 0, ink = 0, first = -1, last = -1, prev = false;
+          for (var x = 0, o = y * W * 4; x < W; x++, o += 4) {
+            var k = d[o] < 225 || d[o + 1] < 225 || d[o + 2] < 225;
+            if (k) { ink++; if (first < 0) first = x; last = x; if (!prev) segs++; }
+            prev = k;
+          }
+          return segs >= 12 && last - first >= W * 0.6 && ink / (last - first + 1) < 0.85;
+        }
+        var lab = p.lab, stop = H, dashY = null;
         if (lab.cutY != null) {
           // the widest blank band between the product table and the invoice is where the label ends
           var from = py(lab.lastY != null ? lab.lastY - 2 : lab.cutY + 40), to = py(lab.cutY), best = null, run = null;
+          // (Flipkart: the first gap under the label's box, before the dashed line to the invoice)
+          var take = function (r) { return lab.firstGap ? !best && r.b - r.a >= 2 : !best || r.b - r.a > best.b - best.a; };
           for (var y = from; y < to; y++) {
             if (!inkRow(y)) { if (!run) run = { a: y, b: y }; run.b = y; }
-            else if (run) { if (!best || run.b - run.a > best.b - best.a) best = run; run = null; }
+            else if (run) { if (take(run)) best = run; run = null; }
           }
-          if (run && (!best || run.b - run.a > best.b - best.a)) best = run;
+          if (run && take(run)) best = run;
           stop = best ? best.a + Math.min(3, Math.floor((best.b - best.a) / 2)) : to;
+          // Flipkart: a dashed line across the page between the label and its invoice; the label ends above it
+          if (lab.firstGap) for (var yd = from; yd < to; yd++) if (dashRow(yd)) { stop = Math.min(stop, yd); dashY = yd; break; }
         }
         var x0 = W, x1 = -1, y0 = H, y1 = -1;
         for (var yy = 0; yy < stop; yy++) {
@@ -1103,6 +1284,7 @@ dialog.sz.fb { display: block; position: fixed; top: 16px; left: 0; right: 0; ma
         else box = { x0: Math.max(v[0], v[0] + x0 / SC - pad), x1: Math.min(v[2], v[0] + (x1 + 1) / SC + pad),
           y1: Math.min(v[3], v[3] - y0 / SC + pad), y0: Math.max(v[1], v[3] - (y1 + 1) / SC - pad) };
         if (lab.cutY != null) box.y0 = Math.max(box.y0, lab.cutY + 1);
+        if (dashY != null) box.y0 = Math.min(box.y1 - 10, Math.max(box.y0, v[3] - dashY / SC + 1)); // the margin stops above the dashed line
         p.box = box; return box;
       });
     });
@@ -1329,19 +1511,19 @@ dialog.sz.fb { display: block; position: fixed; top: 16px; left: 0; right: 0; ma
     if (pc) notes.push(pc.same ? { text: 'Checked: every SKU and size matches Meesho\'s own picklist in the manifest (' + pc.pieces + ' pieces).', kind: 'ok' }
       : { text: 'Not the same as Meesho\'s picklist in the manifest: ' + pc.diffs.length + ' differences. See them in PakkaBill before packing.', kind: 'warn' });
     if (chk) notes.push(chk.off.length || chk.extra.length ? { text: 'Manifest: ' + chk.on.length + ' of ' + chk.on.concat(chk.off).length + ' labels found' + (chk.extra.length ? ', ' + chk.extra.length + ' listed without a label' : '') + '. Check them before handing over.', kind: 'warn' }
-      : { text: 'Every label is on the Meesho manifest.', kind: 'ok' });
+      : { text: src.other ? 'Every Meesho label is on the Meesho manifest.' : 'Every label is on the Meesho manifest.', kind: 'ok' });
     var date = (man && man.date) || fmtDateEn(new Date());
     return {
       kicker: 'Ready to pack,', title: 'Packing chart', pill: forLabels ? 'LABELS IN ORDER' : 'PACKING CHART', date: date, blouse: bl,
       sizes: gs.map(function (g) { return g.size; }), ranges: range, sizeIcon: pb ? 'blouse' : 'tag',
-      tagline: forLabels ? 'Packing chart for your sorted Meesho labels' : 'Packing chart from your Meesho manifest',
+      tagline: forLabels ? (src.other ? 'Packing chart for your sorted labels' : 'Packing chart for your sorted Meesho labels') : 'Packing chart from your Meesho manifest',
       sub: (bl ? (pb ? 'Blouse sizes as ' : 'Size groups: ') + gs.map(function (g) { return g.size; }).join(' / ') : 'Every size as written') + '  ·  ' + date,
       forName: (man && man.supplier) || '', forLine: forLabels ? all.parcels + ' labels sorted by SKU and size' + (src.only != null && src.only !== 'all' ? ' (size ' + (src.only || 'mixed') + ' only)' : '') + '  ·  ' + cs.names.length + (cs.names.length === 1 ? ' courier' : ' couriers')
         : (src.from === 'man' ? 'From the Meesho manifest' : src.from === 'labels' ? 'From the labels' : 'From the picklist') + (all.parcels != null ? '  ·  ' + all.parcels + ' parcels' : '') + (cs.names.length ? '  ·  ' + cs.names.length + (cs.names.length === 1 ? ' courier' : ' couriers') : ''),
       main: all, kpis: kp, notes: notes, tableSub: 'Most pieces first' + (forLabels ? '. The labels follow in SKU and size order.' : '. One table for each courier follows.'),
       sections: forLabels || cs.names.length < 2 ? [] : cs.names.map(function (c) { var ch = chartFor(src, c); return { title: c, sub: ch.parcels + ' parcels  ·  ' + ch.grand + ' pieces', chart: ch }; }),
       stamp: pc && pc.same ? { top: 'MATCHED WITH MEESHO', bottom: 'PICKLIST  ' + pc.pieces + ' PCS' } : chk && !chk.off.length && !chk.extra.length ? { top: 'EVERY LABEL ON THE', bottom: 'MEESHO MANIFEST' } : null,
-      footer: 'Made with PakkaBill from your Meesho ' + (forLabels ? 'labels' : 'manifest') + '  ·  not a Meesho document',
+      footer: forLabels && src.other ? 'Made with PakkaBill from your labels  ·  not a platform document' : 'Made with PakkaBill from your Meesho ' + (forLabels ? 'labels' : 'manifest') + '  ·  not a Meesho document',
       end: forLabels ? '' : 'Pack pakka, ship fast!'
     };
   }
@@ -1397,18 +1579,20 @@ dialog.sz.fb { display: block; position: fixed; top: 16px; left: 0; right: 0; ma
     LH = o.mode === 'label4' ? 288 : 432;
     // one size only: just those labels (pages that could not be read have no size, so they stay out)
     var bad = only === 'all' ? badPages() : [];
-    if (!labs.length) { toast(t('No labels found yet. Add the label PDF from Meesho.')); return Promise.resolve(null); }
+    if (!labs.length) { toast(t('No labels found yet. Add the label PDF from Meesho, Flipkart, Amazon or your courier.')); return Promise.resolve(null); }
+    var other = anyOther(allLabs);
     S.busy = { msg: t('Making your PDF…'), done: 0, of: 1 }; render();
     var out, fonts, copied = {};
     return pdfAssets().then(function () { return P.PDFDocument.create(); }).then(function (d) {
       out = d;
-      out.setTitle('Meesho labels sorted by SKU and size'); out.setProducer('PakkaBill'); out.setCreator('PakkaBill label sorter');
+      out.setTitle(other ? 'Labels sorted by SKU and size' : 'Meesho labels sorted by SKU and size'); out.setProducer('PakkaBill'); out.setCreator('PakkaBill label sorter');
       return Promise.all([out.embedFont(P.StandardFonts.Helvetica), out.embedFont(P.StandardFonts.HelveticaBold)]);
     }).then(function (fx) {
       fonts = { r: fx[0], b: fx[1] };
       // copy every page needed from each file in one go, so shared fonts are copied once
       var need = {};
       labs.concat(bad).concat(o.man === 'none' ? [] : man).forEach(function (p) { (need[p.fid] = need[p.fid] || []).push(p.pi); });
+      if (!labelOnly) labs.forEach(function (p) { (p.att || []).forEach(function (a) { (need[a.fid] = need[a.fid] || []).push(a.pi); }); });
       var chain = Promise.resolve();
       Object.keys(need).forEach(function (fid) {
         chain = chain.then(function () {
@@ -1424,10 +1608,10 @@ dialog.sz.fb { display: block; position: fixed; top: 16px; left: 0; right: 0; ma
       if (first.rot % 180) { var tmp = W; W = H; H = tmp; }
       if (o.pick) {
         // the manifest check is for all labels; with one size only the rest would show as missing
-        var items = labItems(labs), chk = manPages().length && only === 'all' ? checkManifest(labs, manInfo()) : null;
+        var items = labItems(labs), chk = manPages().length && only === 'all' ? checkManifest(meeshoLabs(labs), manInfo()) : null;
         var bl = labBlouse(), ch = packChart(items, { blouse: bl, sort: o.chartSort }), small = W < 400;
         // the designed chart (labels-pdf.js); plain pages when it did not load, a plain list when there are very many sizes
-        if (window.PBPDF && ch.cols.length <= (small ? 9 : 12)) return window.PBPDF.draw(P, out, chartDoc({ from: 'labels', items: items, man: manInfo(), parcels: labs.length, blouse: bl, only: only }, true, chk), W, H);
+        if (window.PBPDF && ch.cols.length <= (small ? 9 : 12)) return window.PBPDF.draw(P, out, chartDoc({ from: 'labels', items: items, man: manInfo(), parcels: labs.length, blouse: bl, only: only, other: anyOther(labs) }, true, chk), W, H);
         if (ch.cols.length > (small ? 5 : 9)) drawPick(P, out, fonts, W, H, labs, chk, bl);
         else {
           var cw = chartWriter(P, out, fonts, W, H, { title: 'Packing chart', right: fmtDateEn(new Date()) }), co = courierOrder(labs);
@@ -1444,6 +1628,18 @@ dialog.sz.fb { display: block; position: fixed; top: 16px; left: 0; right: 0; ma
     }).then(function () {
       if (o.man === 'start') man.forEach(function (p) { out.addPage(copied[p.fid + ':' + p.pi]); });
       var seq = labs.concat(bad), chain = Promise.resolve();
+      // an Amazon label's invoice pages, right after it (cut like the label in "Cut empty space")
+      var withAtt = function (p, crop) {
+        var c = Promise.resolve();
+        (p.att || []).forEach(function (a) {
+          c = c.then(function () {
+            var ap = copied[a.fid + ':' + a.pi];
+            if (!crop) { out.addPage(ap); return; }
+            return inkRect(a).then(function (r) { cropPage(P, ap, r); out.addPage(ap); });
+          });
+        });
+        return c;
+      };
       seq.forEach(function (p, i) {
         chain = chain.then(function () {
           var pg = copied[p.fid + ':' + p.pi];
@@ -1451,9 +1647,10 @@ dialog.sz.fb { display: block; position: fixed; top: 16px; left: 0; right: 0; ma
             return inkRect(p).then(function (r) {
               cropPage(P, pg, r); out.addPage(pg);
               if (i % 5 === 0) { S.busy = { msg: t('Cutting empty space {n} of {n}…', i + 1, seq.length), done: i + 1, of: seq.length }; paintBusy(); }
+              return withAtt(p, true);
             });
           }
-          if (!labelOnly) { out.addPage(pg); return; }
+          if (!labelOnly) { out.addPage(pg); return withAtt(p, false); }
           var box = p.kind === 'label' ? labelBox(p) : Promise.resolve({ x0: p.view[0], y0: p.view[1], x1: p.view[2], y1: p.view[3] });
           return box.then(function (b) {
             fitPage(P, pg, b); out.addPage(pg);
@@ -1467,7 +1664,7 @@ dialog.sz.fb { display: block; position: fixed; top: 16px; left: 0; right: 0; ma
       return out.save({ useObjectStreams: true });
     }).then(function (bytes) {
       var d = new Date(), pad = function (n) { return (n < 10 ? '0' : '') + n; };
-      var name = 'meesho-labels-sorted-' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + (only === 'all' ? '' : '-size-' + (only || 'mixed').toLowerCase().replace(/[^a-z0-9]+/g, '-')) + (labelOnly ? (o.mode === 'label4' ? '-4x4' : '-4x6') : o.mode === 'crop' ? '-cropped' : '') + '.pdf';
+      var name = (other ? 'labels-sorted-' : 'meesho-labels-sorted-') + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + (only === 'all' ? '' : '-size-' + (only || 'mixed').toLowerCase().replace(/[^a-z0-9]+/g, '-')) + (labelOnly ? (o.mode === 'label4' ? '-4x4' : '-4x6') : o.mode === 'crop' ? '-cropped' : '') + '.pdf';
       S.out = { bytes: bytes, blob: new Blob([bytes], { type: 'application/pdf' }), name: name, pages: out.getPageCount(), labels: labs.length, only: only };
       S.busy = null; return S.out;
     }).catch(function (e) {
@@ -1530,7 +1727,7 @@ dialog.sz.fb { display: block; position: fixed; top: 16px; left: 0; right: 0; ma
   function heroHtml() {
     return '<section class="hero"><div class="hero-top"><div><p class="hero-k" style="margin:0 0 8px"><i></i>' + esc(t('Free · your files stay on your device')) + '</p><h1>' + esc(t('Labels & packing chart')) + '</h1></div>' +
       '<div class="lang" role="group" aria-label="Language"><button type="button" data-act="lang" data-v="en" aria-pressed="' + (LANG === 'en') + '">EN</button><button type="button" data-act="lang" data-v="hi" aria-pressed="' + (LANG === 'hi') + '" lang="hi">हिं</button></div></div>' +
-      '<p>' + esc(t('Make a packing chart from the Meesho manifest, put your labels in SKU and size order, and print everything as one PDF.')) + '</p>' +
+      '<p>' + esc(t('Put Meesho, Flipkart, Amazon and other labels in SKU and size order, make a packing chart, and print everything as one PDF.')) + '</p>' +
       '<ol class="steps"><li><b>1</b>' + esc(t('Add PDFs')) + '</li><li><b>2</b>' + esc(t('Check')) + '</li><li><b>3</b>' + esc(t('Download')) + '</li></ol></section>';
   }
   function filesHtml() {
@@ -1538,9 +1735,11 @@ dialog.sz.fb { display: block; position: fixed; top: 16px; left: 0; right: 0; ma
       '<b>' + esc(t('Add label PDF and manifest PDF')) + '</b><span>' + esc(t('Tap to choose, or drop files here. You can add many files at once.')) + '</span></label>';
     if (S.files.length) {
       h += '<ul class="files">' + S.files.map(function (f) {
-        var nl = 0, nm = 0, nb = 0; f.pages.forEach(function (p) { if (p.kind === 'label') nl++; else if (p.kind === 'man') nm++; else nb++; });
-        var bits = [plural(f.n, '1 page', '{n} pages')];
-        if (nl) bits.push(plural(nl, '1 label', '{n} labels'));
+        var nl = 0, nm = 0, nb = 0, na = 0; f.pages.forEach(function (p) { if (p.kind === 'label') nl++; else if (p.kind === 'man') nm++; else if (p.kind === 'att') na++; else nb++; });
+        var bits = [plural(f.n, '1 page', '{n} pages')], pls = {};
+        f.pages.forEach(function (p) { if (p.kind === 'label' && isOtherPlat(p)) pls[p.plat === 'flipkart' ? 'Flipkart' : 'Amazon'] = 1; });
+        if (nl) bits.push(plural(nl, '1 label', '{n} labels') + (Object.keys(pls).length ? ' (' + Object.keys(pls).join(', ') + ')' : ''));
+        if (na) bits.push(plural(na, '1 invoice page with its label', '{n} invoice pages with their labels'));
         if (nm) bits.push(plural(nm, '1 manifest page', '{n} manifest pages'));
         if (nb) bits.push(plural(nb, '1 page not read', '{n} pages not read'));
         return '<li><span class="fi">' + ICO.file + '</span><span class="fn"><b>' + esc(f.name) + '</b><span>' + esc(bits.join(' · ')) + '</span></span><button type="button" class="x" data-act="rm" data-id="' + f.id + '" aria-label="' + esc(t('Remove')) + ' ' + esc(f.name) + '">×</button></li>';
@@ -1568,13 +1767,15 @@ dialog.sz.fb { display: block; position: fixed; top: 16px; left: 0; right: 0; ma
       tiles = [['Parcels', man.structured ? man.rows.length : '–'], ['Pieces', mp], ['SKUs', Object.keys(ms).length], ['Couriers', man.couriers.length]];
     }
     var h = '<section class="card"><div class="tiles">' + tiles.map(function (x) { return '<div class="tile"><span>' + esc(t(x[0])) + '</span><b>' + x[1] + '</b></div>'; }).join('') + '</div>';
-    if (!labs.length) h += man ? '<div class="note info">' + esc(t('Add the label PDF too, to print the labels in SKU and size order.')) + '</div>' : '<div class="note"><b>' + esc(t('No labels found yet. Add the label PDF from Meesho.')) + '</b></div>';
+    if (!labs.length) h += man ? '<div class="note info">' + esc(t('Add the label PDF too, to print the labels in SKU and size order.')) + '</div>' : '<div class="note"><b>' + esc(t('No labels found yet. Add the label PDF from Meesho, Flipkart, Amazon or your courier.')) + '</b></div>';
     // manifest
     if (labs.length) {
-      if (!man) h += '<div class="note info"><b>' + esc(t('Manifest check')) + '</b>' + esc(t('Add the manifest PDF to check that every label is on it, and to print it with your labels.')) + '</div>';
+      var ml = meeshoLabs(labs);
+      if (!man) { if (ml.length) h += '<div class="note info"><b>' + esc(t('Manifest check')) + '</b>' + esc(t('Add the manifest PDF to check that every label is on it, and to print it with your labels.')) + '</div>'; }
       else {
-        var c = checkManifest(labs, man), good = !c.off.length && !c.extra.length;
-        h += '<div class="note ' + (good ? 'ok' : '') + '"><b>' + esc(t('Manifest check')) + ': ' + esc(c.off.length ? t('{n} of {n} labels are on the manifest.', c.on.length, labs.length) : t('All {n} labels are on the manifest.', labs.length)) + '</b>';
+        var c = checkManifest(ml, man), good = !c.off.length && !c.extra.length;
+        h += '<div class="note ' + (good ? 'ok' : '') + '"><b>' + esc(t('Manifest check')) + ': ' + esc(c.off.length ? t('{n} of {n} labels are on the manifest.', c.on.length, ml.length) : t('All {n} labels are on the manifest.', ml.length)) + '</b>';
+        if (ml.length < labs.length) h += '<span class="fine">' + esc(t('Flipkart and Amazon labels are not on Meesho’s manifest, so they are not checked.')) + '</span>';
         if (c.rows) h += '<span class="fine">' + esc(t('The manifest lists {n} shipments.', c.rows)) + '</span>';
         if (c.off.length) h += '<p style="margin:8px 0 0">' + esc(t('Not on the manifest — check these before handing over:')) + '</p><ul>' + c.off.slice(0, 30).map(function (p) { return '<li>' + esc(p.lab.rows[0].sku) + ' · ' + esc(showSize(canonSize(p.lab.rows[0].size)) || '-') + ' · ' + esc(p.lab.orders[0] || p.lab.ids[0] || '') + ' (' + esc(fileOf(p.fid).name) + ', ' + esc(t('page {n}', p.pi + 1)) + ')</li>'; }).join('') + '</ul>';
         if (c.extra.length) h += '<p style="margin:8px 0 0">' + esc(t('On the manifest but no label was added:')) + '</p><ul>' + c.extra.slice(0, 30).map(function (r) { return '<li>' + (r.sku ? esc(r.sku) + ' · ' + esc(r.size || '-') + ' · ' : '') + esc(r.ids.join(' · ')) + (r.courier ? ' (' + esc(r.courier) + ')' : '') + '</li>'; }).join('') + (c.extra.length > 30 ? '<li>' + esc(t('and {n} more', c.extra.length - 30)) + '</li>' : '') + '</ul>';
@@ -1583,7 +1784,7 @@ dialog.sz.fb { display: block; position: fixed; top: 16px; left: 0; right: 0; ma
     }
     if (bad.length) {
       h += '<div class="note"><b>' + esc(t('Pages that could not be read')) + '</b>' + esc(t('They stay at the end of the PDF in their original order, so nothing is lost.')) + '<ul>' + bad.slice(0, 30).map(function (p) {
-        return '<li>' + esc(fileOf(p.fid).name) + ', ' + esc(t('page {n}', p.pi + 1)) + ': ' + esc(t(p.lab.why === 'image' ? 'this page is a picture, so its text cannot be read' : 'no SKU table found on this page')) + '</li>';
+        return '<li>' + esc(fileOf(p.fid).name) + ', ' + esc(t('page {n}', p.pi + 1)) + ': ' + esc(t(p.lab.why === 'image' ? 'this page is a picture, so its text cannot be read' : p.lab.why === 'amz' ? 'an Amazon label: add its invoice page too, the products are on it' : 'no SKU table found on this page')) + '</li>';
       }).join('') + (bad.length > 30 ? '<li>' + esc(t('and {n} more', bad.length - 30)) + '</li>' : '') + '</ul></div>';
     }
     h += '</section>' + chartHtml();
@@ -1595,7 +1796,7 @@ dialog.sz.fb { display: block; position: fixed; top: 16px; left: 0; right: 0; ma
       onlyHtml(labs) +
       (co.names.length > 1 ? chk('courier', o.courier, 'Keep each courier’s labels together', 'Handy when couriers pick up at different times.') : '') +
       chk('mixedLast', o.mixedLast, 'Orders with 2 or more products at the end', 'These need a bigger packet and more checking.') +
-      '<div class="opt"><span class="lbl">' + esc(t('Page')) + '</span>' + seg('mode', o.mode, [['full', 'Full page', 'Label and invoice, as Meesho gives it'], ['label', 'Label only, 4×6 inch', 'For thermal label printers'], ['label4', 'Label only, 4×4 inch', 'For 4×4 thermal labels, exact size'], ['crop', 'Cut empty space', 'Label and invoice, blank white area at the bottom cut off']]) + '</div>' +
+      '<div class="opt"><span class="lbl">' + esc(t('Page')) + '</span>' + seg('mode', o.mode, [['full', 'Full page', 'Label and invoice, as the platform gives them'], ['label', 'Label only, 4×6 inch', 'For thermal label printers'], ['label4', 'Label only, 4×4 inch', 'For 4×4 thermal labels, exact size'], ['crop', 'Cut empty space', 'Label and invoice, blank white area at the bottom cut off']]) + '</div>' +
       chk('pick', o.pick, 'Add the packing chart at the start', 'Pieces of each SKU in every size, with totals, for packing.') +
       '<div class="opt"><span class="lbl">' + esc(t('Manifest in the PDF')) + '</span>' + seg('man', o.man, [['end', 'At the end', '', !man], ['start', 'At the start', '', !man], ['none', 'Leave out', '', !man]]) +
       (man && (o.mode === 'label' || o.mode === 'label4') && o.man !== 'none' ? '<p class="fine" style="margin:6px 0 0">' + esc(t('Manifest pages keep their own page size.')) + '</p>' : '') + '</div>' +
@@ -1659,6 +1860,7 @@ dialog.sz.fb { display: block; position: fixed; top: 16px; left: 0; right: 0; ma
   function howHtml() {
     return '<section class="card how"><h2>' + esc(t('How it works')) + '</h2><ol>' +
       '<li>' + esc(t('In the Meesho Supplier Panel, open Orders → Ready to Ship, select the orders and download the labels. Download the manifest from the same page.')) + '</li>' +
+      '<li>' + esc(t('Flipkart: download the shipping labels of your orders from Seller Hub (the label and its Tax Invoice on one page). Amazon: download the label and invoice PDF of your Easy Ship orders and add it as it is; PakkaBill reads the products from each invoice page and keeps it with its label. Labels from Shiprocket and other couriers are read when they show the SKU.')) + '</li>' +
       '<li>' + esc(t('Add both PDFs here. With only the manifest you still get the packing chart. PakkaBill reads the SKU, size, quantity and courier of every parcel.')) + '</li>' +
       '<li>' + esc(t('Pick how to arrange them and download one PDF: packing chart, labels in order, then the manifest.')) + '</li></ol>' +
       '<div class="priv">' + ICO.lock + '<span>' + esc(t('Your labels never leave this phone or computer. Nothing is uploaded.')) + '</span></div>' +
