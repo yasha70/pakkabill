@@ -4720,7 +4720,7 @@ details.more[open] > summary { margin-bottom: 10px; }
       'Orders: ' + K.sales + (RV ? ' · RTO ' + pct(RV.rtoRate) + ' · Returns ' + pct(RV.retRate) : '')];
     if (top && top.contrib > 0) t.push('Best product: ' + top.sku + ' (' + r(top.contrib) + ' profit)');
     if (R.missing.length) t.push('(Cost not added yet for ' + pl(R.missing.length, 'SKU') + ')');
-    t.push('', 'Made with PakkaBill: know your real profit', 'https://pakkabill1.vercel.app/#/pnl');
+    t.push('', 'Made with PakkaBill: know your real profit', 'https://pakkabill.online/#/pnl');
     return t.join('\n');
   }
   function shareSummary() {
