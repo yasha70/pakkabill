@@ -1,7 +1,9 @@
 /* PakkaBill native app: Labels & packing chart. The engine (PBL) is the website's own, taken from
    labels.html when the app is built. The helpers here are the website page's (labels.html: classify,
-   manInfo, chartSource, chartFor, couriersOf, parcelsOf, mappedText, chartDoc, chartCsv, chartText),
-   with the page's state passed in. The app keeps one copy of this per Labels screen. ES5 only. */
+   manInfo, chartSource, chartFor, couriersOf, parcelsOf, mappedText, chartDoc, chartCsv, chartText,
+   isOtherPlat, anyOther, meeshoLabs), with the page's state passed in. Meesho, Flipkart and Amazon
+   labels (an Amazon label's invoice pages go with it) and other couriers' labels that show the SKU.
+   The app keeps one copy of this per Labels screen. ES5 only. */
 var PBLabels = (function () {
   'use strict';
   var L = PBL, SEP = String.fromCharCode(1);
@@ -11,23 +13,33 @@ var PBLabels = (function () {
   // labels.html readFile: one page's pdf.js-style text items -> what the page is
   function readPage(fid, pi, pg) {
     var ls = L.lines(L.words(pg.items || [])), mk = L.pageKind(ls), lab = mk ? { ok: false, why: 'man' } : L.parseLabel(ls);
-    return { fid: fid, pi: pi, lab: lab, lines: ls, view: pg.view, rot: pg.rot || 0, mk: mk, man: !!mk };
+    return { fid: fid, pi: pi, lab: lab, lines: ls, view: pg.view, rot: pg.rot || 0, mk: mk, man: !!mk, plat: mk ? 'meesho' : L.platOf(ls) };
   }
-  // labels.html classify: label / manifest / unread, page by page
+  // labels.html classify: label / manifest / unread, page by page (an Amazon invoice page goes with its label)
   function classify(f) {
+    L.pairInvoices(f.pages);
     var anyLabel = f.pages.some(function (p) { return p.lab.ok; }), anyMan = f.pages.some(function (p) { return p.man; });
     var prevMan = false;
     f.pages.forEach(function (p) {
-      if (p.lab.ok) p.kind = 'label';
+      if (p.of) p.kind = 'att'; // an Amazon invoice page: printed after its label
+      else if (p.lab.ok) p.kind = 'label';
       else if (p.man || (!anyLabel && anyMan) || (prevMan && p.lines.length)) p.kind = 'man';
       else p.kind = 'bad';
       prevMan = p.kind === 'man';
     });
   }
+  // Flipkart's and Amazon's labels: not on Meesho's manifest, and the texts name no platform
+  function isOtherPlat(p) { return p.plat === 'flipkart' || p.plat === 'amazon' || p.plat === 'amazoninv'; }
+  function anyOther(labs) { return labs.some(isOtherPlat); }
+  function meeshoLabs(labs) { return labs.filter(function (p) { return !isOtherPlat(p); }); }
+  // att: Amazon invoice pages that go with their label; pls: platforms of the labels other than Meesho
   function fileInfo(f) {
-    var nl = 0, nm = 0, nb = 0;
-    f.pages.forEach(function (p) { if (p.kind === 'label') nl++; else if (p.kind === 'man') nm++; else nb++; });
-    return { id: f.id, name: f.name, pages: f.n, labels: nl, man: nm, bad: nb };
+    var nl = 0, nm = 0, nb = 0, na = 0, pls = {};
+    f.pages.forEach(function (p) {
+      if (p.kind === 'label') { nl++; if (isOtherPlat(p)) pls[p.plat === 'flipkart' ? 'Flipkart' : 'Amazon'] = 1; }
+      else if (p.kind === 'man') nm++; else if (p.kind === 'att') na++; else nb++;
+    });
+    return { id: f.id, name: f.name, pages: f.n, labels: nl, man: nm, bad: nb, att: na, pls: Object.keys(pls) };
   }
   // pages = [{items, view: [x0, y0, x1, y1], rot}]
   function addFile(id, name, pages) {
@@ -125,18 +137,18 @@ var PBLabels = (function () {
     if (pc) notes.push(pc.same ? { text: 'Checked: every SKU and size matches Meesho\'s own picklist in the manifest (' + pc.pieces + ' pieces).', kind: 'ok' }
       : { text: 'Not the same as Meesho\'s picklist in the manifest: ' + pc.diffs.length + ' differences. See them in PakkaBill before packing.', kind: 'warn' });
     if (chk) notes.push(chk.off.length || chk.extra.length ? { text: 'Manifest: ' + chk.on.length + ' of ' + chk.on.concat(chk.off).length + ' labels found' + (chk.extra.length ? ', ' + chk.extra.length + ' listed without a label' : '') + '. Check them before handing over.', kind: 'warn' }
-      : { text: 'Every label is on the Meesho manifest.', kind: 'ok' });
+      : { text: src.other ? 'Every Meesho label is on the Meesho manifest.' : 'Every label is on the Meesho manifest.', kind: 'ok' });
     var date = (man && man.date) || fmtDateEn(new Date());
     return {
       kicker: 'Ready to pack,', title: 'Packing chart', pill: forLabels ? 'LABELS IN ORDER' : 'PACKING CHART', date: date, blouse: bl,
-      tagline: forLabels ? 'Packing chart for your sorted Meesho labels' : 'Packing chart from your Meesho manifest',
+      tagline: forLabels ? (src.other ? 'Packing chart for your sorted labels' : 'Packing chart for your sorted Meesho labels') : 'Packing chart from your Meesho manifest',
       sub: (bl ? 'Blouse sizes as L / XL / XXL' : 'Every size as written') + '  ·  ' + date,
       forName: (man && man.supplier) || '', forLine: forLabels ? all.parcels + ' labels sorted by SKU and size' + (src.only != null && src.only !== 'all' ? ' (size ' + (src.only || 'mixed') + ' only)' : '') + '  ·  ' + cs.names.length + (cs.names.length === 1 ? ' courier' : ' couriers')
         : (src.from === 'man' ? 'From the Meesho manifest' : src.from === 'labels' ? 'From the labels' : 'From the picklist') + (all.parcels != null ? '  ·  ' + all.parcels + ' parcels' : '') + (cs.names.length ? '  ·  ' + cs.names.length + (cs.names.length === 1 ? ' courier' : ' couriers') : ''),
       main: all, kpis: kp, notes: notes, tableSub: 'Most pieces first' + (forLabels ? '. The labels follow in SKU and size order.' : '. One table for each courier follows.'),
       sections: forLabels || cs.names.length < 2 ? [] : cs.names.map(function (c) { var ch = chartFor(o, src, c); return { title: c, sub: ch.parcels + ' parcels  ·  ' + ch.grand + ' pieces', chart: ch }; }),
       stamp: pc && pc.same ? { top: 'MATCHED WITH MEESHO', bottom: 'PICKLIST  ' + pc.pieces + ' PCS' } : chk && !chk.off.length && !chk.extra.length ? { top: 'EVERY LABEL ON THE', bottom: 'MEESHO MANIFEST' } : null,
-      footer: 'Made with PakkaBill from your Meesho ' + (forLabels ? 'labels' : 'manifest') + '  ·  not a Meesho document',
+      footer: forLabels && src.other ? 'Made with PakkaBill from your labels  ·  not a platform document' : 'Made with PakkaBill from your Meesho ' + (forLabels ? 'labels' : 'manifest') + '  ·  not a Meesho document',
       end: forLabels ? '' : 'Pack pakka, ship fast!'
     };
   }
@@ -166,8 +178,9 @@ var PBLabels = (function () {
       src0.forEach(function (r) { mp += r.qty; ms[L.skuKey(r.sku)] = 1; });
       tiles = [['Parcels', man.structured ? man.rows.length : '–'], ['Pieces', mp], ['SKUs', Object.keys(ms).length], ['Couriers', man.couriers.length]];
     }
+    var ml = meeshoLabs(labs);
     if (labs.length && man) {
-      var c = L.checkManifest(labs, man);
+      var c = L.checkManifest(ml, man);
       check = {
         on: c.on.length, off: c.off.map(function (p) { var r = p.lab.rows[0]; return { sku: r.sku, size: L.showSize(L.canonSize(r.size)), courier: p.lab.courier || '', order: (p.lab.orders[0] || p.lab.ids[0] || '') }; }),
         extra: c.extra.map(function (r) { return { sku: r.sku || '', size: r.size || '', id: (r.ids && r.ids[0]) || '' }; }), rows: c.rows, total: c.total
@@ -185,8 +198,8 @@ var PBLabels = (function () {
       };
     }
     return {
-      files: S.files.map(fileInfo), tiles: tiles, labels: labs.length, manifest: !!man, supplier: man ? man.supplier : '', manDate: man ? man.date : '', check: check, chart: chart,
-      bad: bad.map(function (p) { var f = null; S.files.forEach(function (x) { if (x.id === p.fid) f = x; }); return { file: f ? f.name : '', page: p.pi + 1, why: p.lab.why === 'image' ? 'image' : 'table' }; }),
+      files: S.files.map(fileInfo), tiles: tiles, labels: labs.length, meesho: ml.length, other: anyOther(labs), manifest: !!man, supplier: man ? man.supplier : '', manDate: man ? man.date : '', check: check, chart: chart,
+      bad: bad.map(function (p) { var f = null; S.files.forEach(function (x) { if (x.id === p.fid) f = x; }); return { file: f ? f.name : '', page: p.pi + 1, why: p.lab.why === 'image' ? 'image' : p.lab.why === 'amz' ? 'amz' : 'table' }; }),
       sizes: labs.length ? labelSizes(o, labs).map(function (x) { return { size: x[0] === '' ? 'mixed' : x[0], labels: x[1] }; }) : [],
       only: only === '' ? 'mixed' : only, labBlouse: lbl, picked: picked(o, labs).length,
       order: labs.map(function (p) { return { fid: p.fid, pi: p.pi, courier: p.lab.courier || 'Other', mixed: L.isMixed(p.lab, lbl), size: (function (z) { return z === '' ? 'mixed' : z; })(L.labelSize(p.lab, lbl)), rows: p.lab.rows.map(function (r) { return { sku: r.sku, size: L.showSize(L.canonSize(r.size)) || r.size, qty: r.qty }; }) }; }),
@@ -199,12 +212,16 @@ var PBLabels = (function () {
     var allLabs = ordered(o), only = onlySize(o, allLabs), labs = picked(o, allLabs), man = manPages();
     // one size only: just those labels (pages that could not be read have no size, so they stay out)
     var bad = only === 'all' ? badPages() : [];
-    var pageOf = function (p) { return { fid: p.fid, pi: p.pi, kind: p.kind, view: p.view, rot: p.rot, cutY: p.lab.cutY == null ? null : p.lab.cutY, lastY: p.lab.lastY == null ? null : p.lab.lastY }; };
-    var out = { labels: labs.map(pageOf), bad: bad.map(pageOf), man: o.man === 'none' ? [] : man.map(pageOf), chart: null, only: only === '' ? 'mixed' : only };
+    // att: an Amazon label's invoice pages, printed right after it (not with "label only")
+    var pageOf = function (p) {
+      return { fid: p.fid, pi: p.pi, kind: p.kind, view: p.view, rot: p.rot, cutY: p.lab.cutY == null ? null : p.lab.cutY, lastY: p.lab.lastY == null ? null : p.lab.lastY,
+        firstGap: !!p.lab.firstGap, att: (p.att || []).map(function (a) { return { fid: a.fid, pi: a.pi, kind: 'att', view: a.view, rot: a.rot }; }) };
+    };
+    var out = { labels: labs.map(pageOf), bad: bad.map(pageOf), man: o.man === 'none' ? [] : man.map(pageOf), chart: null, only: only === '' ? 'mixed' : only, other: anyOther(allLabs) };
     if (o.pick && labs.length) {
-      // the manifest check is for all labels; with one size only the rest would show as missing
-      var chk = man.length && only === 'all' ? L.checkManifest(labs, manInfo()) : null;
-      out.chart = chartDoc(o, { from: 'labels', items: labItems(labs), man: manInfo(), parcels: labs.length, blouse: labBlouse(o), only: only }, true, chk);
+      // the manifest check is for all labels (Meesho's: the others are not on its manifest); with one size only the rest would show as missing
+      var chk = man.length && only === 'all' ? L.checkManifest(meeshoLabs(labs), manInfo()) : null;
+      out.chart = chartDoc(o, { from: 'labels', items: labItems(labs), man: manInfo(), parcels: labs.length, blouse: labBlouse(o), only: only, other: anyOther(labs) }, true, chk);
     }
     return out;
   }

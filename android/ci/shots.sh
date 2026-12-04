@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs on the emulator in GitHub Actions: installs the debug app, drives the native screens (the
-# same tabs as the website's Meesho P&L) and saves screenshots and test results into shots/.
+# same tabs as the website's P&L) and saves screenshots and test results into shots/.
 set -x
 OUT=shots
 mkdir -p "$OUT"
@@ -147,7 +147,7 @@ more "Shop details"; cap b17-shop 3
 up; cap b18-shop 1; up; cap b19-shop 1
 more "Parties"; cap b20-parties 3
 more "Items"; cap b21-items 3
-python3 android/ci/tap.py "New bill, labels or Meesho files" | tee -a "$R"; cap b22-add-menu 2
+python3 android/ci/tap.py "New bill, labels or sales reports" | tee -a "$R"; cap b22-add-menu 2
 adb shell input keyevent KEYCODE_BACK; sleep 1
 adb shell cmd uimode night yes; more "Bills"; cap b23-bills-dark 5
 adb shell cmd uimode night no; sleep 3
@@ -173,8 +173,20 @@ echo "== GSTR-1" >> "$R"
 more "GSTR-1 JSON"; cap t20-gstr1 3
 up; cap t21-gstr1 1
 
-echo "== low shipping image" >> "$R"
-more "Low shipping image"; cap t30-lowship 3
+echo "== product photos: fit every platform" >> "$R"
+# a new seller starts on "Fit every platform": a version of the photo for Amazon, Flipkart and Meesho
+more "Product photos"; cap t30-photos 3
+tap "Upload photos"; pick1 "maroon_front.jpg"
+down "Make photos"; python3 android/ci/wait.py "Save all" 150 >> "$R"
+cap t31-fit 3
+up; cap t32-fit 1; up; cap t33-fit 1
+# Myntra turned on: its portrait version is made for the photo already there
+top; tap "portrait 3:4"; sleep 8
+up; cap t3a-fit-myntra 1; up; cap t3c-fit-myntra 1
+alive fit
+
+echo "== product photos: low shipping (Meesho)" >> "$R"
+top; tap "Low shipping (Meesho)"; cap t3b-lowship 3
 tap "Add your product photo"; pick1 "maroon_front.jpg"
 down "Make versions"; python3 android/ci/wait.py "Save all to gallery" 150 >> "$R"
 cap t31-lowship 3

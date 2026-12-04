@@ -104,4 +104,58 @@ class LabelsTest {
         // blouse sizes switched off: the sizes as written
         assertEquals(listOf("28", "34", "38", "Free Size"), e.view(LabelOpts(blouse = false), "").sizes.map { it.size })
     }
+    // Amazon: the label page, then its invoice page (test/labels-platforms-audit.js lays them out the same way)
+    private fun a(str: String, x: Double, y: Double, z: Double = 7.0) = it(str, x, y, z)
+    private fun amazonLabel(order: String) = PdfPageText(
+        listOf(
+            a("AWB 987654321098", 205.0, 790.0, 8.0), a("SUR", 398.0, 805.0, 12.0), a("0.25 kgs", 393.0, 787.0, 8.0), a("30/06", 395.0, 750.0, 10.0), a("PREPAID", 388.0, 730.0, 9.0),
+            a("Ship To:", 150.0, 770.0, 8.0), a("Atul Uzumaki", 150.0, 757.0), a("74, Konoha Road, Hidden Leaf Village,", 150.0, 746.0), a("Konoha 821115, IN-BH", 150.0, 735.0),
+            a("BOX 1 of 1", 437.0, 708.0, 6.0), a("Order Id: $order", 150.0, 690.0), a("Ship Date: 28/06/2024", 150.0, 680.0),
+            a("DELIVERY STATION", 352.0, 690.0, 4.0), a("KNHA", 360.0, 680.0, 10.0), a("SECTOR", 430.0, 690.0, 4.0), a("A", 438.0, 680.0, 10.0), a("SORTZONE", 495.0, 690.0, 4.0), a("A1", 500.0, 680.0, 10.0),
+            a("Ship From: Rohit Kumo Traders", 150.0, 595.0, 6.0), a("Customer Self Declaration : The goods sold are intended for end user consumption. Not for resale.", 150.0, 560.0, 6.0),
+            a("#", 152.0, 545.0, 6.0), a("SELLER", 180.0, 545.0, 6.0), a("GSTIN", 270.0, 545.0, 6.0), a("INVOICE", 350.0, 545.0, 6.0), a("DATE", 420.0, 545.0, 6.0), a("ITEM TYPE", 480.0, 545.0, 6.0),
+            a("1", 152.0, 532.0, 6.0), a("Rohit Kumo Traders", 165.0, 532.0, 6.0), a("29KUMO1234A1Z5", 255.0, 532.0, 6.0), a("INV-2024-0777", 345.0, 532.0, 6.0), a("28-06-2024", 415.0, 532.0, 6.0), a("NINJA BAND", 480.0, 532.0, 6.0),
+            a("Sold on: www.amazon.in", 150.0, 470.0, 6.0), a("ATSPL", 490.0, 470.0, 10.0),
+        ),
+        listOf(0.0, 0.0, 595.0, 842.0),
+    )
+    private fun amazonInvoice(order: String): PdfPageText {
+        val l = mutableListOf(
+            a("Tax Invoice/Bill of Supply/Cash Memo", 384.0, 805.0), a("(Triplicate for Supplier)", 444.0, 797.0),
+            a("Sold By :", 150.0, 780.0, 6.0), a("Rohit Kumo Traders", 150.0, 772.0, 6.0), a("Billing Address :", 500.0, 780.0, 6.0), a("Atul Uzumaki", 520.0, 772.0, 6.0),
+            a("PAN No: AABFK1234K", 150.0, 730.0, 6.0), a("GST Registration No: 29KUMO1234A1Z5", 150.0, 722.0, 6.0),
+            a("Order Number: $order", 150.0, 690.0, 6.0), a("Order Date: 28.06.2024", 150.0, 682.0, 6.0), a("Invoice Number : INV-2024-0777", 440.0, 690.0, 6.0),
+            a("Sl.", 150.0, 655.0, 5.0), a("No.", 150.0, 649.0, 5.0), a("Description", 170.0, 652.0, 5.5), a("Unit Price", 328.0, 652.0, 5.5), a("Qty", 367.0, 652.0, 5.5),
+            a("Net Amount", 386.0, 652.0, 5.5), a("Tax", 420.0, 655.0, 5.0), a("Rate", 420.0, 649.0, 5.0), a("Tax", 445.0, 655.0, 5.0), a("Type", 445.0, 649.0, 5.0),
+            a("Tax Amount", 470.0, 652.0, 5.5), a("Total", 508.0, 655.0, 5.0), a("Amount", 508.0, 649.0, 5.0),
+            a("1", 153.0, 640.0, 5.5), a("₹499.00", 330.0, 640.0, 5.5), a("1", 373.0, 640.0, 5.5), a("₹499.00", 388.0, 640.0, 5.5), a("18%", 428.0, 640.0, 5.5),
+            a("IGST", 450.0, 640.0, 5.5), a("₹89.82", 478.0, 640.0, 5.5), a("₹588.82", 510.0, 640.0, 5.5),
+            a("Hidden Leaf Ninja Headband (Metal Plate) |", 170.0, 640.0, 5.5), a("B0CXYZ1234 ( NINJA-BAND-01 )", 170.0, 633.0, 5.5), a("HSN:7117", 170.0, 626.0, 5.5),
+            a("TOTAL:", 150.0, 615.0, 5.5), a("₹89.82", 478.0, 615.0, 5.5), a("₹588.82", 510.0, 615.0, 5.5), a("Amount in Words:", 150.0, 605.0, 5.5),
+        )
+        return PdfPageText(l, listOf(0.0, 0.0, 595.0, 842.0))
+    }
+
+    @Test fun amazonInvoicePagesGoWithTheirLabel() {
+        val e = LabelsEngine()
+        val order = "402-9876543-1111111"
+        val f = e.addFile(1, "amazon.pdf", listOf(amazonLabel(order), amazonInvoice(order)))
+        assertEquals(1, f.labels, "the label page is the label")
+        assertEquals(1, f.att, "its invoice page goes with it")
+        assertEquals(0, f.bad)
+        assertEquals(listOf("Amazon"), f.pls)
+        val v = e.view(LabelOpts(), "10 Nov 2026")
+        assertTrue(v.other)
+        assertEquals(0, v.meesho, "no Meesho label to check against a manifest")
+        assertEquals("NINJA-BAND-01", v.order.single().rows.single().sku)
+        assertEquals("Amazon", v.order.single().courier, "Amazon Shipping (ATSPL) is shown as Amazon once paired, as on the website")
+        val plan = e.plan(LabelOpts(pick = true))
+        assertTrue(plan.other)
+        assertEquals(listOf(1), plan.labels.single().att.map { it.pi }, "the invoice page is printed after its label")
+        assertEquals("Packing chart for your sorted labels", plan.chart?.tagline)
+        // the label alone: it waits for its invoice, and says so
+        val e2 = LabelsEngine()
+        e2.addFile(2, "label-only.pdf", listOf(amazonLabel(order)))
+        assertEquals("amz", e2.view(LabelOpts(), "10 Nov 2026").bad.single().why)
+    }
 }

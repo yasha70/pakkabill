@@ -83,7 +83,7 @@ fun Hero(big: Boolean, r: Report?, go: Go) {
             Spacer(Modifier.height(8.dp))
             Txt("Know your real profit", size = if (big) 34.sp else 29.sp, weight = FontWeight.Bold, head = true, color = Color.White, lineHeight = if (big) 37.sp else 31.sp)
             Spacer(Modifier.height(8.dp))
-            Txt("Every Meesho fee, return, RTO, GST and product cost taken out. Reconciled to the paisa.", size = 15.2.sp, color = Color.White.copy(alpha = 0.9f))
+            Txt("Every " + (if (r != null && !r.empty && !r.many) r.pn else "platform") + " fee, return, RTO, GST and product cost taken out. Reconciled to the paisa.", size = 15.2.sp, color = Color.White.copy(alpha = 0.9f))
             Spacer(Modifier.height(14.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (big) HeroBtn("Upload files", solid = true) { go.tab("data") }
@@ -140,10 +140,11 @@ private fun HeroBtn(text: String, solid: Boolean = false, play: Boolean = false,
 /* ---------------- lock: in place of the full report without login and Pro ---------------- */
 
 @Composable
-fun LockBox(what: String, x: Access, go: Go) {
+fun LockBox(what: String, x: Access, go: Go, r: Report? = null) {
     val h = LocalHues.current
-    val items = if (what == "rc") listOf("Every order with its Meesho payment, side by side", "Payments overdue, recoveries and rows that do not add up", "Mark each return or RTO as resellable or not", "Search by order ID or SKU")
-    else listOf("Profit and loss statement, line by line", "RTO, returns and exchanges with every Meesho fee", "Profit by product and by category, with break-even price", "GST, TCS and TDS worked out", "Month by month", "Download as PDF and Excel")
+    val ms = r == null || r.meesho
+    val items = if (what == "rc") listOf("Every order with its " + (if (ms) "Meesho " else if (!r!!.many) r.pn + " " else "") + "payment, side by side", "Payments overdue, recoveries and rows that do not add up", "Mark each return or RTO as resellable or not", "Search by order ID or SKU")
+    else listOf("Profit and loss statement, line by line", "RTO, returns and exchanges with every " + (if (ms) "Meesho" else if (!r!!.many) r.pn else "platform") + " fee", "Profit by product and by category, with break-even price", "GST, TCS and TDS worked out", "Month by month", "Download as PDF and Excel")
     val trial = if (x.trialDays > 0) " New accounts get ${x.trialDays} days of Pro free." else ""
     Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(h.sheet).border(1.dp, h.rule, RoundedCornerShape(8.dp))) {
         Column(Modifier.padding(22.dp)) {
@@ -185,10 +186,10 @@ fun stepsFor(r: Report, ui: PnlUi, flags: Set<String>, go: Go): List<StepItem> {
     if (ui.sample || "steps" in flags) return emptyList()
     val s = r.sum
     val steps = listOf(
-        StepItem(r.health.legs > 0, "Add the Meesho payment report", "Profit is worked out from it.", "Payment report added", "Upload") { go.tab("data") },
+        StepItem(r.health.legs > 0, if (r.meesho) "Add the Meesho payment report" else "Add the payment report", "Profit is worked out from it.", "Payment report added", "Upload") { go.tab("data") },
         StepItem(s.missing.isEmpty(), "Add product cost for " + pl(s.missing.size, "SKU"), "Without costs, profit looks higher than it really is.", "Product costs added", "Add costs") { go.tab("costs") },
         StepItem(s.rdef == 0 || "rv" in flags, "Check " + pl(s.rdef, "return") + ": resellable or not", "Mark items that came back damaged, so your stock cost is right.", "Returns checked", "Check") { go.rcGo("returned") },
-        StepItem(ui.state.expenses.isNotEmpty(), "Add other costs like packing, rent or staff", "Costs outside Meesho, spread over the month.", "Other costs added", "Add", opt = true) { go.tab("exp") },
+        StepItem(ui.state.expenses.isNotEmpty(), "Add other costs like packing, rent or staff", "Costs outside ${r.who}, spread over the month.", "Other costs added", "Add", opt = true) { go.tab("exp") },
         StepItem("dl" in flags, "Download your P&L report", "PDF or Excel, to keep or to share with your CA.", "Report downloaded", "Download PDF") { go.pdf() },
     )
     return if (steps.all { it.ok }) emptyList() else steps
@@ -269,7 +270,7 @@ fun LazyListScope.plTab(ui: PnlUi, x: Access, flags: Set<String>, go: Go, panes:
             Sheet {
                 Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     H2("See your real profit in 2 minutes", Modifier.padding(bottom = 6.dp))
-                    Txt("Upload the payment report from the Meesho Supplier Panel. PakkaBill takes out every fee, return, RTO, GST and product cost, and shows what you really earned. Or look around with sample data first.", color = h.ink3, align = TextAlign.Center)
+                    Txt("Upload the payment report from Meesho, Amazon, Flipkart, Shopify or any other platform. PakkaBill takes out every fee, return, RTO, GST and product cost, and shows what you really earned. Or look around with sample data first.", color = h.ink3, align = TextAlign.Center)
                     Spacer(Modifier.height(12.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Btn("Upload files", { go.tab("data") }, kind = BtnKind.PRI)
@@ -299,9 +300,9 @@ fun LazyListScope.plTab(ui: PnlUi, x: Access, flags: Set<String>, go: Go, panes:
                 val cur = when (r.per.mode) { "month" -> "m:" + r.per.m; "custom" -> "custom"; else -> "all" }
                 Select(opts, cur, { v ->
                     when {
-                        v == "all" -> go.select(Sel(mode = "all", basis = r.per.basis))
+                        v == "all" -> go.select(Sel(mode = "all", basis = r.per.basis, pl = r.pl.ifEmpty { null }))
                         v == "custom" -> go.pickDates()
-                        else -> go.select(Sel(mode = "month", m = v.removePrefix("m:"), basis = r.per.basis))
+                        else -> go.select(Sel(mode = "month", m = v.removePrefix("m:"), basis = r.per.basis, pl = r.pl.ifEmpty { null }))
                     }
                 }, raw = true)
             }
@@ -316,7 +317,7 @@ fun LazyListScope.plTab(ui: PnlUi, x: Access, flags: Set<String>, go: Go, panes:
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Small("Count sales by", Modifier.padding(end = 10.dp))
                 Seg(listOf("pay" to t("Payment date"), "order" to t("Order date")), r.per.basis, { b ->
-                    go.select(Sel(mode = r.per.mode, m = r.per.m, from = r.per.from.takeIf { r.per.mode == "custom" }, to = r.per.to.takeIf { r.per.mode == "custom" }, basis = b))
+                    go.select(Sel(mode = r.per.mode, m = r.per.m, from = r.per.from.takeIf { r.per.mode == "custom" }, to = r.per.to.takeIf { r.per.mode == "custom" }, basis = b, pl = r.pl.ifEmpty { null }))
                 }, raw = true)
             }
             Spacer(Modifier.height(10.dp))
@@ -337,7 +338,7 @@ fun LazyListScope.plTab(ui: PnlUi, x: Access, flags: Set<String>, go: Go, panes:
 
     block("slip") { Slip(r) }
     if (s.missing.isNotEmpty() || s.rdef > 0 || s.revPend > 0 || s.unexpl > 0) block("notes") { PlNotes(r, st.returnDefault, st.rtoDefault, go) }
-    if (!full) { block("lock") { LockBox("pl", x, go) }; return }
+    if (!full) { block("lock") { LockBox("pl", x, go, r) }; return }
 
     ledger(r, st.biz)
     returnsSheet(r, panes)
@@ -346,7 +347,10 @@ fun LazyListScope.plTab(ui: PnlUi, x: Access, flags: Set<String>, go: Go, panes:
         Details("How profit ties to money received", "bridge", open = true) {
             Kv(r.bridge.map { KvRow(it.l, it.v, bold = it.k != null) })
             Spacer(Modifier.height(10.dp))
-            Small("Money received is the sum of Final Settlement Amount plus ads, referral and compensation entries. It should match the Meesho credits in your bank for the same payment dates.")
+            Small(
+                if (r.meesho) "Money received is the sum of Final Settlement Amount plus ads, referral and compensation entries. It should match the Meesho credits in your bank for the same payment dates."
+                else "Money received is the amount paid on every payment row plus ads and the money outside orders. It should match the credits from ${r.who} in your bank for the same payment dates.",
+            )
         }
     }
     block("gst") { GstSheet(r) }
@@ -355,7 +359,7 @@ fun LazyListScope.plTab(ui: PnlUi, x: Access, flags: Set<String>, go: Go, panes:
         val h = LocalHues.current
         Details("Month by month", "months") {
             Table(
-                listOf(Col("Month", 96.dp, false), Col("Net sales", 110.dp), Col("Gross profit", 110.dp), Col("Meesho charges", 120.dp), Col("Net profit", 110.dp), Col("Received", 110.dp)),
+                listOf(Col("Month", 96.dp, false), Col("Net sales", 110.dp), Col("Gross profit", 110.dp), Col("${r.pw} charges", 120.dp), Col("Net profit", 110.dp), Col("Received", 110.dp)),
                 r.monthly.map { m ->
                     listOf(Cell(t(m.label)), Cell(mny(m.NS)), Cell(mny(m.GP)), Cell(mny(m.MCx)), Cell(mny(m.NP), if (m.NP < 0) h.neg else Color.Unspecified, bold = true), Cell(mny(m.payout)))
                 },
@@ -387,7 +391,7 @@ private fun Slip(r: Report) {
             if (s.NR != 0L) Small("${pct(s.margin)} of net revenue")
         }
         val pairs = listOf(
-            Triple("Net sales", rs(s.NS, true), false), Triple("Received from Meesho", rs(s.payout, true), false),
+            Triple("Net sales", rs(s.NS, true), false), Triple("Received from ${r.who}", rs(s.payout, true), false),
             Triple("Orders sold", "${s.sales}", false), Triple("Delivered (no return or RTO)", "${s.del}", false),
             Triple("Profit per delivered order", if (s.del > 0) rs(s.perDel, true) else "–", s.NP < 0),
             Triple("RTO · Return · Exchange", if (rv != null) "${pct(rv.rtoRate)} · ${pct(rv.retRate)} · ${pct(rv.exchRate)}" else "0%", false),
@@ -420,9 +424,9 @@ private fun PlNotes(r: Report, retDef: String, rtoDef: String, go: Go) {
             Btn("Review returns", { go.rcGo("returned") }, small = true)
         }
     }
-    if (s.revPend > 0) Note(NoteKind.INFO) { NoteText("${pl(s.revPend, "order")} show as returned or RTO, but Meesho has not reversed the sale in these files yet (${rs(s.revPendV)} of sales). Profit will drop when that reversal is paid out.") }
+    if (s.revPend > 0) Note(NoteKind.INFO) { NoteText(r.plat("${pl(s.revPend, "order")} show as returned or RTO, but Meesho has not reversed the sale in these files yet (${rs(s.revPendV)} of sales). Profit will drop when that reversal is paid out.")) }
     if (s.unexpl > 0) Note(NoteKind.INFO) {
-        NoteText((if (s.unexpl == 1) "1 settlement row does" else "${s.unexpl} settlement rows do") + " not fully add up from Meesho’s own columns: Meesho paid " + rs(kotlin.math.abs(s.O)) + (if (s.O < 0) " less" else " more") + " than they add up to. The difference is shown as its own line, so the total still matches Meesho.")
+        NoteText(r.plat((if (s.unexpl == 1) "1 settlement row does" else "${s.unexpl} settlement rows do") + " not fully add up from Meesho’s own columns: Meesho paid " + rs(kotlin.math.abs(s.O)) + (if (s.O < 0) " less" else " more") + " than they add up to. The difference is shown as its own line, so the total still matches Meesho."))
     }
 }
 
@@ -543,7 +547,7 @@ private fun RvCard(r: Report, k: String) {
     val acc = when (k) { "rto" -> h.warn; "ret" -> h.neg; "exch" -> h.carbon; else -> h.ink3 }
     val gg = when (k) { "rto" -> G.rto; "ret" -> G.ret; "exch" -> G.exch; else -> G.lost }
     val (rate, total, word) = when (k) { "rto" -> Triple(rv.rtoRate, rv.done, "shipped"); "ret" -> Triple(rv.retRate, rv.delivered, "delivered"); "exch" -> Triple(rv.exchRate, rv.delivered, "delivered"); else -> Triple(rv.lostRate, rv.done, "shipped") }
-    val lines = listOf("Return shipping fee" to gg.retFee, "Forward shipping" to gg.fwdShip, "Meesho fees kept" to gg.fees, "Packing" to gg.pack, "Stock not resellable" to gg.stock, "Paid back by Meesho" to -gg.back)
+    val lines = listOf("Return shipping fee" to gg.retFee, "Forward shipping" to gg.fwdShip, "${r.pw} fees kept" to gg.fees, "Packing" to gg.pack, "Stock not resellable" to gg.stock, "Paid back by ${r.who}" to -gg.back)
         .filter { Math.round(it.second / 100.0) != 0L }
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(h.sheet).border(1.dp, h.rule, RoundedCornerShape(10.dp))
@@ -584,18 +588,18 @@ private fun RvMore(r: Report, keys: List<String>) {
     val G = rv.G
     val notes = buildList {
         add("RTO" + (if (G.lost.n > 0) " and lost" else "") + " rates are of parcels shipped; return and exchange rates are of orders delivered.")
-        add("Money lost is what Meesho cut from your payout for these orders (including GST), plus packing and stock you could not resell, less what Meesho paid back.")
+        add("Money lost is what ${r.who} cut from your payout for these orders (including GST), plus packing and stock you could not resell, less what ${r.who} paid back.")
         if (G.exch.n > 0) add("Exchanges are still sales, so only extra return or exchange fees count as lost.")
-        if (G.ret.pending + G.rto.pending > 0) add(pl(G.ret.pending + G.rto.pending, "order") + " are marked returned or RTO but Meesho has not taken the sale back yet, so some fees may still come.")
+        if (G.ret.pending + G.rto.pending > 0) add(pl(G.ret.pending + G.rto.pending, "order") + " are marked returned or RTO but ${r.who}" + (if (r.many) " have" else " has") + " not taken the sale back yet, so some fees may still come.")
         val np = G.rto.noPay + G.ret.noPay + G.exch.noPay
         if (np > 0) add(pl(np, "order") + " have no payment row yet, so their fees are not counted.")
         if (rv.transit > 0) add(pl(rv.transit, "order") + " still in transit are left out.")
         add("RTO parcels and returns count as back in stock unless marked Not resellable in Reconcile or Settings. Counted by " + (if (r.per.basis == "order") "order date" else "payment date") + ".")
     }
     Details("How this is counted", "rv-how", bare = true) { notes.forEach { Small("•  " + t(it), raw = true, modifier = Modifier.padding(vertical = 3.dp)) } }
-    if (rv.cols.isNotEmpty()) Details("Each Meesho fee on returns and RTO", "rv-cols", bare = true) {
+    if (rv.cols.isNotEmpty()) Details("Each ${r.pw} fee on returns and RTO", "rv-cols", bare = true) {
         Table(
-            listOf(Col("Column in Meesho file", 200.dp, false)) + keys.map { Col(RV_HEAD[it]!!, 96.dp) },
+            listOf(Col("Column in ${r.pw} file", 200.dp, false)) + keys.map { Col(RV_HEAD[it]!!, 96.dp) },
             rv.cols.map { c ->
                 listOf(Cell(c.label)) + keys.map { k ->
                     val v = when (k) { "rto" -> c.rto; "ret" -> c.ret; "exch" -> c.exch; else -> c.lost }
@@ -603,7 +607,7 @@ private fun RvMore(r: Report, keys: List<String>) {
                 }
             },
         )
-        Small("Minus is money Meesho took; plus is money it gave back on these orders.", Modifier.padding(top = 6.dp))
+        Small("Minus is money ${r.who} took; plus is money " + (if (r.many) "they" else "it") + " gave back on these orders.", Modifier.padding(top = 6.dp))
     }
     if (rv.skus.isNotEmpty()) Details("RTO, returns and exchanges by SKU", "rv-sku", bare = true) {
         fun c(n: Int, r: Double) = if (n > 0) "$n (${pct0(r)})" else "–"
@@ -643,7 +647,11 @@ private fun CategorySheet(r: Report) {
             },
             totals = listOf(listOf(Cell(t("All categories")), Cell(mny(totP)), Cell(if (totNS > 0) pct(totP.toDouble() / totNS) else ""), Cell(mny(totNS)), Cell(""), Cell(""), Cell(""))),
         )
-        Small("Categories come from a Category column in your uploaded files when there is one (for example Meesho’s catalogue download), otherwise from Meesho’s product names. Change any SKU’s category in the Costs tab. Profit is before ads and other expenses, like Profit by SKU.", Modifier.padding(top = 8.dp))
+        Small(
+            "Categories come from a Category column in your uploaded files when there is one" + (if (r.meesho) " (for example Meesho’s catalogue download), otherwise from Meesho’s product names" else ", otherwise from the product names") +
+                ". Change any SKU’s category in the Costs tab. Profit is before ads and other expenses, like Profit by SKU.",
+            Modifier.padding(top = 8.dp),
+        )
     }
 }
 
@@ -653,23 +661,30 @@ private fun GstSheet(r: Report) {
     val h = LocalHues.current
     Details("GST, TCS and TDS", "gst") {
         if (r.gst != null) Kv(r.gstRows.map { KvRow(it.l, it.v, bold = it.b) })
-        else NoteText("GST is not split out because GST registration is off in Settings. Meesho charges and ads are counted including GST.")
+        else NoteText("GST is not split out because GST registration is off in Settings. ${r.pw} charges and ads are counted including GST.")
         val tcsLeft = r.gst?.tcsUnused ?: 0
-        Spacer(Modifier.height(10.dp))
-        Txt(
-            t("Meesho deducted ${rs(-s.T)} TCS (under GST) and ${rs(-s.D)} TDS (income tax, section 194-O) from these payouts.") + " " + t(
-                when {
-                    !s.claim -> "They are counted as an expense, as chosen in Settings."
-                    else -> "TDS is added back to profit: you get it back when you file your income tax return (it shows in Form 26AS). " + when {
-                        !s.REGD -> "Without GST registration the TCS cannot be used, so it is not counted as profit."
-                        tcsLeft > 0 -> "TCS sits in your GST cash ledger and can only pay GST. ${rs(tcsLeft)} of it is more than the GST left to pay, so it is not counted as profit; it stays there for future GST."
-                        else -> "TCS sits in your GST cash ledger and can only pay GST, so it counts as profit only up to the GST you have to pay. Here all of it is used."
-                    }
-                },
-            ),
-            size = 14.sp, raw = true,
+        // the platform's TCS and TDS (always for Meesho; for another platform when its reports show them)
+        if (r.meesho || s.T != 0L || s.D != 0L) {
+            Spacer(Modifier.height(10.dp))
+            Txt(
+                t("${r.whoCap} deducted ${rs(-s.T)} TCS (under GST) and ${rs(-s.D)} TDS (income tax, section 194-O) from these payouts.") + " " + t(
+                    when {
+                        !s.claim -> "They are counted as an expense, as chosen in Settings."
+                        else -> "TDS is added back to profit: you get it back when you file your income tax return (it shows in Form 26AS). " + when {
+                            !s.REGD -> "Without GST registration the TCS cannot be used, so it is not counted as profit."
+                            tcsLeft > 0 -> "TCS sits in your GST cash ledger and can only pay GST. ${rs(tcsLeft)} of it is more than the GST left to pay, so it is not counted as profit; it stays there for future GST."
+                            else -> "TCS sits in your GST cash ledger and can only pay GST, so it counts as profit only up to the GST you have to pay. Here all of it is used."
+                        }
+                    },
+                ),
+                size = 14.sp, raw = true,
+            )
+        }
+        if (r.gst != null) Small(
+            if (r.meesho) "Input credit is worked out at 18% on the columns Meesho marks as including GST. Check it against Meesho’s monthly tax invoice before you file."
+            else "Input credit is the GST in the charges (worked out at 18% where a report gives the charge with GST in it). Check it against ${r.whos} monthly tax invoices before you file.",
+            Modifier.padding(top = 6.dp),
         )
-        if (r.gst != null) Small("Input credit is worked out at 18% on the columns Meesho marks as including GST. Check it against Meesho’s monthly tax invoice before you file.", Modifier.padding(top = 6.dp))
     }
 }
 
@@ -719,7 +734,7 @@ private fun LazyListScope.skuSheet(r: Report, panes: Panes) {
                     Cell(if (s.del > 0) mny(s.perDel) else ""), Cell(""), Cell("")),
                 panes.scroll("skus"), total = true, last = true,
             )
-            Small("SKU profit is after cost of goods, Meesho charges and packaging, before ads and other expenses. Per delivered order is that profit divided by the orders delivered and kept: returned and RTO orders are left out of the count, but the money lost on them stays in the profit. Price now is what buyers paid per order on average. Break-even price is the customer price where the SKU’s profit per order would be zero, with the same returns, GST and charges; red means it is above today’s price, so the SKU loses money.", Modifier.padding(top = 8.dp))
+            Small("SKU profit is after cost of goods, ${r.pw} charges and packaging, before ads and other expenses. Per delivered order is that profit divided by the orders delivered and kept: returned and RTO orders are left out of the count, but the money lost on them stays in the profit. Price now is what buyers paid per order on average. Break-even price is the customer price where the SKU’s profit per order would be zero, with the same returns, GST and charges; red means it is above today’s price, so the SKU loses money.", Modifier.padding(top = 8.dp))
         }
     }
 }

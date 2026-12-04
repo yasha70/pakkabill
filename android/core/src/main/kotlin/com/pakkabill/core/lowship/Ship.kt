@@ -246,6 +246,16 @@ class ShipEngine(private val js: ToolsJs = ToolsJs()) {
     fun looks(): Map<String, String> = J.decodeFromString(kotlinx.serialization.builtins.MapSerializer(String.serializer(), String.serializer()), js.eval("JSON.stringify(PBShip.LOOKS)"))
     fun levels(): Map<String, Int> = J.decodeFromString(kotlinx.serialization.builtins.MapSerializer(String.serializer(), Int.serializer()), js.eval("JSON.stringify(PBShip.LEVELS)"))
 
+    /** Each platform's rules for the main photo (lowship.js FIT), in the website's order. */
+    fun fitRules(): List<FitRule> = J.decodeFromString(ListSerializer(FitRule.serializer()), js.eval("JSON.stringify(PBShip.FIT)"))
+
+    /** A photo against platform [key]'s rules: what the platform can refuse (bad) and tips (lowship.js fitCheck). */
+    fun fitCheck(key: String, p: FitIn): List<PhotoNote> {
+        val rule = js.call("PBShip.fitRule", JsonPrimitive(key).toString())
+        if (rule == "null") return emptyList()
+        return J.decodeFromString(ListSerializer(PhotoNote.serializer()), js.call("PBShip.fitCheck", rule, J.encodeToString(FitIn.serializer(), p)))
+    }
+
     /** Runs the website's own pixel functions (for tests: the Kotlin port must give the same). */
     fun jsEval(code: String) = js.eval(code)
 

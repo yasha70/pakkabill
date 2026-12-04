@@ -53,7 +53,7 @@ object LabelPdf {
     /**
      * Where the label is on its page: the page is drawn small and the ink above the invoice is found
      * (labels.html labelBox). The cut goes through the widest blank band between the product table and
-     * the TAX INVOICE line.
+     * the TAX INVOICE line; on a Flipkart label through the first one, and never below its dashed line.
      */
     fun labelBox(src: Source, p: PlanPage): Box {
         val v = p.view
@@ -80,19 +80,35 @@ object LabelPdf {
             return ((c shr 16) and 255) < 225 || ((c shr 8) and 255) < 225 || (c and 255) < 225
         }
         fun inkRow(y: Int): Boolean { val o = y * w; for (x in 0 until w) if (ink(o + x)) return true; return false }
+        // many short dashes across most of the width (Flipkart's line between the label and its invoice)
+        fun dashRow(y: Int): Boolean {
+            var segs = 0; var n = 0; var first = -1; var last = -1; var prev = false
+            val o = y * w
+            for (x in 0 until w) {
+                val k = ink(o + x)
+                if (k) { n++; if (first < 0) first = x; last = x; if (!prev) segs++ }
+                prev = k
+            }
+            return segs >= 12 && last - first >= w * 0.6 && n.toDouble() / (last - first + 1) < 0.85
+        }
         fun py(yPt: Double) = ((v[3] - yPt) * sc).roundToInt().coerceIn(0, h)
         var stop = h
+        var dashY: Int? = null
         if (p.cutY != null) {
             val from = py(if (p.lastY != null) p.lastY!! - 2 else p.cutY!! + 40)
             val to = py(p.cutY!!)
             var best: IntArray? = null
             var run: IntArray? = null
+            // the widest blank band; Flipkart: the first one under the label's box, before the dashed line
+            fun take(r: IntArray) = if (p.firstGap) best == null && r[1] - r[0] >= 2 else best == null || r[1] - r[0] > best!![1] - best!![0]
             for (y in from until to) {
                 if (!inkRow(y)) { if (run == null) run = intArrayOf(y, y); run[1] = y }
-                else if (run != null) { if (best == null || run[1] - run[0] > best[1] - best[0]) best = run; run = null }
+                else if (run != null) { if (take(run)) best = run; run = null }
             }
-            if (run != null && (best == null || run[1] - run[0] > best[1] - best[0])) best = run
-            stop = if (best != null) best[0] + min(3, (best[1] - best[0]) / 2) else to
+            if (run != null && take(run)) best = run
+            val b = best
+            stop = if (b != null) b[0] + min(3, (b[1] - b[0]) / 2) else to
+            if (p.firstGap) for (y in from until to) if (dashRow(y)) { stop = min(stop, y); dashY = y; break }
         }
         var x0 = w; var x1 = -1; var y0 = h; var y1 = -1
         for (yy in 0 until stop) {
@@ -105,6 +121,8 @@ object LabelPdf {
             min(v[2], v[0] + (x1 + 1) / sc + pad), min(v[3], v[3] - y0 / sc + pad),
         )
         if (p.cutY != null) box = box.copy(y0 = max(box.y0, p.cutY!! + 1))
+        // the margin stops above the dashed line
+        dashY?.let { d -> box = box.copy(y0 = min(box.y1 - 10, max(box.y0, v[3] - d / sc + 1))) }
         return box
     }
 
@@ -130,7 +148,7 @@ object LabelPdf {
         val out = PDDocument()
         val extra = ArrayList<PDDocument>()
         try {
-            out.documentInformation.apply { title = "Meesho labels sorted by SKU and size"; producer = "PakkaBill"; creator = "PakkaBill label sorter" }
+            out.documentInformation.apply { title = if (plan.other) "Labels sorted by SKU and size" else "Meesho labels sorted by SKU and size"; producer = "PakkaBill"; creator = "PakkaBill label sorter" }
             val first = plan.labels.firstOrNull()
             var w = if (labelOnly || first == null) LW else first.view[2] - first.view[0]
             var h = if (labelOnly || first == null) LH else first.view[3] - first.view[1]
@@ -144,6 +162,12 @@ object LabelPdf {
             if (o.man == "start") plan.man.forEach(::copy)
             val seq = plan.labels + plan.bad
             val layer = if (labelOnly) LayerUtility(out) else null
+            // an Amazon label's invoice pages, right after it (cut like the label in "Cut empty space")
+            fun withAtt(p: PlanPage, cut: Boolean) = p.att.forEach { a ->
+                val s = sources[a.fid] ?: return@forEach
+                val pg = out.importPage(s.doc.getPage(a.pi))
+                if (cut) LabelCrop.cropPage(pg, s.renderer()?.let { rr -> runCatching { LabelCrop.inkRect(rr, a.pi, a.view, a.rot) }.getOrNull() })
+            }
             seq.forEachIndexed { i, p ->
                 val src = sources[p.fid] ?: return@forEachIndexed
                 if (crop) {
@@ -151,10 +175,11 @@ object LabelPdf {
                     val pg = out.importPage(src.doc.getPage(p.pi))
                     val r = src.renderer()?.let { rr -> runCatching { LabelCrop.inkRect(rr, p.pi, p.view, p.rot) }.getOrNull() }
                     LabelCrop.cropPage(pg, r)
+                    withAtt(p, true)
                     if (i % 5 == 0) progress(i + 1, seq.size)
                     return@forEachIndexed
                 }
-                if (layer == null) { copy(p); return@forEachIndexed }
+                if (layer == null) { copy(p); withAtt(p, false); return@forEachIndexed }
                 val b = if (p.kind == "label") runCatching { labelBox(src, p) }.getOrElse { Box(p.view[0], p.view[1], p.view[2], p.view[3]) }
                 else Box(p.view[0], p.view[1], p.view[2], p.view[3])
                 val m = fit(b, LH)

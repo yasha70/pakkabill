@@ -289,7 +289,7 @@ fs.writeFileSync(path.join(outDir, 'g1build.js'), es5(g.code, 'g1build.js'));
 if (testsDir) {
   const tdir = path.resolve(testsDir, 'pakkabill', 'audits');
   fs.mkdirSync(tdir, { recursive: true });
-  for (const t of ['labels-audit.js', 'gstr1-audit.js', 'gstr1view-audit.js', 'autolist-audit.js']) {
+  for (const t of ['labels-audit.js', 'labels-platforms-audit.js', 'gstr1-audit.js', 'gstr1view-audit.js', 'autolist-audit.js']) {
     fs.writeFileSync(path.join(tdir, t), es5(read('test/' + t), t));
   }
 }

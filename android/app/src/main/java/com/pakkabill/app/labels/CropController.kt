@@ -20,6 +20,8 @@ import kotlinx.serialization.json.Json
 data class CropFile(
     val id: Int, val name: String, val status: String = "wait", val msg: String = "Waiting…", val out: Made? = null,
     val pages: Int = 0, val cut: Int = 0, val saved: Int = 0, val size: String = "",
+    /** Amazon invoice pages left out */
+    val left: Int = 0,
 )
 
 /**
@@ -91,7 +93,7 @@ class CropController(private val context: Context, private val scope: CoroutineS
                 r.onSuccess { c ->
                     if (c != null) set(f.id) {
                         val name = f.name.replace(Regex("\\.pdf$", RegexOption.IGNORE_CASE), "") + (if (o.size == "any") "-cropped" else "-" + o.size) + ".pdf"
-                        it.copy(status = "done", msg = "", out = Made(name, "application/pdf", c.bytes, c.pages), pages = c.pages, cut = c.cut, saved = c.saved, size = o.size)
+                        it.copy(status = "done", msg = "", out = Made(name, "application/pdf", c.bytes, c.pages), pages = c.pages, cut = c.cut, saved = c.saved, size = o.size, left = c.left)
                     }
                 }.onFailure { e ->
                     val out = e is OutOfMemoryError

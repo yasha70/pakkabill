@@ -109,17 +109,17 @@ class LabelsController(private val context: Context, private val scope: Coroutin
     suspend fun sortedPdf(): Made? = withContext(worker) {
         val o = _opts.value
         val plan = eng().plan(o)
-        if (plan.labels.isEmpty()) { _messages.tryEmit("No labels found yet. Add the label PDF from Meesho."); return@withContext null }
+        if (plan.labels.isEmpty()) { _messages.tryEmit("No labels found yet. Add the label PDF from Meesho, Flipkart, Amazon or your courier."); return@withContext null }
         _busy.value = Busy("Making your PDF…", 0, 1)
         val sources = HashMap<Int, LabelPdf.Source>()
         try {
-            (plan.labels + plan.bad + plan.man).map { it.fid }.distinct().forEach { id -> files[id]?.let { sources[id] = LabelPdf.Source(it.second, context.cacheDir, id) } }
+            (plan.labels + plan.bad + plan.man + plan.labels.flatMap { it.att }).map { it.fid }.distinct().forEach { id -> files[id]?.let { sources[id] = LabelPdf.Source(it.second, context.cacheDir, id) } }
             val (bytes, pages) = LabelPdf.build(sources, plan, o, if (o.pick) { w, h -> ChartPdf.draw(plan.chart!!, w, h) } else null) { i, n ->
                 _busy.value = Busy(if (o.mode == "crop") "Cutting empty space $i of $n…" else "Cutting label $i of $n…", i, n)
             }
             val only = if (plan.only == "all") "" else "-size-" + plan.only.lowercase().replace(Regex("[^a-z0-9]+"), "-")
             val kind = when (o.mode) { "label" -> "-4x6"; "label4" -> "-4x4"; "crop" -> "-cropped"; else -> "" }
-            val made = Made("meesho-labels-sorted-${stamp()}$only$kind.pdf", "application/pdf", bytes, pages, labels = plan.labels.size, only = plan.only)
+            val made = Made((if (plan.other) "labels-sorted-" else "meesho-labels-sorted-") + "${stamp()}$only$kind.pdf", "application/pdf", bytes, pages, labels = plan.labels.size, only = plan.only)
             _out.value = made
             made
         } catch (e: Throwable) {

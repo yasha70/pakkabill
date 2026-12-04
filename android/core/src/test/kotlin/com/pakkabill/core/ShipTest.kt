@@ -1,6 +1,9 @@
 package com.pakkabill.core
 
+import com.pakkabill.core.lowship.FitIn
+import com.pakkabill.core.lowship.PBox
 import com.pakkabill.core.lowship.ShipEngine
+import com.pakkabill.core.lowship.ShipFit
 import com.pakkabill.core.lowship.ShipPixels
 import com.pakkabill.core.lowship.Tweak
 import kotlin.random.Random
@@ -95,5 +98,64 @@ class ShipTest {
             val (kw, kh) = ShipPixels.outSize(w, h, shape)
             assertEquals(e.jsEval("JSON.stringify(PBShip.outSize($w, $h, '$shape'))"), "{\"w\":$kw,\"h\":$kh}")
         }
+    }
+
+    /** "Fit every platform": the same rules, sizes and checks as the website's photo tool. */
+    @Test fun photosFitEveryPlatformLikeTheWebsite() {
+        val rules = e.fitRules()
+        assertEquals(listOf("amazon", "flipkart", "meesho", "myntra", "ajio", "nykaa", "shopify", "other"), rules.map { it.key })
+        val amz = rules.first { it.key == "amazon" }
+        assertEquals("must", amz.white); assertEquals(2000, amz.w); assertEquals(listOf(0, 10240), amz.kb)
+        val ajio = rules.first { it.key == "ajio" }
+        assertTrue(ajio.over); assertEquals(1000, ajio.minShort)
+        fun num(js: String) = Json.parseToJsonElement(e.jsEval(js)).jsonPrimitive.double
+        fun close(a: Double, b: Double, what: String) = assertTrue(kotlin.math.abs(a - b) < 1e-9, "$what: $a, website $b")
+        for (r in rules) {
+            val rule = "PBShip.fitRule('${r.key}')"
+            assertEquals(num("PBShip.fitFloor($rule)").toInt(), ShipFit.floor(r), "floor ${r.key}")
+            for (up in listOf(0.0, 0.4, 1.0, 1.7, 3.2)) close(ShipFit.scale(r, up), num("PBShip.fitScale($rule, $up)"), "scale ${r.key} $up")
+        }
+        // the cut-out product placed in each frame, and whole photos framed: every number the website gives
+        for ((box, src, frame) in listOf(
+            Triple(PBox(310, 120, 640, 980), 1200 to 1300, 2000 to 2000), Triple(PBox(0, 0, 400, 300), 400 to 300, 1500 to 2000),
+            Triple(PBox(55, 830, 1900, 410), 2000 to 1500, 1200 to 1500),
+        )) {
+            for (fill in listOf(0.8, 0.86, 0.88)) {
+                val k = ShipFit.place(box, src.first, src.second, frame.first, frame.second, fill)
+                val o = Json.parseToJsonElement(e.jsEval("JSON.stringify(PBShip.fitPlace({x:${box.x},y:${box.y},w:${box.w},h:${box.h}}, ${src.first}, ${src.second}, ${frame.first}, ${frame.second}, $fill))")).jsonObject
+                listOf("sx" to k.sx, "sy" to k.sy, "sw" to k.sw, "sh" to k.sh, "dx" to k.dx, "dy" to k.dy, "dw" to k.dw, "dh" to k.dh, "k" to k.k, "fill" to k.fill!!)
+                    .forEach { (n, v) -> close(v, o[n]!!.jsonPrimitive.double, "place $n") }
+            }
+        }
+        for ((src, frame) in listOf(1000 to 1000 to (2000 to 2000), 1200 to 1600 to (1500 to 2000), 1300 to 1600 to (1200 to 1500), 3000 to 1000 to (1000 to 1000), 1000 to 1100 to (1000 to 1000))) {
+            val k = ShipFit.frame(src.first, src.second, frame.first, frame.second)
+            val o = Json.parseToJsonElement(e.jsEval("JSON.stringify(PBShip.fitFrame(${src.first}, ${src.second}, ${frame.first}, ${frame.second}))")).jsonObject
+            assertEquals(o["mode"]!!.jsonPrimitive.content, k.mode, "frame mode $src $frame")
+            listOf("sx" to k.sx, "sy" to k.sy, "sw" to k.sw, "sh" to k.sh, "dx" to k.dx, "dy" to k.dy, "dw" to k.dw, "dh" to k.dh, "k" to k.k)
+                .forEach { (n, v) -> close(v, o[n]!!.jsonPrimitive.double, "frame $n $src $frame") }
+        }
+        for ((bg, u) in listOf(intArrayOf(255, 255, 255) to 0.95, intArrayOf(254, 253, 255) to 0.85, intArrayOf(240, 238, 236) to 0.7, intArrayOf(120, 130, 140) to 0.9, intArrayOf(255, 255, 255) to 0.5)) {
+            assertEquals(Json.parseToJsonElement(e.jsEval("JSON.stringify(PBShip.whiteness([${bg.joinToString(",")}], $u))")).jsonPrimitive.content, ShipFit.whiteness(bg, u), "whiteness ${bg.toList()} $u")
+        }
+        for ((n, k) in listOf("Red kurti.JPG" to "amazon", "  ##.png" to "ajio", "Saree (blue) final.webp" to "all-platforms")) {
+            assertEquals(Json.parseToJsonElement(e.jsEval("JSON.stringify(PBShip.fitName(${Json.encodeToString(kotlinx.serialization.serializer<String>(), n)}, '$k'))")).jsonPrimitive.content, ShipFit.name(n, k))
+        }
+        for (b in listOf(800L, 512_000L, 1_048_576L, 1_300_000L, 10_485_760L)) {
+            assertEquals(Json.parseToJsonElement(e.jsEval("JSON.stringify(PBShip.sizeText($b))")).jsonPrimitive.content, ShipFit.sizeText(b), "sizeText $b")
+        }
+        // the checks are the website's own sentences
+        val small = e.fitCheck("myntra", FitIn(800, 800, 300_000, "near", null, 0.0))
+        assertTrue(small.any { it.bad && it.text.startsWith("Small (800×800): 1080 px or more on each side for Myntra") }, small.toString())
+        assertTrue(small.any { it.bad && it.text.startsWith("Shape 800×800: portrait 3:4 needed for Myntra") }, small.toString())
+        val amzNotes = e.fitCheck("amazon", FitIn(2000, 2000, 900_000, "near", 0.7, 0.0))
+        assertTrue(amzNotes.any { it.bad && it.text.contains("pure white (255, 255, 255) needed for Amazon") }, amzNotes.toString())
+        assertTrue(amzNotes.any { !it.bad && it.text.startsWith("Product fills 70%: 85% or more asked for on Amazon") }, amzNotes.toString())
+        assertTrue(e.fitCheck("amazon", FitIn(2000, 2000, 900_000, "pure", 0.88, 1.0)).isEmpty())
+        assertTrue(e.fitCheck("nope", FitIn(10, 10, 10, "no", null, 0.0)).isEmpty())
+        assertEquals("1000 × 1000 to 2000 × 2000 px (as big as your photo allows)", ShipFit.range(amz))
+        assertEquals("1500 × 2000 px", ShipFit.range(rules.first { it.key == "nykaa" }))
+        assertEquals("1080 × 1440 to 1500 × 2000 px (as big as your photo allows)", ShipFit.range(rules.first { it.key == "myntra" }))
+        assertEquals("PakkaBill makes 1000 × 1000 to 2000 × 2000 px (as big as your photo allows) on white, the product 88% of the photo, under 2 MB.", ShipFit.makes(amz))
+        assertEquals("portrait 4:5 · your background", ShipFit.brief(ajio))
     }
 }

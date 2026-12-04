@@ -37,17 +37,17 @@ import com.pakkabill.app.ui.block
 /** A tool on the Tools page: the page it opens, its name, what it does. */
 class Tool(val key: String, val title: String, val sub: String, val icon: ImageVector, val badge: Int = 0)
 
-/** The tools, grouped as on the website's menu. */
+/** The tools, grouped as on the website's menu: seller tools for every platform, billing, then the Meesho-only tools. */
 fun toolGroups(login: Boolean, pro: Boolean, issues: Int): List<Pair<String, List<Tool>>> = listOf(
-    "Meesho tools" to listOf(
-        Tool("pl", "Profit & Loss", "Real profit after Meesho fees, RTO and returns", PbIcons.Rupee),
-        Tool("rc", "Reconcile", "Every order against Meesho's payments", PbIcons.Checks, issues),
-        Tool("labels", "Labels & packing chart", "Packing chart from the manifest, labels in SKU and size order", PbIcons.Tag),
-        Tool("lowship", "Low shipping image", "Main photos that show lower shipping in Meesho", PbIcons.Image),
-        Tool("autolist", "Auto listing", "Templates that fill Meesho's catalogue form", PbIcons.Wand),
+    "Seller tools" to listOf(
+        Tool("pl", "Profit & Loss", "Real profit from Meesho, Amazon, Flipkart, Shopify or any platform: fees, RTO and returns", PbIcons.Rupee),
+        Tool("rc", "Reconcile", "Every order against the platform's payments", PbIcons.Checks, issues),
+        Tool("labels", "Labels & packing chart", "Meesho, Flipkart, Amazon and courier labels in SKU and size order, with a packing chart", PbIcons.Tag),
+        Tool("lowship", "Product photos", "Photos that fit Amazon, Flipkart, Myntra and more, and low shipping photos for Meesho", PbIcons.Image),
+        Tool("crop", "Label cropper", "Cut any platform's shipping labels to size", PbIcons.Crop),
         Tool("costs", "Product costs", "Cost of each SKU, for the real profit", PbIcons.Box),
         Tool("exp", "Expenses", "Packing, rent, ads and other costs", PbIcons.Receipt),
-        Tool("data", "Upload Meesho files", "Payment and order reports for the P&L", PbIcons.Upload),
+        Tool("data", "Upload sales reports", "Payment reports of every platform you sell on, for the P&L", PbIcons.Upload),
     ),
     "Billing & GST" to listOf(
         Tool("bills", "Bills", "GST bills and estimates, sent on WhatsApp", PbIcons.Receipt),
@@ -57,10 +57,10 @@ fun toolGroups(login: Boolean, pro: Boolean, issues: Int): List<Pair<String, Lis
         Tool("gstr1", "GSTR-1 JSON", "Meesho, Amazon and Flipkart reports to the GST portal file", PbIcons.FileJson),
         Tool("shop", "Shop details", "Name, GSTIN, bank and UPI on every bill", PbIcons.Gear),
     ),
-    "More tools" to listOf(
+    "Meesho tools" to listOf(
+        Tool("autolist", "Auto listing", "Templates that fill Meesho's catalogue form", PbIcons.Wand),
         Tool("listing", "Meesho listing", "Meesho's bulk upload Excel from your template", PbIcons.Sheet),
         Tool("lens", "Meesho Lens", "Competitor prices and how fast they sell", PbIcons.Scan),
-        Tool("crop", "Label cropper", "Cuts the empty white space under shipping labels", PbIcons.Crop),
     ),
     "Account" to listOf(
         Tool("plan", if (pro) "PakkaBill Pro is active" else "PakkaBill Pro", "Plans, trial and payment", PbIcons.Crown),

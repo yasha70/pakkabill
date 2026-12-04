@@ -106,7 +106,7 @@ fun speechText(r: Report, hindi: Boolean, tr: (String) -> String): String {
     return if (hindi) buildString {
         append(tr(r.per.label)).append(" में आपका असली ").append(if (s.NP < 0) "नुकसान " else "मुनाफ़ा ").append(n(kotlin.math.abs(s.NP))).append(" रुपये है")
         if (s.NR != 0L) append(", जो नेट कमाई का ").append(m).append(" प्रतिशत है")
-        append("। नेट बिक्री ").append(n(s.NS)).append(" रुपये। Meesho से मिले ").append(n(s.payout)).append(" रुपये। ")
+        append("। नेट बिक्री ").append(n(s.NS)).append(" रुपये। ").append(if (r.many) "आपके प्लेटफ़ॉर्म" else r.pn).append(" से मिले ").append(n(s.payout)).append(" रुपये। ")
         append(s.sales).append(" ऑर्डर")
         if (rv != null) append(", ").append(String.format(java.util.Locale.ENGLISH, "%.0f", rv.rtoRate * 100)).append(" प्रतिशत RTO और ").append(String.format(java.util.Locale.ENGLISH, "%.0f", rv.retRate * 100)).append(" प्रतिशत रिटर्न")
         append("।")
@@ -114,7 +114,7 @@ fun speechText(r: Report, hindi: Boolean, tr: (String) -> String): String {
     } else buildString {
         append("Your real ").append(if (s.NP < 0) "loss" else "profit").append(" for ").append(r.per.label).append(" is ").append(n(kotlin.math.abs(s.NP))).append(" rupees")
         if (s.NR != 0L) append(", ").append(m).append(" percent of net revenue")
-        append(". Net sales ").append(n(s.NS)).append(" rupees. Received from Meesho ").append(n(s.payout)).append(" rupees. ")
+        append(". Net sales ").append(n(s.NS)).append(" rupees. Received from ").append(r.who).append(" ").append(n(s.payout)).append(" rupees. ")
         append(s.sales).append(" orders")
         if (rv != null) append(", ").append(String.format(java.util.Locale.ENGLISH, "%.0f", rv.rtoRate * 100)).append(" percent R T O and ").append(String.format(java.util.Locale.ENGLISH, "%.0f", rv.retRate * 100)).append(" percent returns")
         append(".")
@@ -128,7 +128,7 @@ fun AppExtrasSheet(reminder: Boolean, setReminder: (Boolean) -> Unit, pinWidget:
     Sheet {
         SheetH("In the app")
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Check(reminder, setReminder, "Remind me every Thursday to add the new Meesho payment report", "A notification with this month's profit so far. Meesho pays every week.")
+            Check(reminder, setReminder, "Remind me every Thursday to add the new payment reports", "A notification with this month's profit so far, when the week's payments are in.")
             Column {
                 Txt("Home-screen widget", weight = FontWeight.SemiBold, size = 15.2.sp)
                 Small("This month's real profit on your home screen, without opening the app. Or long-press the home screen, tap Widgets and pick PakkaBill.")

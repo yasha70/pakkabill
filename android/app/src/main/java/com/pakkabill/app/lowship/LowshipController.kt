@@ -81,6 +81,9 @@ class LowshipController(private val scope: CoroutineScope, private val kv: KeyVa
     private fun store(): ShipStore = runCatching { J.decodeFromString(ShipStore.serializer(), kv.get(STORE) ?: "") }.getOrDefault(ShipStore())
     private fun catKey(c: String) = c.trim().lowercase().replace(Regex("\\s+"), " ").take(40)
 
+    /** Whether the seller has used it: shipping kept for a category, or a category chosen. */
+    val used: Boolean get() = kv.get(STORE) != null || _opts.value.category.isNotBlank()
+
     fun setOpts(o: ShipOpts) { _opts.value = o; kv.put(OPTS, J.encodeToString(ShipOpts.serializer(), o)) }
 
     fun addPhotos(list: List<Pair<String, ByteArray>>) {

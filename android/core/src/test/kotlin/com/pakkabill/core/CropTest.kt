@@ -70,4 +70,39 @@ class CropTest {
             assertTrue(c.all { it[0] > -1e-6 && it[0] < 288 + 1e-6 && it[1] > -1e-6 && it[1] < 432 + 1e-6 }, "rot $rot: turned label inside the page")
         }
     }
+    // whose label it is, and where its invoice starts (test/cropper-audit.js, the same cases)
+    @Test fun platformsAndInvoices() {
+        assertEquals("meesho", Crop.platText("If undelivered, return to: Kavya Fashions Product Details SKU Size Qty"))
+        assertEquals("flipkart", Crop.platText("E-Kart Logistics Ordered through Flipkart OD432187650912345678 SKU ID | Description QTY HBD: 12-11 CPD: 14-11"))
+        assertEquals("amazon", Crop.platText("Ship To: Asha Order Id: 402-1234567-1234567 ATSPL Sold on: www.amazon.in"))
+        assertEquals("amazoninv", Crop.platText("Tax Invoice/Bill of Supply/Cash Memo (Original for Recipient) Order Number: 402-1234567-1234567"))
+        assertEquals("", Crop.platText("Shiprocket Ship To: Asha AWB 1234"))
+        fun L(s: String, top: Double) = Crop.TextLine(s, top)
+        assertEquals(420.0, Crop.invoiceTop(listOf(L("If undelivered, return to:", 20.0), L("Product Details", 200.0), L("BILL TO / SHIP TO", 430.0), L("TAX INVOICE", 420.0)), "meesho", 842.0))
+        assertEquals(470.0, Crop.invoiceTop(listOf(L("Sold By: Kavya Fashions", 300.0), L("SKU ID | Description", 250.0), L("Tax Invoice", 470.0), L("Sold By: Kavya", 500.0)), "flipkart", 842.0))
+        assertEquals(null, Crop.invoiceTop(listOf(L("Sold By: Kavya Fashions", 300.0)), "flipkart", 842.0))
+        assertEquals(null, Crop.invoiceTop(listOf(L("Ship To:", 200.0), L("Tax Invoice", 500.0)), "amazon", 842.0))
+        assertEquals(null, Crop.invoiceTop(listOf(L("Ship To:", 200.0), L("Sold By: X", 300.0)), "", 842.0))
+        assertEquals(500.0, Crop.invoiceTop(listOf(L("Ship To:", 200.0), L("Tax Invoice", 500.0), L("Invoice No: 77", 520.0), L("HSN 6204", 560.0)), "", 842.0))
+        assertEquals(null, Crop.invoiceTop(listOf(L("Ship To:", 200.0), L("Tax Invoice", 500.0)), "", 842.0))
+        assertEquals(null, Crop.invoiceTop(listOf(L("Tax Invoice", 50.0), L("Invoice No: 77", 70.0)), "", 842.0))
+        assertEquals(null, Crop.invoiceTop(listOf(L("Ship To:", 200.0), L("Invoice No: SR77", 300.0), L("Invoice Value: 499", 320.0), L("IGST 18%", 340.0)), "", 842.0), "label fields are not an invoice")
+        // words one at a time, joined into lines
+        fun W(s: String, x0: Double, y: Double, z: Double = 10.0) = Crop.Piece(s, y - z - 2, x0, x0 + s.length * z * 0.5, y, z)
+        val r = Crop.runs(listOf(W("Invoice", 58.0, 510.0), W("Tax", 40.0, 510.0), W("Order", 300.0, 510.0), W("Ship", 40.0, 200.0), W("To:", 64.0, 200.2), W("Invoice", 40.0, 530.0), W("No:", 78.0, 530.0), W("77", 98.0, 530.0)))
+        assertEquals("Ship To: | Tax Invoice | Order | Invoice No: 77", r.joinToString(" | ") { it.str })
+        assertEquals(498.0, Crop.invoiceTop(r, "flipkart", 842.0))
+        assertEquals(498.0, Crop.invoiceTop(r, "", 842.0))
+        assertEquals("Tax Invoice | Tax Invoice", Crop.runs(listOf(W("Tax Invoice", 40.0, 500.0), W("Tax Invoice", 40.5, 500.0))).joinToString(" | ") { it.str })
+        assertEquals("Tax", Crop.runs(listOf(W("T", 40.0, 500.0), W("ax", 45.5, 500.0))).joinToString(" | ") { it.str })
+    }
+
+    @Test fun flipkartDashedLine() {
+        fun row(w: Int, segs: List<Pair<Int, Int>>) = IntArray(w) { 0xFFFFFFFF.toInt() }.also { r -> for ((a, b) in segs) for (x in a until b) r[x] = 0xFF000000.toInt() }
+        val dashes = (20 until 380 step 12).map { it to it + 6 }
+        assertTrue(Crop.dashRow(row(400, dashes), 400, 0), "dashed line across the page")
+        assertTrue(!Crop.dashRow(row(400, listOf(20 to 380)), 400, 0), "a solid line is not dashed")
+        assertTrue(!Crop.dashRow(row(400, dashes.take(10)), 400, 0), "a short dashed piece is not the line")
+        assertTrue(!Crop.dashRow(row(400, emptyList()), 400, 0), "a white row is not the line")
+    }
 }

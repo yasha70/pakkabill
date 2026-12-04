@@ -1,6 +1,7 @@
 package com.pakkabill.app.pnl
 
 import com.pakkabill.core.AddResult
+import com.pakkabill.core.ColAsk
 import com.pakkabill.core.Cost
 import com.pakkabill.app.data.KeyValue
 import com.pakkabill.core.Expense
@@ -45,11 +46,12 @@ data class PnlUi(
 }
 
 /**
- * Runs the Meesho P&L on one background thread (the engine is not thread safe) and keeps the
- * screens up to date. The last report is kept on the phone so the app opens instantly.
+ * Runs the P&L (Meesho, Amazon, Flipkart, Shopify and any other platform's reports) on one background
+ * thread (the engine is not thread safe) and keeps the screens up to date. The last report is kept on
+ * the phone so the app opens instantly.
  */
 class PnlController(private val dir: File, private val scope: CoroutineScope, private val kv: KeyValue) {
-    // a big stack: the engine works through large Meesho files
+    // a big stack: the engine works through large report files
     private val worker = Executors.newSingleThreadExecutor { r -> Thread(null, r, "pnl-engine", 64L shl 20) }.asCoroutineDispatcher()
     private lateinit var store: PnlStore
     private val cacheFile = File(dir, "last-report.json")
@@ -76,7 +78,7 @@ class PnlController(private val dir: File, private val scope: CoroutineScope, pr
     }
     fun setTheme(v: String) { theme.value = v; kv.put("theme", v) }
 
-    /** The weekly reminder to add the new Meesho payment report (only in the app). */
+    /** The weekly reminder to add the new payment reports (only in the app). */
     val reminder = MutableStateFlow(kv.get("reminder") == "1")
     fun setReminder(on: Boolean) { reminder.value = on; kv.put("reminder", if (on) "1" else "0") }
 
@@ -87,7 +89,13 @@ class PnlController(private val dir: File, private val scope: CoroutineScope, pr
 
     private fun loadHindi() {
         if (hindi.value != null) return
-        scope.launch(kotlinx.coroutines.Dispatchers.Default) { runCatching { Hindi() }.onSuccess { hindi.value = it } }
+        scope.launch(kotlinx.coroutines.Dispatchers.Default) {
+            runCatching { Hindi() }.onSuccess { hi ->
+                // the platforms of the files already read, before any sentence naming them is shown
+                _ui.value.report?.let { r -> hi.names(r.plats.map { it.name }) }
+                hindi.value = hi
+            }
+        }
     }
 
     /** One step of undo for "Fill costs automatically". */
@@ -168,22 +176,70 @@ class PnlController(private val dir: File, private val scope: CoroutineScope, pr
         val (rep, raw) = store.report()
         println("PakkaBill P&L: report in ${System.currentTimeMillis() - t0} ms, ${rep.skus.size} SKUs")
         if (!sample) runCatching { cacheFile.writeText(raw) }
+        // Hindi reads the seller's own platform names (Myntra, "My website") in its sentences
+        hindi.value?.names(rep.plats.map { it.name })
         _ui.update { it.copy(report = rep, sample = sample, state = store.current, fileCount = count) }
     }
 
     /* ---------------- files ---------------- */
 
+    /**
+     * Files of a layout PakkaBill does not know yet (Myntra, Ajio, a website...), waiting for the seller
+     * to say which columns are which. The first one is asked about.
+     */
+    private val _asks = MutableStateFlow<List<ColAsk>>(emptyList())
+    val asks: StateFlow<List<ColAsk>> = _asks.asStateFlow()
+
     fun addFiles(picked: List<Pair<String, ByteArray>>) {
         if (picked.isEmpty()) return
         work(if (picked.size == 1) "Reading ${picked[0].first}" else "Reading ${picked.size} files") {
             val r: AddResult = store.addFiles(picked)
+            if (r.asks.isNotEmpty()) _asks.update { have -> have + r.asks.filter { a -> have.none { it.file.name == a.file.name && it.file.size == a.file.size } } }
             val head = when {
-                r.added == 0 -> "No new Meesho data was added."
+                r.added == 0 && r.asks.isNotEmpty() -> null
+                r.added == 0 -> "No new data was added."
                 r.added == 1 -> "1 file added."
                 else -> "${r.added} files added."
             }
-            say((listOf(head) + r.messages.distinct().take(3)).joinToString(" "))
+            tell(head, r.messages)
         }
+    }
+
+    /** The head line and up to three messages, each a sentence. */
+    private fun tell(head: String?, messages: List<String>) {
+        val text = (listOfNotNull(head) + messages.distinct().take(3).map { if (it.endsWith(".") || it.endsWith("!") || it.endsWith("?")) it else "$it." }).joinToString(" ")
+        if (text.isNotBlank()) say(text)
+    }
+
+    /**
+     * The seller's answer to "Which columns are which?" for the first waiting file: the columns are kept
+     * in Settings for every file with the same headings, and the waiting files of that layout are read
+     * with them. Gives what is wrong with the answer (the dialog stays open), or null.
+     */
+    fun answerAsk(name: String, cols: Map<String, Int>): String? {
+        val ask = _asks.value.firstOrNull() ?: return null
+        val nm = name.trim().take(30)
+        if (::store.isInitialized) store.columnsProblem(nm, cols)?.let { return it }
+        val same = _asks.value.filter { it.guess.sig == ask.guess.sig }
+        _asks.update { l -> l.filter { it.guess.sig != ask.guess.sig } }
+        work(if (same.size == 1) "Reading ${ask.file.name}" else "Reading ${same.size} files") {
+            var added = 0
+            val messages = mutableListOf<String>()
+            for (a in same) {
+                val r = store.addWithColumns(a, nm, cols)
+                added += r.added
+                messages += r.messages
+            }
+            tell(if (added == 0) null else if (added == 1) "1 file added." else "$added files added.", messages)
+        }
+        return null
+    }
+
+    /** "Not now": the first waiting file is not read. */
+    fun skipAsk() {
+        val ask = _asks.value.firstOrNull() ?: return
+        _asks.update { it.drop(1) }
+        say("${ask.file.name} was not read. PakkaBill reads the payment reports of Meesho, Amazon, Flipkart and Shopify, Meesho’s orders CSV and catalogue files; for another platform, say which columns are which when you add it.")
     }
 
     fun removeFile(id: String) = work("Removing the file") { store.removeFile(id) }
@@ -197,7 +253,7 @@ class PnlController(private val dir: File, private val scope: CoroutineScope, pr
 
     /* ---------------- period, costs, settings, expenses ---------------- */
 
-    fun select(sel: Sel) = work("Working out ${sel.m ?: "all months"}") { store.update { it.copy(sel = sel) } }
+    fun select(sel: Sel) = work(if (sel.pl != _ui.value.state.sel.pl) "Working" else "Working out ${sel.m ?: "all months"}") { store.update { it.copy(sel = sel) } }
 
     fun setCost(sku: String, cost: Cost?) = work(null) { store.setCost(sku) { cost } }
 
@@ -279,7 +335,8 @@ class PnlController(private val dir: File, private val scope: CoroutineScope, pr
     /** A file name like "My-Shop_PnL_Sep-2026". */
     fun fileSlug(): String {
         val u = _ui.value
-        val biz = u.state.settings.biz.replace(Regex("[^A-Za-z0-9]+"), "-").trim('-').take(40).ifBlank { "Meesho" }
+        val biz = u.state.settings.biz.replace(Regex("[^A-Za-z0-9]+"), "-").trim('-').take(40)
+            .ifBlank { u.report?.takeIf { !it.many }?.pn?.replace(Regex("[^A-Za-z0-9]+"), "-")?.trim('-')?.ifBlank { null } ?: "PakkaBill" }
         val r = u.report
         val tag = when {
             r == null -> "report"

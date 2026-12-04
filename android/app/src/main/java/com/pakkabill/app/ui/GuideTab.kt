@@ -67,7 +67,7 @@ fun GuideTab(guide: Guide?, ui: PnlUi, lang: String, setLang: (String) -> Unit, 
     }
 
     Sheet {
-        Txt(u["title"] ?: "How to use Meesho P&L", size = 20.8.sp, weight = FontWeight.SemiBold, head = true, raw = true)
+        Txt(u["title"] ?: "How to use PakkaBill P&L", size = 20.8.sp, weight = FontWeight.SemiBold, head = true, raw = true)
         Txt(u["sub"] ?: "", color = h.ink3, raw = true, modifier = Modifier.padding(top = 2.dp))
         Spacer(Modifier.height(10.dp))
         Seg(listOf("en" to "English", "hi" to "हिंदी"), lang, { platform.stopSpeaking(); setLang(it) }, raw = true)

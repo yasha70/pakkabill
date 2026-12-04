@@ -1,0 +1,5 @@
+Order Release ID,Seller SKU Code,Settlement Date,Order Value,Commission,Logistics Charges,TCS,TDS,Net Settlement Amount,Order Status
+5001,MYN-SKU1,10-03-2025,1200,-180,-70,-5.71,-1.2,943.09,DELIVERED
+5002,MYN-SKU2,11-03-2025,800,-120,-70,-3.81,-0.8,605.39,DELIVERED
+5001,MYN-SKU1,20-03-2025,-1200,180,-70,5.71,1.2,-1083.09,RETURNED
+Total,,,800,-120,-210,-3.81,-0.8,465.39,

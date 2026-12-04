@@ -1,0 +1,7 @@
+Date,Transaction Status,Transaction type,Order ID,Product Details,Total product charges,Total promotional rebates,Amazon fees,Other,Total (INR)
+05/03/2025,Released,Order Payment,403-3333333-3333333,Cotton Kurti Blue,"₹1,000.00",-50,-180,0,770
+07/03/2025,Released,Refund,403-3333333-3333333,Cotton Kurti Blue,"-1,000.00",50,30,0,-920
+08/03/2025,Released,Service Fees,,Cost of Advertising,0,0,-590,0,-590
+09/03/2025,Deferred,Order Payment,403-4444444-4444444,Linen Shirt,900,0,-150,0,750
+10/03/2025,Released,Order Payment,403-5555555-5555555,Silk Saree Red,2500,0,-400,-10,2090
+11/03/2025,Released,Amazon Easy Ship Charges,403-5555555-5555555,Easy Ship shipping fee,0,0,-70,0,-70

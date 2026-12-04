@@ -18,7 +18,7 @@ import com.pakkabill.app.data.PrefsKeyValue
 import java.util.Calendar
 
 /**
- * The weekly reminder (only in the app): Meesho pays every week, so every Thursday morning the
+ * The weekly reminder (only in the app): the platforms pay every week, so every Thursday morning the
  * seller is reminded to download the new payment report and add it, with this month's profit so
  * far. Uses the phone's alarm clock, no server, and starts again after the phone restarts.
  */
@@ -39,7 +39,7 @@ object Reminder {
         if (on) am.setInexactRepeating(AlarmManager.RTC_WAKEUP, nextThursday(), AlarmManager.INTERVAL_DAY * 7, pi)
     }
 
-    /** Next Thursday at 10 in the morning (Meesho's weekly payouts are out by then). */
+    /** Next Thursday at 10 in the morning (the weekly payouts are out by then). */
     private fun nextThursday(): Long {
         val c = Calendar.getInstance()
         c.set(Calendar.HOUR_OF_DAY, 10); c.set(Calendar.MINUTE, 0); c.set(Calendar.SECOND, 0); c.set(Calendar.MILLISECOND, 0)
@@ -55,9 +55,9 @@ object Reminder {
             nm.createNotificationChannel(NotificationChannel(CHANNEL, if (hi) "हर हफ़्ते याद दिलाना" else "Weekly reminder", NotificationManager.IMPORTANCE_DEFAULT))
         }
         val w = WidgetData.load(ctx)
-        val title = if (hi) "इस हफ़्ते का Meesho पेमेंट आ गया?" else "New Meesho payments this week?"
-        val body = (if (hi) "Supplier Panel से पेमेंट रिपोर्ट डाउनलोड करें और PakkaBill में जोड़ें, असली मुनाफ़ा देखने के लिए।"
-        else "Download the payment report from the Supplier Panel and add it to PakkaBill to see your real profit.") +
+        val title = if (hi) "इस हफ़्ते के नए पेमेंट आ गए?" else "New payments this week?"
+        val body = (if (hi) "अपने सेलर पैनल से नई पेमेंट रिपोर्ट डाउनलोड करें और PakkaBill में जोड़ें, असली मुनाफ़ा देखने के लिए।"
+        else "Download the new payment reports from your seller panels and add them to PakkaBill to see your real profit.") +
             (w?.let { "\n" + (if (hi) "${it.month}: ${it.profit} असली मुनाफ़ा" else "${it.month}: ${it.profit} real profit so far") } ?: "")
         val open = PendingIntent.getActivity(
             ctx, ID, Intent(ctx, MainActivity::class.java).setAction(MainActivity.ACTION_UPLOAD).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),

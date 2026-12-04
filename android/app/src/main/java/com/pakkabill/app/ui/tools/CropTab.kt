@@ -111,8 +111,8 @@ private fun CropFiles(ctl: CropController) {
     if (files.isEmpty()) {
         Sheet {
             listOf(
-                "Download the labels PDF from Meesho (or any courier).",
-                "Choose it above. Each page is checked and cut just under the label.",
+                "Download the labels PDF from Meesho, Flipkart, Amazon or your courier.",
+                "Choose it above. Each page is checked and cut just under the label (Amazon's separate invoice pages are left out when you print the label only).",
                 "Save or share the cropped PDF and print it.",
             ).forEachIndexed { i, s ->
                 Row(Modifier.padding(vertical = 4.dp)) {
@@ -153,7 +153,7 @@ private fun FileRow(f: CropFile, ctl: CropController) {
                         f.size != "any" -> "every page exactly ${f.size.replace("x", " × ")} inch"
                         f.cut > 0 -> "${f.cut} cropped" + if (f.saved > 0) ", ${f.saved}% smaller" else ""
                         else -> "nothing to cut"
-                    } + " · " + kb(out.bytes.size),
+                    } + (if (f.left > 0) " · ${f.left} invoice page${if (f.left == 1) "" else "s"} left out" else "") + " · " + kb(out.bytes.size),
                     raw = true,
                 )
                 f.status == "err" -> Small(f.msg, color = h.neg)

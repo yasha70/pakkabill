@@ -16,8 +16,11 @@ import kotlinx.serialization.json.contentOrNull
 /** A page of a PDF as read: its text, its box [x0, y0, x1, y1] and its turn. */
 @Serializable data class PdfPageText(val items: List<TextItem>, val view: List<Double>, val rot: Int = 0)
 
-/** A PDF added: how many of its pages are labels, manifest pages or could not be read. */
-@Serializable data class LabelFile(val id: Int, val name: String, val pages: Int, val labels: Int, val man: Int, val bad: Int)
+/**
+ * A PDF added: how many of its pages are labels, manifest pages or could not be read; att: Amazon invoice
+ * pages that go with their label; pls: the labels' platforms other than Meesho ("Flipkart", "Amazon").
+ */
+@Serializable data class LabelFile(val id: Int, val name: String, val pages: Int, val labels: Int, val man: Int, val bad: Int, val att: Int = 0, val pls: List<String> = emptyList())
 
 /** How to arrange the labels and the chart (the website's options, same names). */
 @Serializable data class LabelOpts(
@@ -26,7 +29,7 @@ import kotlinx.serialization.json.contentOrNull
     val courier: Boolean = true,
     val mixedLast: Boolean = true,
     /**
-     * "full" (label and invoice, as Meesho gives it), "label" (label only, 4 x 6 inch), "label4" (label
+     * "full" (label and invoice, as the platform gives them), "label" (label only, 4 x 6 inch), "label4" (label
      * only, 4 x 4 inch) or "crop" (label and invoice, the empty white area at the bottom cut off)
      */
     val mode: String = "full",
@@ -67,9 +70,9 @@ import kotlinx.serialization.json.contentOrNull
 /** A size the labels are packed in ("mixed": 2 or more sizes on one label) and how many labels have it. */
 @Serializable data class SizeCount(val size: String, val labels: Int)
 
-/** Everything the Labels screen shows. */
+/** Everything the Labels screen shows. meesho: Meesho's labels (the manifest check is theirs); other: Flipkart or Amazon labels are in. */
 @Serializable data class LabelsView(
-    val files: List<LabelFile> = emptyList(), val tiles: List<List<JsonElement>> = emptyList(), val labels: Int = 0, val manifest: Boolean = false,
+    val files: List<LabelFile> = emptyList(), val tiles: List<List<JsonElement>> = emptyList(), val labels: Int = 0, val meesho: Int = 0, val other: Boolean = false, val manifest: Boolean = false,
     val supplier: String = "", val manDate: String = "", val check: ManifestCheck? = null, val chart: ChartView? = null,
     val bad: List<BadPage> = emptyList(), val order: List<OrderedLabel> = emptyList(), val couriers: List<NameCount> = emptyList(),
     /** sizes of the labels, the size picked for the PDF ("all" when none), blouse sizes as L / XL / XXL, and how many labels go in the PDF */
@@ -79,8 +82,15 @@ import kotlinx.serialization.json.contentOrNull
     val tileList: List<Pair<String, String>> get() = tiles.map { (it[0] as JsonPrimitive).content to ((it[1] as? JsonPrimitive)?.contentOrNull ?: "") }
 }
 
-/** A page in the sorted PDF: where it comes from and, for a label, where its invoice starts (PDF points). */
-@Serializable data class PlanPage(val fid: Int, val pi: Int, val kind: String, val view: List<Double>, val rot: Int = 0, val cutY: Double? = null, val lastY: Double? = null)
+/**
+ * A page in the sorted PDF: where it comes from and, for a label, where its invoice starts (PDF points).
+ * firstGap: the label ends at the first blank band under it (Flipkart: a dashed line to the invoice follows);
+ * att: an Amazon label's invoice pages, printed right after it.
+ */
+@Serializable data class PlanPage(
+    val fid: Int, val pi: Int, val kind: String, val view: List<Double>, val rot: Int = 0, val cutY: Double? = null, val lastY: Double? = null,
+    val firstGap: Boolean = false, val att: List<PlanPage> = emptyList(),
+)
 
 @Serializable data class Kpi(val label: String, val value: JsonElement, val note: String = "", val size: String? = null, val icon: String? = null)
 @Serializable data class Note(val text: String, val kind: String)
@@ -93,7 +103,8 @@ import kotlinx.serialization.json.contentOrNull
     val notes: List<Note> = emptyList(), val tableSub: String = "", val sections: List<Section> = emptyList(), val stamp: Stamp? = null,
     val footer: String = "", val end: String = "",
 )
-@Serializable data class LabelPlan(val labels: List<PlanPage> = emptyList(), val bad: List<PlanPage> = emptyList(), val man: List<PlanPage> = emptyList(), val chart: ChartDoc? = null, val only: String = "all")
+/** other: Flipkart or Amazon labels are in (the PDF's name and title name no platform) */
+@Serializable data class LabelPlan(val labels: List<PlanPage> = emptyList(), val bad: List<PlanPage> = emptyList(), val man: List<PlanPage> = emptyList(), val chart: ChartDoc? = null, val only: String = "all", val other: Boolean = false)
 @Serializable data class ChartCsv(val text: String, val suffix: String = "")
 
 /**

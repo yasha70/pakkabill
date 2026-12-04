@@ -1,4 +1,4 @@
-/* PakkaBill native app: the bridge between the Kotlin app and the Meesho P&L engine (HE, taken
+/* PakkaBill native app: the bridge between the Kotlin app and the P&L engine (HE, taken
    unchanged from pnl.html at build time, so the app and the website always calculate the same).
    Everything goes in and out as JSON text. Money is integer paise. ES5 only (runs in Rhino). */
 var PB = (function () {
@@ -47,19 +47,38 @@ var PB = (function () {
 
   // The uploaded files rarely change, but costs, marks and settings do. The files and their merge
   // are kept here between reports (the engine only reads them), so a cost change does not send
-  // and read every Meesho row again. filesKey() says which files are kept.
-  var kept = { key: null, files: [], M: null };
+  // and read every row again. filesKey() says which files are kept.
+  var kept = { key: null, files: [], M: {} };
   function filesKey() { return kept.key; }
+
+  // The files merged, as the website does: all platforms, or one (pl), with the Shopify gateway fee
+  // and courier cost from Settings. Kept for each platform and those two settings.
+  function mergeOf(pl, cfg) {
+    var k = (pl || '') + '|' + (+cfg.gwPct || 0) + '|' + (+cfg.shipOwn || 0);
+    if (!kept.M[k] && Object.keys(kept.M).length > 8) kept.M = {};
+    return kept.M[k] || (kept.M[k] = E.merge(kept.files, { pl: pl || '', cfg: cfg }));
+  }
 
   // The whole report for one period. state = { filesKey, files (left out when kept), costs, marks, expenses, settings, sel }
   function report(stateJson) {
     var st = JSON.parse(stateJson), cfg = settingsOf(st.settings), costs = st.costs || {}, marks = st.marks || {}, exps = st.expenses || [];
     var sel = st.sel || { mode: 'all', basis: 'pay' };
-    if (st.files || st.filesKey !== kept.key) kept = { key: st.filesKey == null ? null : st.filesKey, files: st.files || [], M: null };
+    if (st.files || st.filesKey !== kept.key) kept = { key: st.filesKey == null ? null : st.filesKey, files: st.files || [], M: {} };
     var files = kept.files;
-    var out = { files: files.map(function (f) { return { id: f.id, name: f.name, size: f.size, at: f.at, sheets: f.sheets, cats: Object.keys(f.cats || {}).length }; }) };
+    // each file with the platforms it has (none: Meesho's, as always)
+    var out = { files: files.map(function (f) {
+      return { id: f.id, name: f.name, size: f.size, at: f.at, sheets: f.sheets, cats: Object.keys(f.cats || {}).length,
+        pls: (f.pls || []).map(function (k) { return E.platName(k, f.pnames); }) };
+    }) };
     if (!files.length) { out.empty = true; out.catList = E.catNames(); return JSON.stringify(out); }
-    var M = kept.M || (kept.M = E.merge(files)), IX = E.index(M, cfg, costs, marks), H = E.health(M);
+    // every platform in the files (Meesho first); one of them alone when sel.pl names it
+    var all = mergeOf('', cfg), M = all;
+    if (sel.pl && all.plats.length > 1 && all.plats.indexOf(sel.pl) >= 0) M = mergeOf(sel.pl, cfg);
+    else if (sel.pl) sel = { mode: sel.mode, basis: sel.basis, m: sel.m, from: sel.from, to: sel.to };
+    out.plats = all.plats.map(function (k) { return { k: k, name: E.platName(k, all.pnames) }; });
+    // the name the screens use: "Meesho", "Amazon"... or "All platforms" (E.MANY) for several
+    out.pn = M.pn || 'Meesho'; out.pl = M.pl || '';
+    var IX = E.index(M, cfg, costs, marks), H = E.health(M);
     var months = E.dataMonths(M, IX, sel.basis === 'order' ? 'order' : 'pay');
     if (sel.mode === 'month' && months.indexOf(sel.m) < 0) sel = { mode: 'all', basis: sel.basis };
     var per = E.periodFor(sel, M, IX);
@@ -115,6 +134,8 @@ var PB = (function () {
     out.months = months.map(function (m) { return { m: m, label: E.fmtMonth(m) }; });
     out.per = per; out.sel = sel;
     out.health = H;
+    // the Data screen tells what all the files hold, whichever platform is shown
+    if (M !== all) out.healthAll = E.health(all);
     out.dup = M.dup || {};
     // amounts of each expense counted in this period (the website's Expenses tab shows them)
     out.expIn = {}; R.EXL.forEach(function (x) { out.expIn[x.id] = x.amt; });
@@ -146,7 +167,9 @@ var PB = (function () {
     // every order, as on the website's Reconcile tab (newest first), and payouts by date
     out.orders = REC.rows.map(function (r) {
       return { id: r.id, b: r.b, st: r.st, label: E.ST_LABEL[r.st] || '', sku: r.sku, pn: r.pn, od: r.od, pd: r.pd, legs: r.legs, f: r.f,
-        est: r.est, cond: r.cond, condDef: r.condDef, flags: r.flags, issue: !!r.issue, hasPay: r.hasPay, q: r.q };
+        est: r.est, cond: r.cond, condDef: r.condDef, flags: r.flags, issue: !!r.issue, hasPay: r.hasPay, q: r.q,
+        // another platform's order: its own number for the screen, and the platform
+        oid: r.oid || '', plat: r.pl ? E.platName(r.pl, all.pnames) : '' };
     });
     out.payouts = E.payouts(M).map(function (p) { return { d: p.d, n: p.n, f: p.f, ads: p.ads, other: p.ref + p.adj, net: p.net, tx: p.tx.slice(0, 3) }; });
     out.lastPd = REC.lastPd; out.firstPd = REC.firstPd;
@@ -158,7 +181,23 @@ var PB = (function () {
 
   function money(p) { return E.money(p, { sym: '₹', noPaise: true }); }
 
+  // A file PakkaBill does not know (Myntra, Ajio, an own website...): the best guess at its columns, for
+  // the seller to check, as the website's "Which columns are which?" does. head: the headings; ex: the
+  // first row under them; cols: field -> column (-1 none); sig: the layout, the key its choice is saved
+  // under (settings.maps). "null" when no sheet has a heading row.
+  function guess(sheetsJson) {
+    var best = null;
+    JSON.parse(sheetsJson).forEach(function (sh) {
+      var g = E.guessMap(sh.rows || []);
+      if (g && (!best || g.score > best.g.score || (g.score === best.g.score && sh.rows.length > best.sh.rows.length))) best = { sh: sh, g: g };
+    });
+    if (!best) return 'null';
+    var rows = best.sh.rows, g = best.g, head = (rows[g.hr] || []).map(E.txt), ex = rows[g.hr + 1] || [];
+    return JSON.stringify({ sheet: best.sh.name, hr: g.hr, head: head, ex: head.map(function (x, j) { return E.txt(ex[j]); }), cols: g.cols, sig: E.sigOf(rows[g.hr]) });
+  }
+
   function guide() { return typeof GUIDE === 'undefined' ? '{}' : JSON.stringify(GUIDE); }
 
-  return { ingest: ingest, report: report, filesKey: filesKey, demo: demo, money: money, guide: guide, catNames: function () { return JSON.stringify(E.catNames()); } };
+  return { ingest: ingest, report: report, filesKey: filesKey, demo: demo, money: money, guide: guide, catNames: function () { return JSON.stringify(E.catNames()); },
+    guess: guess, slug: function (name) { return E.platSlug(name); } };
 })();

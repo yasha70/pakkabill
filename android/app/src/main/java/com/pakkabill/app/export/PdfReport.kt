@@ -12,7 +12,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** The Meesho P&L as an A4 PDF: summary, statement, products, returns, months and GST. */
+/** The P&L as an A4 PDF: summary, statement, products, returns, months and GST, worded for the platform of the numbers. */
 object PdfReport {
     private const val W = 595
     private const val H = 842
@@ -26,7 +26,8 @@ object PdfReport {
 
     private fun amt(p: Long) = if (p < 0) "(" + Money.rs(-p, true) + ")" else Money.rs(p, true)
 
-    private class Pen(val doc: PdfDocument, val footer: String) {
+    /** [pt]: Meesho's words for another platform ("Received from Amazon"), as in the website's PDF */
+    private class Pen(val doc: PdfDocument, val footer: String, val pt: (String) -> String = { it }) {
         var page: PdfDocument.Page? = null
         var c: Canvas? = null
         var y = 0f
@@ -71,7 +72,7 @@ object PdfReport {
 
         fun text(t: String, size: Float = 10f, bold: Boolean = false, color: Int = INK, gap: Float = 4f) {
             val p = paint(size, bold, color)
-            for (l in wrap(t, p, W - 2 * M)) {
+            for (l in wrap(pt(t), p, W - 2 * M)) {
                 need(size + gap)
                 y += size
                 c!!.drawText(l, M, y, p)
@@ -81,7 +82,7 @@ object PdfReport {
 
         fun row(label: String, value: String, bold: Boolean = false, color: Int = INK, indent: Float = 0f, size: Float = 10f) {
             val lp = paint(size, bold)
-            val lines = wrap(label, lp, W - 2 * M - 130f - indent)
+            val lines = wrap(pt(label), lp, W - 2 * M - 130f - indent)
             need(lines.size * (size + 4f) + 2f)
             val top = y
             lines.forEachIndexed { i, l -> c!!.drawText(l, M + indent, top + size + i * (size + 4f), lp) }
@@ -112,7 +113,7 @@ object PdfReport {
                 cells.forEachIndexed { i, s ->
                     val p = paint(8.5f, bold, if (i > 0 && color != null) color else if (bold) MUTED else INK, if (i == 0) Paint.Align.LEFT else Paint.Align.RIGHT)
                     val room = xs[i + 1] - xs[i] - 6f
-                    var t = s
+                    var t = pt(s)
                     while (t.length > 3 && p.measureText(t) > room) t = t.dropLast(2) + "…"
                     c!!.drawText(t, if (i == 0) xs[i] else xs[i + 1], y, p)
                 }
@@ -127,13 +128,14 @@ object PdfReport {
     fun build(r: Report, biz: String): ByteArray {
         val doc = PdfDocument()
         val made = SimpleDateFormat("d MMM yyyy", Locale.ENGLISH).format(Date())
-        val pen = Pen(doc, "PakkaBill · Meesho P&L · made $made")
+        val name = if (r.many) "P&L, all platforms" else "${r.pn} P&L"
+        val pen = Pen(doc, "PakkaBill · $name · made $made", r::plat)
         val s = r.sum
         pen.newPage()
         val c = pen.c!!
         // header band
         c.drawRect(0f, 0f, W.toFloat(), 92f, Paint().apply { color = BRAND })
-        c.drawText("Meesho Profit & Loss", M, 42f, pen.paint(20f, true, Color.WHITE))
+        c.drawText(if (r.many) "Profit & Loss, all platforms" else "${r.pn} Profit & Loss", M, 42f, pen.paint(20f, true, Color.WHITE))
         c.drawText((if (biz.isNotBlank()) "$biz · " else "") + r.per.label + " · by " + (if (r.per.basis == "order") "order date" else "payment date"), M, 66f, pen.paint(10f, color = Color.argb(230, 255, 255, 255)))
         pen.y = 116f
         pen.text(if (s.NP < 0) "Net loss" else "Net profit", 10f, color = MUTED)

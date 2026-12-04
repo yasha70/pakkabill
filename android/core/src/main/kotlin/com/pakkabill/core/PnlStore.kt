@@ -25,7 +25,25 @@ import kotlinx.serialization.json.jsonPrimitive
     val overdueDays: Int = 21,
     val pack: Long = 0,
     val packFromSku: String = "auto",
+    /** Shopify: the payment gateway's fee, % of prepaid orders */
+    val gwPct: Double = 0.0,
+    /** Shopify: what the courier costs for each parcel, in rupees */
+    val shipOwn: Double = 0.0,
+    /** Another platform's report layouts: the columns the seller picked, by the layout's key (website: settings.maps) */
+    val maps: Map<String, ColMap> = emptyMap(),
 )
+
+/** The columns of a layout PakkaBill did not know: field ("id", "pd", "f"...) -> column (-1 none), and their headings. */
+@Serializable data class ColMap(val name: String = "", val pl: String = "", val cols: Map<String, Int> = emptyMap(), val lab: Map<String, String> = emptyMap())
+
+/** PakkaBill's guess at an unknown file's columns: its headings, the first row under them, and the layout's key. */
+@Serializable data class ColGuess(
+    val sheet: String = "", val hr: Int = 0, val head: List<String> = emptyList(), val ex: List<String> = emptyList(),
+    val cols: Map<String, Int> = emptyMap(), val sig: String = "",
+)
+
+/** A file to read once the seller says which columns are which. */
+class ColAsk(val file: SheetFile, val guess: ColGuess)
 
 @Serializable data class PnlState(
     val costs: Map<String, Cost> = emptyMap(),
@@ -35,10 +53,11 @@ import kotlinx.serialization.json.jsonPrimitive
     val sel: Sel = Sel(),
 )
 
-class AddResult(val added: Int, val messages: List<String>, val fromZip: Boolean)
+/** asks: files of a layout PakkaBill does not know yet, for "Which columns are which?" */
+class AddResult(val added: Int, val messages: List<String>, val fromZip: Boolean, val asks: List<ColAsk> = emptyList())
 
 /**
- * Everything the seller keeps for the Meesho P&L, saved on the phone in [dir]: uploaded files
+ * Everything the seller keeps for the P&L, saved on the phone in [dir]: uploaded files
  * (already read, one JSON file each), product costs, return marks, expenses and settings.
  * Nothing leaves the phone. Not thread safe: use from one worker thread.
  */
@@ -106,38 +125,86 @@ class PnlStore(private val dir: File, private val engine: PnlEngine) {
     /** Seller's own files (empty while sample data is open). */
     fun fileCount() = filesDir.listFiles { f -> f.extension == "json" }?.size ?: 0
 
-    /** Reads what the seller picked (Excel, CSV, ZIP) and keeps every file with Meesho rows. */
+    /**
+     * Reads what the seller picked (Excel, CSV, ZIP) and keeps every file with rows the P&L uses:
+     * Meesho, Amazon, Flipkart and Shopify reports, and other platforms' layouts the seller picked
+     * the columns of before. A report of the wrong kind says which one to download instead; a layout
+     * PakkaBill does not know comes back in [AddResult.asks] (see [addWithColumns]).
+     */
     fun addFiles(picked: List<Pair<String, ByteArray>>): AddResult {
         sample = null
         val messages = mutableListOf<String>()
+        val asks = mutableListOf<ColAsk>()
         var added = 0
         var zip = false
-        val existing = fileJsons().map { json.parseToJsonElement(it).jsonObject }
-        val have = existing.map { (it["name"]?.jsonPrimitive?.content ?: "") + "|" + (it["size"]?.jsonPrimitive?.content ?: "") }.toMutableSet()
-        val settingsJson = json.encodeToString(state.settings)
+        val have = haveKeys()
         for ((name, bytes) in picked) {
             val r = SheetReader.read(name, bytes)
             messages += r.problems
             if (r.files.size > 1 || (r.files.size == 1 && r.files[0].name != name.substringAfterLast('/'))) zip = true
-            for (f in r.files) {
-                val key = f.name + "|" + f.size
-                if (key in have) { messages += "${f.name} is already added."; continue }
-                val ingested = engine.ingest(f, settingsJson)
-                val o = json.parseToJsonElement(ingested).jsonObject
-                val rows = o["sheets"]?.jsonArray?.sumOf { s -> val so = s.jsonObject; if (so["type"]?.jsonPrimitive?.content != "skip") so["n"]?.jsonPrimitive?.int ?: 0 else 0 } ?: 0
-                val cats = (o["cats"] as? JsonObject)?.size ?: 0
-                if (rows == 0 && cats == 0) {
-                    messages += "${f.name} has no Meesho payment, ads or order rows. Upload the payment report (Excel) or the orders CSV."
-                    continue
-                }
-                if (cats > 0) messages += "Categories for $cats SKUs read from ${f.name}."
-                val id = o["id"]?.jsonPrimitive?.content ?: System.nanoTime().toString()
-                File(filesDir, "$id.json").writeText(ingested)
-                have += key
-                added++
-            }
+            for (f in r.files) if (keep(f, have, messages, asks)) added++
         }
-        return AddResult(added, messages, zip)
+        return AddResult(added, messages, zip, asks)
+    }
+
+    private fun haveKeys(): MutableSet<String> = fileJsons().map { json.parseToJsonElement(it).jsonObject }
+        .map { (it["name"]?.jsonPrimitive?.content ?: "") + "|" + (it["size"]?.jsonPrimitive?.content ?: "") }.toMutableSet()
+
+    /** Reads one file and keeps it when it has rows; true when kept. [picked]: read with columns the seller just chose. */
+    private fun keep(f: SheetFile, have: MutableSet<String>, messages: MutableList<String>, asks: MutableList<ColAsk>?, picked: Boolean = false): Boolean {
+        val key = f.name + "|" + f.size
+        if (key in have) { messages += "${f.name} is already added."; return false }
+        val ingested = engine.ingest(f, json.encodeToString(state.settings))
+        val o = json.parseToJsonElement(ingested).jsonObject
+        val sheets = o["sheets"]?.jsonArray?.map { it.jsonObject }.orEmpty()
+        val rows = sheets.sumOf { so -> if (so["type"]?.jsonPrimitive?.content != "skip") so["n"]?.jsonPrimitive?.int ?: 0 else 0 }
+        val cats = (o["cats"] as? JsonObject)?.size ?: 0
+        if (rows == 0 && cats == 0) {
+            val hint = sheets.firstNotNullOfOrNull { so -> so["hint"]?.jsonPrimitive?.content?.takeIf { it.isNotEmpty() && HINTS[it] != null } }
+            val unknown = sheets.all { so -> so["type"]?.jsonPrimitive?.content == "skip" }
+            val g = if (hint == null && unknown && !picked && asks != null) guessOf(f) else null
+            when {
+                hint != null -> messages += f.name + HINTS[hint]
+                g != null -> asks!! += ColAsk(f, g)
+                picked -> messages += "${f.name} has no rows with an order number, a date and an amount in the columns you picked"
+                else -> messages += "${f.name} was not read. PakkaBill reads the payment reports of Meesho, Amazon, Flipkart and Shopify, Meesho’s orders CSV and catalogue files; for another platform, say which columns are which when you add it"
+            }
+            return false
+        }
+        if (cats > 0) messages += "Categories for $cats SKU${if (cats == 1) "" else "s"} read from ${f.name}. Change any of them in the Costs tab"
+        val id = o["id"]?.jsonPrimitive?.content ?: System.nanoTime().toString()
+        File(filesDir, "$id.json").writeText(ingested)
+        have += key
+        return true
+    }
+
+    private fun guessOf(f: SheetFile): ColGuess? =
+        engine.guess(f).takeIf { it != "null" && it.isNotBlank() }?.let { runCatching { json.decodeFromString<ColGuess>(it) }.getOrNull() }
+
+    /** Why these columns cannot be used (the website's checks), or null when they can. */
+    fun columnsProblem(name: String, cols: Map<String, Int>): String? = when {
+        name.isBlank() -> "Enter the platform name."
+        (cols["id"] ?: -1) < 0 -> "Pick the order number column."
+        (cols["pd"] ?: -1) < 0 -> "Pick the payment date column."
+        (cols["f"] ?: -1) < 0 && (cols["s"] ?: -1) < 0 -> "Pick the amount paid to you, or the sale amount."
+        else -> null
+    }
+
+    /**
+     * The seller's answer to "Which columns are which?": the columns are saved in Settings for every
+     * file with the same headings (as on the website), and the file is read with them.
+     */
+    fun addWithColumns(ask: ColAsk, name: String, cols: Map<String, Int>): AddResult {
+        val nm = name.trim().take(30)
+        columnsProblem(nm, cols)?.let { return AddResult(0, listOf(it), false) }
+        val all = MAP_FIELDS.associateWith { cols[it] ?: -1 }
+        val lab = all.filterValues { it >= 0 }.mapValues { (_, i) -> ask.guess.head.getOrElse(i) { "" } }
+        sample = null
+        state = state.copy(settings = state.settings.copy(maps = state.settings.maps + (ask.guess.sig to ColMap(nm, engine.slug(nm), all, lab))))
+        save()
+        val messages = mutableListOf<String>()
+        val ok = keep(ask.file, haveKeys(), messages, null, picked = true)
+        return AddResult(if (ok) 1 else 0, messages, false)
     }
 
     fun removeFile(id: String) { File(filesDir, "$id.json").delete() }
@@ -189,6 +256,18 @@ class PnlStore(private val dir: File, private val engine: PnlEngine) {
     /** Names, sizes and times of the seller's files: changes whenever a file is added or removed. */
     private fun ownFilesKey(): String =
         "own:" + (filesDir.listFiles { f -> f.extension == "json" } ?: emptyArray()).sortedBy { it.name }.joinToString("|") { it.name + "," + it.length() + "," + it.lastModified() }
+
+    companion object {
+        /** The columns "Which columns are which?" asks for, in its order (website MAP_FIELDS); id and pd are needed. */
+        val MAP_FIELDS = listOf("id", "pd", "f", "s", "r", "sku", "pn", "q", "od", "st", "g")
+        /** A report that is not a payment report: which one to download instead (website HINTS, after the file name). */
+        val HINTS = mapOf(
+            "flipkart-orders" to " is Flipkart’s orders report, which has no payments. For profit, download Settled transactions from Payments, Reports in Flipkart Seller Hub (an Excel file)",
+            "amazon-mtr" to " is Amazon’s tax report (MTR), which has no fees or payments. For profit, open Payments, All statements in Seller Central and choose Download Flat File V2",
+            "meesho-gst" to " is Meesho’s GST report, which has no payments. For profit, download the payment report from Payments in the Meesho Supplier Panel",
+            "shopify-products" to " is Shopify’s products export. For profit, export your orders: Orders, Export, All orders, as a CSV file",
+        )
+    }
 
     /** Costs, expenses and settings as one file (same idea as the website's backup). */
     fun backup(): String = json.encodeToString(state)

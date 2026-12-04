@@ -142,6 +142,8 @@ fun Root(pnl: PnlController, account: AccountController, bills: BillController, 
     val flags by pnl.flags.collectAsState()
     val guide by pnl.guide.collectAsState()
     val undo by pnl.undoLabel.collectAsState()
+    // files of a layout PakkaBill does not know yet: "Which columns are which?"
+    val asks by pnl.asks.collectAsState()
     val scope = rememberCoroutineScope()
     val tr = LocalTr.current
     val h = LocalHues.current
@@ -205,6 +207,10 @@ fun Root(pnl: PnlController, account: AccountController, bills: BillController, 
     var cropSeen by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(tab) { if (tab == "crop") cropSeen = true }
     if (cropSeen) LaunchedEffect(Unit) { tools.cropper.messages.collect { say(it) } }
+    // Product photos' "Fit every platform", the same way (it reads each platform's photo rules when made)
+    var photosSeen by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(tab) { if (tab == "lowship") photosSeen = true }
+    if (photosSeen) LaunchedEffect(Unit) { tools.fit.messages.collect { say(it) } }
     // Meesho listing is made the first time its page opens (it reads the saved template then, not at every start)
     var listingSeen by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(tab) { if (tab == "listing") listingSeen = true }
@@ -214,7 +220,7 @@ fun Root(pnl: PnlController, account: AccountController, bills: BillController, 
     LaunchedEffect(tab) { if (tab == "autolist") autolistSeen = true }
     if (autolistSeen) LaunchedEffect(Unit) { tools.autolist.messages.collect { say(it) } }
     var supplier by rememberSaveable { mutableStateOf(false) }
-    // and for Low shipping image: Meesho's supplier panel, where Meesho prices every version
+    // and for low shipping photos: Meesho's supplier panel, where Meesho prices every version
     var shipping by rememberSaveable { mutableStateOf(false) }
     // Meesho's website inside a tool (Lens), opened from the Lens page or a link shared from the Meesho app
     var meesho by rememberSaveable { mutableStateOf<String?>(null) }
@@ -337,10 +343,10 @@ fun Root(pnl: PnlController, account: AccountController, bills: BillController, 
                         when (tab) {
                             "home" -> homeTab(report, ui.sample, billData, acct, HomeActs(open = { open(it) }, url = { platform.openUrl(it) }, sellsPro = platform.sellsPro))
                             "crop" -> cropTab(tools.cropper)
-                            "pl" -> plTab(ui, x, flags, go, panes, ex)
-                            "rc" -> rcTab(ui, x, RcState(rcB, rcQ, rcRowsNow, { rcB = it }, { rcQ = it }), { id, c -> pnl.setMark(id, c) }, go, panes)
+                            "pl" -> { platBar(ui, go); plTab(ui, x, flags, go, panes, ex) }
+                            "rc" -> { platBar(ui, go); rcTab(ui, x, RcState(rcB, rcQ, rcRowsNow, { rcB = it }, { rcQ = it }), { id, c -> pnl.setMark(id, c) }, go, panes) }
                             "data" -> block("data") { DataTab(ui, go, DataActs(upload = { platform.pickMeeshoFiles() }, remove = { pnl.removeFile(it.id) }, removeAll = { pnl.removeAllFiles() })) }
-                            "costs" -> costsTab(
+                            "costs" -> { platBar(ui, go); costsTab(
                                 ui, undo, go,
                                 CostActs(
                                     field = { sku, f -> pnl.setCostField(sku, f) },
@@ -352,7 +358,7 @@ fun Root(pnl: PnlController, account: AccountController, bills: BillController, 
                                     say = ::say,
                                 ),
                                 CostFilter(costQ, costCat, costMiss, costShown, { costQ = it }, { costCat = it }, { costMiss = it }),
-                            )
+                            ) }
                             "exp" -> block("exp") { ExpTab(ui, go, { pnl.addExpense(it) }, { pnl.removeExpense(it) }, ::say) }
                             "set" -> block("set") {
                                 AppExtrasSheet(reminder, { on -> pnl.setReminder(on); platform.setReminder(on); if (on) say("Reminder on: every Thursday morning.") }) {
@@ -376,7 +382,7 @@ fun Root(pnl: PnlController, account: AccountController, bills: BillController, 
                             "shop" -> shopTab(billData, billActs)
                             "labels" -> labelsTab(labView, labOpts, labBusy, labOut, labActs)
                             "gstr1" -> gstr1Tab(tools.gstr1)
-                            "lowship" -> lowshipTab(tools.lowship) { shipping = true }
+                            "lowship" -> lowshipTab(tools.lowship, tools.fit) { shipping = true }
                             "lens" -> lensTab(tools.lens) { meesho = it }
                             "listing" -> listingTab(tools.listing) { scope.launch { list.scrollToItem(0) } }
                             "autolist" -> autolistTab(tools.autolist, pro, upgrade = { planOpen = true }, openMeesho = { supplier = true })
@@ -409,7 +415,7 @@ fun Root(pnl: PnlController, account: AccountController, bills: BillController, 
             addOpen, close = { addOpen = false }, bill = { newBill(it) },
             labels = { addOpen = false; open("labels", top = false); platform.pickPdfs() },
             crop = { addOpen = false; open("crop", top = false); platform.pickFor("crop", arrayOf("application/pdf")) },
-            meesho = { addOpen = false; open("data", top = false); platform.pickMeeshoFiles() },
+            reports = { addOpen = false; open("data", top = false); platform.pickMeeshoFiles() },
         )
 
         // a saved bill: preview, WhatsApp, PDF, print, paid
@@ -448,7 +454,7 @@ fun Root(pnl: PnlController, account: AccountController, bills: BillController, 
             MeeshoSupplier(tools.autolist, desktop, { tools.autolist.setDesktop(it) }) { supplier = false; tools.autolist.refresh() }
         }
 
-        // Meesho's supplier panel for Low shipping image, with the website's shipping check in the page
+        // Meesho's supplier panel for low shipping photos, with the website's shipping check in the page
         AnimatedVisibility(shipping, enter = slideInVertically(tween(240)) { it } + fadeIn(tween(240)), exit = slideOutVertically(tween(200)) { it } + fadeOut(tween(200))) {
             val desktop by tools.lowship.desktop.collectAsState()
             MeeshoShipping(tools.lowship, desktop, { tools.lowship.setDesktop(it) }) { shipping = false }
@@ -492,7 +498,8 @@ fun Root(pnl: PnlController, account: AccountController, bills: BillController, 
         ) { d -> Snackbar(d, containerColor = Color(0xFF141A33), contentColor = Color.White, actionColor = Color(0xFFAEB6F7), dismissActionContentColor = Color.White, shape = RoundedCornerShape(12.dp)) }
     }
 
-    if (pickDates) report?.let { r -> DateRange(r, { pickDates = false }) { a, b -> pickDates = false; pnl.select(Sel(mode = "custom", from = a, to = b, basis = r.per.basis)) } }
+    if (pickDates) report?.let { r -> DateRange(r, { pickDates = false }) { a, b -> pickDates = false; pnl.select(Sel(mode = "custom", from = a, to = b, basis = r.per.basis, pl = r.pl.ifEmpty { null })) } }
+    asks.firstOrNull()?.let { a -> key(a) { ColumnPicker(a, { name, cols -> pnl.answerAsk(name, cols) }, { pnl.skipAsk() }) } }
     // "Log in or sign up free" opens the account screen; it closes by itself once logged in
     LaunchedEffect(askLogin) { if (askLogin) { accountOpen = true; askLogin = false } }
     var wasIn by remember { mutableStateOf(acct.loggedIn) }
@@ -539,7 +546,7 @@ private fun BarIcon(icon: ImageVector, label: String, tint: Color, bg: Color = C
 // short Hindi names that fit under the icons
 private val HI_BAR = mapOf("Home" to "होम", "Profit" to "मुनाफ़ा", "Labels" to "लेबल", "Tools" to "टूल्स")
 
-/** .tabbar: Home, Profit, the + (new bill, estimate, labels or Meesho files), Labels, and every other tool. */
+/** .tabbar: Home, Profit, the + (new bill, estimate, labels or sales reports), Labels, and every other tool. */
 @Composable
 private fun BottomBar(tab: String, issues: Int, lang: String, pick: (String) -> Unit, add: () -> Unit) {
     val h = LocalHues.current
@@ -557,7 +564,7 @@ private fun BottomBar(tab: String, issues: Int, lang: String, pick: (String) -> 
                 Modifier.offset(y = (-10).dp).size(58.dp).shadow(6.dp, CircleShape, ambientColor = h.btnBg, spotColor = h.btnBg).clip(CircleShape).background(h.sheet).padding(4.dp)
                     .clip(CircleShape).background(h.btnBg).clickable(onClick = add),
                 contentAlignment = Alignment.Center,
-            ) { Icon(PbIcons.Plus, t("New bill, labels or Meesho files"), tint = h.btnFg, modifier = Modifier.size(24.dp)) }
+            ) { Icon(PbIcons.Plus, t("New bill, labels or sales reports"), tint = h.btnFg, modifier = Modifier.size(24.dp)) }
         }
         BarTab(PbIcons.Tag, label("Labels"), tab == "labels") { pick("labels") }
         BarTab(PbIcons.Grid, label("Tools"), tab in TOOL_PAGES || tab in BILL_TABS) { pick("tools") }
@@ -607,7 +614,7 @@ private fun MoreRow(icon: ImageVector, label: String, on: Boolean, onClick: () -
 
 /** The + button's menu: a new bill, a new estimate, Meesho labels to sort or crop, or Meesho files for the P&L. */
 @Composable
-private fun AddSheet(open: Boolean, close: () -> Unit, bill: (String) -> Unit, labels: () -> Unit, crop: () -> Unit, meesho: () -> Unit) {
+private fun AddSheet(open: Boolean, close: () -> Unit, bill: (String) -> Unit, labels: () -> Unit, crop: () -> Unit, reports: () -> Unit) {
     val h = LocalHues.current
     if (open) SystemBack(onBack = close)
     AnimatedVisibility(open, enter = fadeIn(tween(160)), exit = fadeOut(tween(160))) {
@@ -623,9 +630,9 @@ private fun AddSheet(open: Boolean, close: () -> Unit, bill: (String) -> Unit, l
                 Spacer(Modifier.height(10.dp))
                 MoreRow(PbIcons.Receipt, "New GST bill", false) { bill("invoice") }
                 MoreRow(PbIcons.Book, "New estimate", false) { bill("estimate") }
-                MoreRow(PbIcons.Tag, "Sort Meesho labels", false, labels)
+                MoreRow(PbIcons.Tag, "Sort labels", false, labels)
                 MoreRow(PbIcons.Crop, "Crop label PDF", false, crop)
-                MoreRow(PbIcons.Upload, "Add Meesho files (P&L)", false, meesho)
+                MoreRow(PbIcons.Upload, "Add sales reports (P&L)", false, reports)
             }
         }
     }
@@ -660,10 +667,10 @@ fun summaryText(r: Report, biz: String): String {
     fun rr(v: Long) = "₹" + money(Math.round(v / 100.0) * 100, noPaise = true)
     val rv = r.returns
     val t = mutableListOf(
-        "📊 *Meesho profit and loss: " + r.per.label + "*" + (if (biz.isNotBlank()) " ($biz)" else ""), "",
+        "📊 *" + (if (r.many) "Profit and loss, all platforms" else r.pn + " profit and loss") + ": " + r.per.label + "*" + (if (biz.isNotBlank()) " ($biz)" else ""), "",
         "Net sales: " + rr(s.NS),
         "*Real profit: " + rr(s.NP) + "*" + if (s.NR != 0L) " (" + pct(s.margin) + ")" else "",
-        "Received from Meesho: " + rr(s.payout),
+        "Received from " + r.who + ": " + rr(s.payout),
         "Orders: ${s.sales}" + if (rv != null) " · RTO " + pct(rv.rtoRate) + " · Returns " + pct(rv.retRate) else "",
     )
     r.skus.maxByOrNull { it.contrib }?.takeIf { it.contrib > 0 }?.let { t += "Best product: ${it.sku} (${rr(it.contrib)} profit)" }

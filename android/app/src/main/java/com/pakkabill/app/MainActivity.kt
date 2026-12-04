@@ -177,14 +177,14 @@ class MainActivity : FragmentActivity(), PaymentResultWithDataListener {
         handle(intent)
     }
 
-    /** Files shared to PakkaBill: PDFs are Meesho labels and manifests, the rest Meesho reports for the P&L. */
+    /** Files shared to PakkaBill: PDFs are labels and manifests, the rest sales reports for the P&L. */
     private fun route(uris: List<Uri>) {
         val (pdfs, rest) = uris.partition { u -> (contentResolver.getType(u) ?: "").contains("pdf") || displayName(u).endsWith(".pdf", true) }
         if (pdfs.isNotEmpty()) { startTab = "labels"; readPdfs(pdfs) }
         if (rest.isNotEmpty()) { if (pdfs.isEmpty()) startTab = "pl"; readAndAdd(rest) }
     }
 
-    /** Shortcuts, and Meesho files shared to PakkaBill from another app (Files, WhatsApp, Gmail). */
+    /** Shortcuts, and report or label files shared to PakkaBill from another app (Files, WhatsApp, Gmail). */
     private fun handle(intent: Intent?) {
         intent ?: return
         when (intent.action) {
@@ -265,7 +265,7 @@ class MainActivity : FragmentActivity(), PaymentResultWithDataListener {
         }
     }
 
-    /** Meesho label and manifest PDFs for Labels & packing chart (several at once). */
+    /** Label and manifest PDFs (Meesho, Flipkart, Amazon, couriers) for Labels & packing chart (several at once). */
     fun pickPdfs() {
         leavingForOwnIntent()
         runCatching { pdfPicker.launch(arrayOf("application/pdf")) }.onFailure { say("No file picker found on this phone.") }
@@ -280,7 +280,7 @@ class MainActivity : FragmentActivity(), PaymentResultWithDataListener {
         }
     }
 
-    /** A picked or shared file's name and bytes, unless it is too big to be a Meesho file. */
+    /** A picked or shared file's name and bytes, unless it is too big to be a report or label file. */
     private fun readSmall(uri: Uri): Pair<String, ByteArray>? = runCatching {
         if (displaySize(uri) > MAX_FILE) return@runCatching null
         val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return@runCatching null
@@ -310,7 +310,7 @@ class MainActivity : FragmentActivity(), PaymentResultWithDataListener {
                     }.getOrNull()
                 }
             }
-            if (picked.size < uris.size) say("Some files could not be read (too big or not allowed). Download them again from Meesho.")
+            if (picked.size < uris.size) say("Some files could not be read (too big or not allowed). Download them again from the seller panel.")
             app.pnl.addFiles(picked)
         }
     }
@@ -320,7 +320,7 @@ class MainActivity : FragmentActivity(), PaymentResultWithDataListener {
             contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
                 if (c.moveToFirst()) c.getString(0) else null
             }
-        }.getOrNull() ?: uri.lastPathSegment?.substringAfterLast('/') ?: "Meesho file"
+        }.getOrNull() ?: uri.lastPathSegment?.substringAfterLast('/') ?: "Report file"
 
     private fun displaySize(uri: Uri): Long =
         runCatching {
@@ -516,7 +516,7 @@ class MainActivity : FragmentActivity(), PaymentResultWithDataListener {
         const val ACTION_COSTS = "com.pakkabill.app.COSTS"
         const val ACTION_NEW_BILL = "com.pakkabill.app.NEW_BILL"
         const val ACTION_PLAN = "com.pakkabill.app.PLAN"
-        /** Meesho payment files are a few MB; this keeps a wrong pick (a video) from filling memory. */
+        /** Payment and label files are a few MB; this keeps a wrong pick (a video) from filling memory. */
         private const val MAX_FILE = 60L * 1024 * 1024
     }
 }

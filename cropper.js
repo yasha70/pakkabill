@@ -129,9 +129,10 @@
   // Where the invoice under a label starts. Meesho: any of its invoice words (as before). Flipkart: its
   // "Tax Invoice" heading (its label itself says "Sold By" and the address). Amazon's label page: nowhere
   // (its invoice is a page of its own). Others: an invoice heading with invoice words under it, so a
-  // courier label's own "Ship To" or "Sold By" is never taken for an invoice.
+  // courier label's own "Ship To" or "Sold By" is never taken for an invoice, nor a field on the label
+  // such as "Invoice No" or "Invoice Value".
   const STOP_FK = /^\s*(tax\s*invoice|bill\s*of\s*supply)\b/i;
-  const INV_HEAD = /^\s*(tax\s*invoice|retail\s*invoice|invoice|bill\s*of\s*supply)\b/i;
+  const INV_HEAD = /^\s*(tax\s*invoice|retail\s*invoice|invoice|bill\s*of\s*supply)\b(?!\s*(no\b|number\b|date\b|#|value\b|amount\b|amt\b|id\b|details\b))/i;
   const INV_WORDS = /invoice\s*(no|number|date|#)|taxable|\bigst\b|\bcgst\b|\bsgst\b|\bhsn\b|grand\s*total|total\s*amount|place\s+of\s+supply/i;
   // lines: [{ str, top }] (top in visual points, y down). Returns the top of the invoice, or null.
   function invoiceTop(lines, plat, height, meeshoStop) {
@@ -145,6 +146,30 @@
     }
     return best;
   }
+  // A PDF may give its text a word (or a letter) at a time: the pieces on one row with only a small gap
+  // between them become one line, so "Tax" "Invoice" reads "Tax Invoice". Pieces drawn over each other
+  // (bold made by drawing twice) stay apart. [{ str, top, x0, x1, y, z }] (y: baseline, down) -> [{ str, top }].
+  function runs(items) {
+    const rows = [];
+    for (const t of items.slice().sort((a, b) => a.y - b.y || a.x0 - b.x0)) {
+      const r = rows[rows.length - 1];
+      if (r && Math.abs(t.y - r.y) <= 0.3 * Math.max(t.z, r.z)) r.items.push(t);
+      else rows.push({ y: t.y, z: t.z, items: [t] });
+    }
+    const out = [];
+    for (const r of rows) {
+      let cur = null;
+      for (const t of r.items.sort((a, b) => a.x0 - b.x0)) {
+        const str = String(t.str || '').trim(), z = Math.max(t.z, cur ? cur.z : 0), gap = cur ? t.x0 - cur.x1 : 0;
+        if (!str) continue;
+        if (cur && gap <= z && gap >= -0.5 * z) {
+          cur.str += (gap > 0.18 * z ? ' ' : '') + str;
+          cur.x1 = Math.max(cur.x1, t.x1); cur.top = Math.min(cur.top, t.top); cur.z = z;
+        } else out.push(cur = { str, top: t.top, x1: t.x1, z: t.z });
+      }
+    }
+    return out.map((l) => ({ str: l.str, top: l.top }));
+  }
   // a row of many short dashes across most of the width (Flipkart's line between label and invoice)
   function dashRow(data, width, y, white) {
     white = white == null ? WHITE : white;
@@ -157,7 +182,7 @@
     return segs >= 12 && last - first >= width * 0.6 && ink / (last - first + 1) < 0.85;
   }
 
-  root.PBCrop = { contentBox, cutBox, toPdf, visualSize, pdfRect, SIZES, mul, apply, userToVisual, fitMatrix, WHITE, MIN_SIZE, platText, invoiceTop, dashRow };
+  root.PBCrop = { contentBox, cutBox, toPdf, visualSize, pdfRect, SIZES, mul, apply, userToVisual, fitMatrix, WHITE, MIN_SIZE, platText, invoiceTop, dashRow, runs };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.PBCrop;
   if (typeof document === 'undefined') return;
 
@@ -255,10 +280,11 @@
         const e = v1.convertToViewportPoint(t.transform[4] + t.transform[0], t.transform[5] + t.transform[1]);
         if (!(e[0] - a[0] > 3 * Math.abs(e[1] - a[1]))) continue;
         const b = v1.convertToViewportPoint(t.transform[4] - t.transform[2], t.transform[5] + z);
-        tops.push({ str: t.str, top: Math.min(a[1], b[1]) - 2 });
+        tops.push({ str: t.str, top: Math.min(a[1], b[1]) - 2, x0: a[0], x1: a[0] + Math.max(0, +t.width || 0), y: a[1], z });
       }
-      // only when there is a label above it (not an invoice-only page)
-      const top = root.PBCrop.invoiceTop(tops, plat, v1.height, STOP);
+      // only when there is a label above it (not an invoice-only page). Meesho's words one by one, as always;
+      // other labels by lines, so a heading of two words is found and a field such as "Invoice No" is not one.
+      const top = root.PBCrop.invoiceTop(plat === 'meesho' ? tops : root.PBCrop.runs(tops), plat, v1.height, STOP);
       if (top != null && top < limit) limit = top;
     }
     const scale = Math.max(0.5, Math.min(2.5, MAX_SIDE / Math.max(v1.width, v1.height)));

@@ -86,14 +86,14 @@ class LabelActs(
     val chartText: (String) -> Unit,
 )
 
-/** Labels & packing chart: add Meesho's label and manifest PDFs, check, and print one PDF in order. */
+/** Labels & packing chart: add label PDFs (Meesho, Flipkart, Amazon, couriers) and Meesho's manifest, check, and print one PDF in order. */
 fun LazyListScope.labelsTab(v: LabelsView, o: LabelOpts, busy: Busy?, out: Made?, acts: LabelActs) {
     block("lab-hero") {
         Sheet {
             Small("Free · your files stay on your phone")
             H2("Labels & packing chart")
             Spacer(Modifier.height(6.dp))
-            Txt("Make a packing chart from the Meesho manifest, put your labels in SKU and size order, and print everything as one PDF.", size = 15.sp)
+            Txt("Put Meesho, Flipkart, Amazon and other labels in SKU and size order, make a packing chart, and print everything as one PDF.", size = 15.sp)
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("Add PDFs", "Check", "Print").forEachIndexed { i, s -> Step(i + 1, s) } }
         }
@@ -139,7 +139,8 @@ private fun FilesCard(v: LabelsView, busy: Busy?, acts: LabelActs) {
                     Txt(f.name, weight = FontWeight.SemiBold, raw = true, maxLines = 1, size = 15.sp)
                     Small(
                         listOfNotNull(
-                            plural(f.pages, "page"), if (f.labels > 0) plural(f.labels, "label") else null,
+                            plural(f.pages, "page"), if (f.labels > 0) plural(f.labels, "label") + (if (f.pls.isNotEmpty()) " (" + f.pls.joinToString(", ") + ")" else "") else null,
+                            if (f.att > 0) (if (f.att == 1) "1 invoice page with its label" else "${f.att} invoice pages with their labels") else null,
                             if (f.man > 0) (if (f.man == 1) "1 manifest page" else "${f.man} manifest pages") else null,
                             if (f.bad > 0) (if (f.bad == 1) "1 page not read" else "${f.bad} pages not read") else null,
                         ).joinToString(" · "),
@@ -183,9 +184,9 @@ private fun Results(v: LabelsView) {
         if (v.labels == 0) {
             Spacer(Modifier.height(10.dp))
             Note(if (v.manifest) NoteKind.INFO else NoteKind.WARN) {
-                NoteText(if (v.manifest) "Add the label PDF too, to print the labels in SKU and size order." else "No labels found yet. Add the label PDF from Meesho.")
+                NoteText(if (v.manifest) "Add the label PDF too, to print the labels in SKU and size order." else "No labels found yet. Add the label PDF from Meesho, Flipkart, Amazon or your courier.")
             }
-        } else if (!v.manifest) {
+        } else if (!v.manifest && v.meesho > 0) {
             Spacer(Modifier.height(10.dp))
             Note(NoteKind.INFO) {
                 Txt("Manifest check", weight = FontWeight.SemiBold)
@@ -197,9 +198,10 @@ private fun Results(v: LabelsView) {
             val good = c.off.isEmpty() && c.extra.isEmpty()
             Note(if (good) NoteKind.INFO else NoteKind.BAD) {
                 Txt(
-                    "Manifest check: " + if (c.off.isNotEmpty()) "${c.on} of ${v.labels} labels are on the manifest." else "All ${v.labels} labels are on the manifest.",
+                    "Manifest check: " + if (c.off.isNotEmpty()) "${c.on} of ${v.meesho} labels are on the manifest." else "All ${v.meesho} labels are on the manifest.",
                     weight = FontWeight.SemiBold, color = if (good) h.pos else h.neg, raw = true,
                 )
+                if (v.meesho < v.labels) Small("Flipkart and Amazon labels are not on Meesho’s manifest, so they are not checked.")
                 if (c.rows > 0) Small("The manifest lists ${c.rows} shipments.", raw = true)
                 if (c.off.isNotEmpty()) {
                     NoteText("Not on the manifest — check these before handing over:")
@@ -217,7 +219,14 @@ private fun Results(v: LabelsView) {
                 Txt("Pages that could not be read", weight = FontWeight.SemiBold)
                 NoteText("They stay at the end of the PDF in their original order, so nothing is lost.")
                 v.bad.take(30).forEach {
-                    Small("• ${it.file}, page ${it.page}: " + if (it.why == "image") "this page is a picture, so its text cannot be read" else "no SKU table found on this page", raw = true)
+                    Small(
+                        "• ${it.file}, page ${it.page}: " + when (it.why) {
+                            "image" -> "this page is a picture, so its text cannot be read"
+                            "amz" -> "an Amazon label: add its invoice page too, the products are on it"
+                            else -> "no SKU table found on this page"
+                        },
+                        raw = true,
+                    )
                 }
                 if (v.bad.size > 30) Small("and ${v.bad.size - 30} more", raw = true)
             }
@@ -315,7 +324,7 @@ private fun Arrange(v: LabelsView, o: LabelOpts, out: Made?, busy: Busy?, acts: 
                     "label" -> "For thermal label printers"
                     "label4" -> "For 4×4 thermal labels, exact size"
                     "crop" -> "Label and invoice, blank white area at the bottom cut off"
-                    else -> "Label and invoice, as Meesho gives it"
+                    else -> "Label and invoice, as the platform gives them"
                 },
             )
         }
@@ -404,6 +413,7 @@ private fun HowItWorks(open: Boolean) {
     Details("How it works", "lab-how", open) {
         listOf(
             "In the Meesho Supplier Panel, open Orders → Ready to Ship, select the orders and download the labels. Download the manifest from the same page.",
+            "Flipkart: download the shipping labels of your orders from Seller Hub (the label and its Tax Invoice on one page). Amazon: download the label and invoice PDF of your Easy Ship orders and add it as it is; PakkaBill reads the products from each invoice page and keeps it with its label. Labels from Shiprocket and other couriers are read when they show the SKU.",
             "Add both PDFs here. With only the manifest you still get the packing chart. PakkaBill reads the SKU, size, quantity and courier of every parcel.",
             "Pick how to arrange them and make one PDF: packing chart, labels in order, then the manifest. You can print one size at a time, on 4×6 or 4×4 inch labels, or with the empty space cut off.",
             "Your labels never leave this phone. Nothing is uploaded.",

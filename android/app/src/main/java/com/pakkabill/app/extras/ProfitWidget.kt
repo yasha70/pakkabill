@@ -42,7 +42,7 @@ data class WidgetData(
             val line = when {
                 missing > 0 && hi -> "$missing SKU की लागत बाकी"
                 missing > 0 -> "Cost missing for $missing SKU" + if (missing > 1) "s" else ""
-                hi -> "Meesho से मिला ${rs(m?.payout ?: r.sum.payout)}"
+                hi -> (if (r.many) "मिला " else "${r.pn} से मिला ") + rs(m?.payout ?: r.sum.payout)
                 else -> "Received ${rs(m?.payout ?: r.sum.payout)}"
             }
             return WidgetData(month, rs(np), np < 0, margin, line, hi)

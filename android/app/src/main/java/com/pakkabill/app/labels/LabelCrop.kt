@@ -45,7 +45,7 @@ fun PdfRenderer.pixels(pi: Int, scale: (pageW: Int, pageH: Int) -> Double): Page
 data class CropOpts(
     /** "4x4" or "4x6" (every page exactly that many inches) or "any" (keep the page's size, only cut) */
     val size: String = "4x4",
-    /** leave out the invoice under a Meesho label */
+    /** leave out the invoice: under a Meesho or Flipkart label (or another courier's), and Amazon's invoice pages */
     val inv: Boolean = true,
     /** points kept around the label (exact sizes: the margin inside the label) */
     val gap: Int = 8,
@@ -53,7 +53,8 @@ data class CropOpts(
     val all: Boolean = false,
 )
 
-class Cropped(val bytes: ByteArray, val pages: Int, val cut: Int, val saved: Int)
+/** pages: pages in the new PDF; left: Amazon invoice pages left out */
+class Cropped(val bytes: ByteArray, val pages: Int, val cut: Int, val saved: Int, val left: Int = 0)
 
 /**
  * The Label cropper's PDF work, done the way the website does it (cropper.js cropOne): every page is
@@ -141,11 +142,12 @@ object LabelCrop {
         try {
             file.writeBytes(bytes)
             val fixed = Crop.SIZES[o.size]
-            // the words of each page, to find where a Meesho invoice starts under the label
+            // the words of each page: whose label it is, and where its invoice starts under the label
             val text = if (o.inv) runCatching { PdfText.read(doc) }.getOrNull() else null
             var cut = 0
             var before = 0.0
             var after = 0.0
+            val drop = ArrayList<Int>()
             val n = doc.numberOfPages
             ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
                 PdfRenderer(fd).use { r ->
@@ -157,14 +159,23 @@ object LabelCrop {
                         val view = viewOf(pg)
                         val rot = pg.rotation
                         val (vw, vh) = Crop.visualSize(view, rot)
+                        val items = text?.getOrNull(i)?.items.orEmpty()
+                        val plat = if (text != null) Crop.platText(items.joinToString(" ") { it.str }) else ""
+                        // Amazon's invoice page (a page of its own): left out with the invoice
+                        if (plat == "amazoninv") { drop += i; continue }
                         val area = (view[2] - view[0]) * (view[3] - view[1])
                         before += area
                         // an invoice is only looked for on an upright page (a turned page's invoice is not "below")
-                        val limit = if (text != null && ((rot % 360) + 360) % 360 == 0) Crop.invoiceTop(text.getOrNull(i)?.items.orEmpty(), view, vh) else vh
+                        val limit = if (text != null && ((rot % 360) + 360) % 360 == 0) Crop.invoiceTop(items, view, vh, plat) else vh
                         val p = r.pixels(i) { w, h -> max(0.5, min(2.5, MAX_SIDE / max(w, h))) }
                         val sx = p.w / vw
                         val sy = p.h / vh
-                        val rows = floor(limit * sy).toInt().coerceIn(1, p.h)
+                        var rows = floor(limit * sy).toInt().coerceIn(1, p.h)
+                        var dash: Double? = null
+                        // Flipkart: the label ends above the dashed line to its invoice
+                        if (plat == "flipkart" && limit < vh) {
+                            for (y in floor(p.h * 0.3).toInt() until rows) if (Crop.dashRow(p.px, p.w, y)) { rows = max(1, y); dash = y / sy; break }
+                        }
                         val b = Crop.contentBox(p.px, p.w, rows)
                         if (b == null) {
                             // a blank page is left as it is (an exact size still gets the exact page, empty)
@@ -187,6 +198,7 @@ object LabelCrop {
                         }
                         var vc = Crop.cutBox(vw, vh, box, o.gap.toDouble(), o.all)
                         if (limit < vh) vc = vc.copy(y1 = min(vc.y1, box.bottom + min(o.gap, 4))) // never into the invoice
+                        if (dash != null) vc = vc.copy(y1 = max(box.bottom, min(vc.y1, dash - 0.5))) // nor onto its dashed line
                         val q = Crop.pdfRect(view, rot, vc)
                         after += q[2] * q[3]
                         if (Crop.same(view, q)) continue
@@ -196,8 +208,10 @@ object LabelCrop {
                 }
             }
             if (!live()) return null
+            if (n > 0 && drop.size == n) throw IllegalStateException("This PDF has only Amazon invoice pages, no labels. Turn off \"Leave out the invoice\" to crop them too.")
+            for (k in drop.indices.reversed()) doc.removePage(drop[k])
             val out = ByteArrayOutputStream().also { doc.save(it) }.toByteArray()
-            return Cropped(out, n, cut, if (before > 0) Math.round((1 - after / before) * 100).toInt() else 0)
+            return Cropped(out, n - drop.size, cut, if (before > 0) Math.round((1 - after / before) * 100).toInt() else 0, drop.size)
         } finally {
             runCatching { doc.close() }
             file.delete()

@@ -210,6 +210,101 @@ class PnlTest {
         assertEquals(2_100_000L, clock.now())
     }
 
+    // Other platforms' files (the website's platform test samples, test/pnl-platforms-audit.js)
+    private fun plat(n: String) = PnlTest::class.java.getResourceAsStream("/platforms/$n")!!.readBytes()
+    private fun emptyStore() = PnlStore(Files.createTempDirectory("pnl").toFile(), engine)
+
+    @Test fun amazonFileIsReadAndNamed() {
+        val store = emptyStore()
+        val add = store.addFiles(listOf("transactions.csv" to plat("amazon-transactions.csv")))
+        assertEquals(1, add.added, add.messages.joinToString())
+        val r = store.report(Sel()).first
+        assertEquals("Amazon", r.pn)
+        assertEquals(listOf("amazon"), r.plats.map { it.k })
+        assertEquals(listOf("Amazon"), r.files[0].pls)
+        assertEquals((770L - 920 - 590 + 2090 - 70) * 100, r.sum.payout)
+        val o = r.orders.first { it.id == "amazon:403-5555555-5555555" }
+        assertEquals("403-5555555-5555555", o.shown)
+        assertEquals("Amazon", o.plat)
+        assertTrue(r.checks.bridge && r.checks.sku)
+    }
+
+    @Test fun allPlatformsTogetherAndOneAtATime() {
+        val store = storeWithSampleFiles(
+            "Meesho payment report.xlsx" to res("pay.xlsx"), "orders.csv" to res("orders.csv"), "transactions.csv" to plat("amazon-transactions.csv"),
+        )
+        val all = store.report(Sel()).first
+        assertEquals(Report.ALL, all.pn)
+        assertTrue(all.many)
+        assertEquals("your platforms", all.who)
+        assertEquals(listOf("meesho", "amazon"), all.plats.map { it.k })
+        assertEquals(8756110L + 128000, all.sum.payout)
+        val amz = store.report(Sel(pl = "amazon")).first
+        assertEquals("Amazon", amz.pn)
+        assertEquals("amazon", amz.pl)
+        assertEquals(128000L, amz.sum.payout)
+        assertEquals(2, amz.plats.size)
+        val ms = store.report(Sel(pl = "meesho")).first
+        assertEquals("Meesho", ms.pn)
+        assertEquals(1795139, ms.sum.NP)
+        // a platform that is not in the files: all of them
+        val none = store.report(Sel(pl = "nykaa")).first
+        assertEquals(Report.ALL, none.pn)
+        assertEquals(null, none.sel.pl)
+    }
+
+    @Test fun shopifyCostsFromSettings() {
+        val store = emptyStore()
+        assertEquals(1, store.addFiles(listOf("orders_export.csv" to plat("shopify-orders_export.csv"))).added)
+        val before = store.report(Sel()).first
+        assertEquals("Shopify", before.pn)
+        store.update { it.copy(settings = it.settings.copy(gwPct = 2.0, shipOwn = 60.0)) }
+        val after = store.report(Sel()).first
+        // 2% gateway fee on the three prepaid orders, and 60 rupees for each of the four parcels shipped
+        assertEquals(before.sum.payout - (2700 + 1000 + 600) - 4 * 6000, after.sum.payout)
+        assertTrue(after.checks.bridge && after.checks.sku)
+        store.update { it.copy(settings = it.settings.copy(gwPct = 0.0, shipOwn = 0.0)) }
+        assertEquals(before.sum.payout, store.report(Sel()).first.sum.payout)
+    }
+
+    @Test fun unknownLayoutAsksWhichColumnsOnce() {
+        val store = emptyStore()
+        val add = store.addFiles(listOf("myntra-settlement.csv" to plat("myntra-settlement.csv")))
+        assertEquals(0, add.added)
+        assertEquals(1, add.asks.size, add.messages.joinToString())
+        val ask = add.asks[0]
+        val g = ask.guess
+        assertEquals(listOf(0, 0, 2, 8, 3, 1, 9), listOf(g.hr, g.cols["id"], g.cols["pd"], g.cols["f"], g.cols["s"], g.cols["sku"], g.cols["st"]))
+        assertEquals("Order Release ID", g.head[0])
+        assertEquals("5001", g.ex[0])
+        assertTrue(g.sig.isNotEmpty())
+        // the website's checks
+        assertEquals("Enter the platform name.", store.columnsProblem(" ", g.cols))
+        assertEquals("Pick the payment date column.", store.columnsProblem("Myntra", g.cols + ("pd" to -1)))
+        assertEquals("Pick the amount paid to you, or the sale amount.", store.columnsProblem("Myntra", g.cols + ("f" to -1) + ("s" to -1)))
+        val done = store.addWithColumns(ask, "Myntra", g.cols)
+        assertEquals(1, done.added, done.messages.joinToString())
+        assertEquals("myntra", store.state.settings.maps[g.sig]?.pl)
+        assertEquals("Net Settlement Amount", store.state.settings.maps[g.sig]?.lab?.get("f"))
+        val r = store.report(Sel()).first
+        assertEquals("Myntra", r.pn)
+        assertEquals(94309L + 60539 - 108309, r.sum.payout)
+        // a file with the same headings is read by itself now, and rows already added count once
+        val again = store.addFiles(listOf("myntra-march.csv" to plat("myntra-settlement.csv")))
+        assertEquals(1, again.added, again.messages.joinToString())
+        assertTrue(again.asks.isEmpty())
+        assertEquals(94309L + 60539 - 108309, store.report(Sel()).first.sum.payout)
+    }
+
+    @Test fun wrongReportSaysWhichToDownload() {
+        val store = emptyStore()
+        val fk = "Order Item ID,Order Id,SKU,Quantity,Order Date\n12345678901,OD123456789012345,SKU1,1,2025-03-01\n".toByteArray()
+        val add = store.addFiles(listOf("Orders.csv" to fk))
+        assertEquals(0, add.added)
+        assertTrue(add.asks.isEmpty())
+        assertTrue(add.messages.any { it.startsWith("Orders.csv is Flipkart’s orders report") }, add.messages.joinToString())
+    }
+
     @Test fun moneyAndAccess() {
         assertEquals("₹1,15,741", Money.rs(11574100))
         assertEquals("−₹5.50", Money.rs(-550, true))
@@ -221,5 +316,52 @@ class PnlTest {
         assertEquals(true, Access.of(Session("t", u), ServerConfig()).full)
         assertEquals(false, Access.of(Session("t", u), cfgOn).full)
         assertEquals(true, Access.of(Session("t", u.copy(paidUntil = System.currentTimeMillis() + 1000_000)), cfgOn).full)
+    }
+    // Meesho's words for another platform, the same as the website's platText (pnl.html)
+    @Test fun meeshoWordsForOtherPlatforms() {
+        val s = listOf(
+            "Meesho Profit & Loss",
+            "Money received from Meesho",
+            "Meesho charges",
+            "TCS deducted by Meesho",
+            "Paid by Meesho",
+            "It should match the Meesho credits in your bank for the same payment dates.",
+            "Meesho has not reversed the sale yet. Meesho pays every week.",
+            "Check it against Meesho’s monthly tax invoice before you file.",
+            "Meesho’s columns",
+            "PakkaBill · Meesho P&L report",
+            "Received from Meesho: ₹5",
+        )
+        assertEquals(
+            listOf(
+                "Amazon Profit & Loss",
+                "Money received from Amazon",
+                "Amazon charges",
+                "TCS deducted by Amazon",
+                "Paid by Amazon",
+                "It should match the Amazon credits in your bank for the same payment dates.",
+                "Amazon has not reversed the sale yet. Amazon pays every week.",
+                "Check it against Amazon’s monthly tax invoice before you file.",
+                "Amazon’s columns",
+                "PakkaBill · Amazon P&L report",
+                "Received from Amazon: ₹5",
+            ), s.map(Report(pn = "Amazon")::plat),
+        )
+        assertEquals(
+            listOf(
+                "Your platforms Profit & Loss",
+                "Money received from your platforms",
+                "Platform charges",
+                "TCS deducted by your platforms",
+                "Paid by your platforms",
+                "It should match the credits from your platforms in your bank for the same payment dates.",
+                "Your platforms have not reversed the sale yet. Your platforms pay every week.",
+                "Check it against the platforms’ monthly tax invoices before you file.",
+                "The platforms’ columns",
+                "PakkaBill · P&L report, all platforms",
+                "Received from your platforms: ₹5",
+            ), s.map(Report(pn = Report.ALL)::plat),
+        )
+        assertEquals(s, s.map(Report()::plat), "Meesho's numbers keep every word")
     }
 }

@@ -146,20 +146,121 @@ object Crop {
 
     /** Where a Meesho invoice starts under the label (the same words the label sorter stops at). */
     val STOP = Regex("tax\\s*invoice|\\binvoice\\b|bill\\s*to|ship\\s*to|sold\\s*by|original\\s*for|bill\\s*of\\s*supply", RegexOption.IGNORE_CASE)
+    /** Flipkart's invoice heading (its label itself says "Sold By" and the address) */
+    private val STOP_FK = Regex("^\\s*(tax\\s*invoice|bill\\s*of\\s*supply)\\b", RegexOption.IGNORE_CASE)
+    /** another courier's label: an invoice heading (not a field on the label such as "Invoice No"), with invoice words under it */
+    private val INV_HEAD = Regex("^\\s*(tax\\s*invoice|retail\\s*invoice|invoice|bill\\s*of\\s*supply)\\b(?!\\s*(no\\b|number\\b|date\\b|#|value\\b|amount\\b|amt\\b|id\\b|details\\b))", RegexOption.IGNORE_CASE)
+    private val INV_WORDS = Regex("invoice\\s*(no|number|date|#)|taxable|\\bigst\\b|\\bcgst\\b|\\bsgst\\b|\\bhsn\\b|grand\\s*total|total\\s*amount|place\\s+of\\s+supply", RegexOption.IGNORE_CASE)
+    private val AMZ_ORDER = Regex("\\b\\d{3}-\\d{7}-\\d{7}\\b")
+
+    /**
+     * Whose label page it is, from words only that platform prints (cropper.js platText, the same rule as
+     * the label sorter): "flipkart", "amazon" (Amazon's label page), "amazoninv" (Amazon's invoice page),
+     * "meesho", or "" for any other courier.
+     */
+    fun platText(txt: String): String {
+        val i = RegexOption.IGNORE_CASE
+        if (Regex("Tax\\s*Invoice\\s*/\\s*Bill\\s*of\\s*Supply\\s*/\\s*Cash\\s*Memo", i).containsMatchIn(txt) && AMZ_ORDER.containsMatchIn(txt)) return "amazoninv"
+        if (Regex("\\bSKU\\s*ID\\s*\\|\\s*Description\\b", i).containsMatchIn(txt) ||
+            (Regex("\\bHBD\\s*:").containsMatchIn(txt) && Regex("\\bCPD\\s*:").containsMatchIn(txt)) ||
+            (Regex("Ordered\\s+through", i).containsMatchIn(txt) && Regex("\\bOD\\d{12,}\\b").containsMatchIn(txt))) return "flipkart"
+        if (Regex("\\bOrder\\s*Id\\s*:?\\s*\\d{3}-\\d{7}-\\d{7}\\b", i).containsMatchIn(txt) || Regex("Sold\\s+on\\s*:?\\s*(www\\.)?amazon\\.in", i).containsMatchIn(txt)) return "amazon"
+        if (Regex("if\\s+undelivered,?\\s+return\\s+to|\\bmeesho\\b|product\\s+details", i).containsMatchIn(txt)) return "meesho"
+        return ""
+    }
+
+    /** A line of text on a page as shown: its words and its top in visual points (y down). */
+    data class TextLine(val str: String, val top: Double)
+
+    /** A piece of text as shown: from [x0] to [x1], its baseline [y] and top (visual points, y down), size [z]. */
+    data class Piece(val str: String, val top: Double, val x0: Double, val x1: Double, val y: Double, val z: Double)
+
+    /**
+     * The pieces on one row with only a small gap between them become one line (cropper.js runs), so
+     * "Tax" "Invoice" read one word at a time is "Tax Invoice". Pieces drawn over each other (bold made by
+     * drawing twice) stay apart.
+     */
+    fun runs(items: List<Piece>): List<TextLine> {
+        class Row(val y: Double, val z: Double) { val items = ArrayList<Piece>() }
+        val rows = ArrayList<Row>()
+        for (t in items.sortedWith(compareBy({ it.y }, { it.x0 }))) {
+            val r = rows.lastOrNull()
+            if (r != null && abs(t.y - r.y) <= 0.3 * maxOf(t.z, r.z)) r.items += t
+            else rows += Row(t.y, t.z).also { it.items += t }
+        }
+        class Cur(var str: String, var top: Double, var x1: Double, var z: Double)
+        val out = ArrayList<Cur>()
+        for (r in rows) {
+            var cur: Cur? = null
+            for (t in r.items.sortedBy { it.x0 }) {
+                val str = t.str.trim()
+                if (str.isEmpty()) continue
+                val c = cur
+                val z = maxOf(t.z, c?.z ?: 0.0)
+                val gap = if (c != null) t.x0 - c.x1 else 0.0
+                if (c != null && gap <= z && gap >= -0.5 * z) {
+                    c.str += (if (gap > 0.18 * z) " " else "") + str
+                    c.x1 = maxOf(c.x1, t.x1); c.top = minOf(c.top, t.top); c.z = z
+                } else {
+                    cur = Cur(str, t.top, t.x1, t.z).also { out += it }
+                }
+            }
+        }
+        return out.map { TextLine(it.str, it.top) }
+    }
+
+    /**
+     * Where the invoice under a label starts (cropper.js invoiceTop), or null. Meesho: any of its invoice
+     * words, as always. Flipkart: its "Tax Invoice" heading. Amazon's label page: nowhere (its invoice is
+     * a page of its own). Others: an invoice heading with invoice words under it, so a courier label's own
+     * "Ship To" or "Sold By" is never taken for an invoice. Only below the top 15% (a label above it).
+     */
+    fun invoiceTop(lines: List<TextLine>, plat: String, height: Double): Double? {
+        if (plat == "amazon" || plat == "amazoninv") return null
+        var best: Double? = null
+        for (l in lines) {
+            if (l.top <= height * 0.15 || (best != null && l.top >= best)) continue
+            val ok = when (plat) {
+                "meesho" -> STOP.containsMatchIn(l.str)
+                "flipkart" -> STOP_FK.containsMatchIn(l.str)
+                else -> INV_HEAD.containsMatchIn(l.str) && lines.any { m -> m.top > l.top + 2 && INV_WORDS.containsMatchIn(m.str) }
+            }
+            if (ok) best = l.top
+        }
+        return best
+    }
 
     /**
      * The top of the invoice on an upright page, in visual points: content below it is left out. [vh] when
-     * the page has no invoice, or no label above it (an invoice-only page).
+     * the page has no invoice, or no label above it (an invoice-only page). [plat]: [platText] of the page.
      */
-    fun invoiceTop(items: List<TextItem>, view: List<Double>, vh: Double): Double {
-        var limit = vh
-        for (t in items) {
-            if (!STOP.containsMatchIn(t.str)) continue
+    fun invoiceTop(items: List<TextItem>, view: List<Double>, vh: Double, plat: String = "meesho"): Double {
+        val ps = items.filter { it.str.isNotBlank() }.map { t ->
             val z = abs(t.transform[3]).takeIf { it > 0 } ?: 10.0
-            val top = view[3] - (t.transform[5] + z) - 2
-            if (top > vh * 0.15 && top < limit) limit = top
+            val x0 = t.transform[4] - view[0]
+            Piece(t.str, view[3] - (t.transform[5] + z) - 2, x0, x0 + maxOf(0.0, t.width), view[3] - t.transform[5], z)
         }
-        return limit
+        // Meesho's words one by one, as always; other labels by lines, so a heading of two words is found
+        // and a field such as "Invoice No" is not taken for one
+        val lines = if (plat == "meesho") ps.map { TextLine(it.str, it.top) } else runs(ps)
+        val top = invoiceTop(lines, plat, vh)
+        return if (top != null && top < vh) top else vh
+    }
+
+    /**
+     * A row of many short dashes across most of the width (cropper.js dashRow): Flipkart's line between
+     * its label and the invoice. [px]: ARGB pixels, [width] wide.
+     */
+    fun dashRow(px: IntArray, width: Int, y: Int, white: Int = WHITE): Boolean {
+        var segs = 0; var ink = 0; var first = -1; var last = -1; var prev = false
+        var i = y * width
+        for (x in 0 until width) {
+            val c = px[i++]
+            val k = ((c shr 16) and 255) < white || ((c shr 8) and 255) < white || (c and 255) < white
+            if (k) { ink++; if (first < 0) first = x; last = x; if (!prev) segs++ }
+            prev = k
+        }
+        return segs >= 12 && last - first >= width * 0.6 && ink.toDouble() / (last - first + 1) < 0.85
     }
 
     /** True when a cut rectangle is the page's own box (nothing to cut). */

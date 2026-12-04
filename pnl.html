@@ -4549,7 +4549,7 @@ details.more[open] > summary { margin-bottom: 10px; }
     var play = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor" opacity=".22"/><path d="M10 8.5v7l6-3.5z" fill="currentColor"/></svg>';
     return '<section class="hero' + (big ? ' big' : '') + (kpi ? ' has-kpi' : '') + '"><div class="hero-t"><p class="hero-k"><i aria-hidden="true"></i>PakkaBill Profit &amp; Loss</p>' +
       '<h1>Know your real profit</h1>' +
-      '<p class="hero-s">Every ' + (ONE() ? PN() : 'platform') + ' fee, return, RTO, GST and product cost taken out. Reconciled to the paisa.</p>' +
+      '<p class="hero-s">Every ' + (R && ONE() ? PN() : 'platform') + ' fee, return, RTO, GST and product cost taken out. Reconciled to the paisa.</p>' +
       '<div class="hero-acts">' + (big ? '<button class="hero-btn solid" data-act="tab" data-tab="data">Upload files</button>' : '') +
       '<button class="hero-btn" data-act="tab" data-tab="guide">' + play + 'How to use</button></div></div>' + kpi + '</section>';
   }
@@ -7267,8 +7267,8 @@ details.more[open] > summary { margin-bottom: 10px; }
   /* ---------- the steps ---------- */
   var STEPS = [
     { art: 'welcome',
-      en: ['What this tool does', 'Meesho shows you sales. PakkaBill shows your real profit: it takes the Meesho payment report and subtracts every fee, return, RTO, GST and your product cost. It takes about 2 minutes. Your files stay on your phone or computer.'],
-      hi: ['यह टूल क्या करता है', 'Meesho आपको बिक्री दिखाता है। PakkaBill आपका असली मुनाफ़ा दिखाता है: Meesho की payment report से हर फ़ीस, रिटर्न, RTO, GST और आपके प्रोडक्ट की लागत घटाकर। इसमें लगभग 2 मिनट लगते हैं। आपकी फ़ाइलें आपके फ़ोन या कंप्यूटर पर ही रहती हैं।'] },
+      en: ['What this tool does', 'Platforms show you sales. PakkaBill shows your real profit: it takes the payment report of Meesho, Amazon, Flipkart, Shopify or any other platform and subtracts every fee, return, RTO, GST and your product cost. It takes about 2 minutes. Your files stay on your phone or computer.'],
+      hi: ['यह टूल क्या करता है', 'प्लेटफ़ॉर्म आपको बिक्री दिखाते हैं। PakkaBill आपका असली मुनाफ़ा दिखाता है: Meesho, Amazon, Flipkart, Shopify या किसी भी प्लेटफ़ॉर्म की payment report से हर फ़ीस, रिटर्न, RTO, GST और आपके प्रोडक्ट की लागत घटाकर। इसमें लगभग 2 मिनट लगते हैं। आपकी फ़ाइलें आपके फ़ोन या कंप्यूटर पर ही रहती हैं।'] },
     { art: 'meesho',
       en: ['Step 1: Download the payment report from Meesho', 'Open the Meesho Supplier Panel (supplier.meesho.com) and log in. In the left menu open Payments. Choose the dates you want, for example the last 2 or 3 months, and tap Download. You get an Excel file with sheets like Order Payments and Ads Cost. Download every month you need; the same row in two files is counted only once.'],
       hi: ['स्टेप 1: Meesho से payment report डाउनलोड करें', 'Meesho Supplier Panel (supplier.meesho.com) खोलें और लॉग इन करें। बाईं ओर के मेन्यू में Payments खोलें। तारीखें चुनें, जैसे पिछले 2 या 3 महीने, और Download दबाएँ। आपको एक Excel फ़ाइल मिलेगी जिसमें Order Payments और Ads Cost जैसी शीट होती हैं। जितने महीने चाहिए सब डाउनलोड करें; एक ही लाइन दो फ़ाइलों में हो तो भी एक बार ही गिनी जाती है।'] },
@@ -7305,20 +7305,20 @@ details.more[open] > summary { margin-bottom: 10px; }
     ['Net sales', 'शुद्ध बिक्री', 'What buyers paid, less customer returns (includes GST).', 'ग्राहकों ने जो दिया, उसमें से रिटर्न घटाकर (GST सहित)।'],
     ['Net revenue', 'शुद्ध आय', 'Net sales without the GST you owe the government.', 'शुद्ध बिक्री में से सरकार को जाने वाला GST हटाकर।'],
     ['Cost of goods', 'माल की लागत', 'Your cost per piece × pieces shipped. Items back in stock are added back.', 'एक पीस की लागत × भेजे गए पीस। स्टॉक में लौटा माल वापस जोड़ा जाता है।'],
-    ['Meesho charges', 'Meesho के चार्ज', 'Commission, shipping, return shipping, platform and other fees Meesho cut from your payout.', 'कमीशन, शिपिंग, रिटर्न शिपिंग, प्लेटफ़ॉर्म और बाकी फ़ीस जो Meesho ने भुगतान से काटी।'],
-    ['TCS / TDS', 'TCS / TDS', 'Tax Meesho deducts: TCS under GST (0.5%), TDS under income tax (0.1%). You can claim both back.', 'Meesho जो टैक्स काटता है: GST में TCS (0.5%), इनकम टैक्स में TDS (0.1%)। दोनों वापस क्लेम कर सकते हैं।'],
+    ['Platform charges', 'प्लेटफ़ॉर्म के चार्ज', 'Commission, shipping, return shipping, platform and other fees Meesho, Amazon, Flipkart or another platform cut from your payout.', 'कमीशन, शिपिंग, रिटर्न शिपिंग, प्लेटफ़ॉर्म और बाकी फ़ीस जो Meesho, Amazon, Flipkart या दूसरे प्लेटफ़ॉर्म ने भुगतान से काटी।'],
+    ['TCS / TDS', 'TCS / TDS', 'Tax the platform deducts: TCS under GST (0.5%), TDS under income tax (0.1%). You can claim both back.', 'प्लेटफ़ॉर्म जो टैक्स काटता है: GST में TCS (0.5%), इनकम टैक्स में TDS (0.1%)। दोनों वापस क्लेम कर सकते हैं।'],
     ['RTO', 'RTO', 'Return to origin: the parcel came back without being delivered.', 'Return to origin: पार्सल डिलीवर हुए बिना वापस आ गया।'],
-    ['Customer return', 'कस्टमर रिटर्न', 'Delivered, then sent back by the buyer. Meesho takes the sale back and charges return shipping.', 'डिलीवर होने के बाद ग्राहक ने लौटाया। Meesho बिक्री वापस लेता है और रिटर्न शिपिंग चार्ज करता है।'],
+    ['Customer return', 'कस्टमर रिटर्न', 'Delivered, then sent back by the buyer. The platform takes the sale back and charges return shipping.', 'डिलीवर होने के बाद ग्राहक ने लौटाया। प्लेटफ़ॉर्म बिक्री वापस लेता है और रिटर्न शिपिंग चार्ज करता है।'],
     ['Exchange', 'एक्सचेंज', 'Delivered and swapped for another size or colour. It stays a sale.', 'डिलीवर होकर दूसरे साइज़ या रंग से बदला गया। यह बिक्री ही रहती है।'],
     ['Per piece / Pieces / Packing', 'Per piece / Pieces / Packing', 'Cost of one piece; pieces in one pack (combo); packing cost for one parcel.', 'एक पीस की लागत; एक पैक में पीस (combo); एक पार्सल की पैकिंग लागत।'],
-    ['Category', 'कैटेगरी', 'Read from the Meesho product name. Change it in Costs if it is wrong.', 'Meesho के प्रोडक्ट नाम से पढ़ी जाती है। गलत हो तो Costs में बदलें।'],
+    ['Category', 'कैटेगरी', 'Read from the product name in your reports. Change it in Costs if it is wrong.', 'आपकी रिपोर्ट के प्रोडक्ट नाम से पढ़ी जाती है। गलत हो तो Costs में बदलें।'],
     ['Break-even price', 'ब्रेक-ईवन कीमत', 'The selling price where a SKU makes zero profit. Red means you sell below it.', 'वह बिक्री कीमत जिस पर SKU में मुनाफ़ा शून्य है। लाल मतलब आप उससे कम में बेच रहे हैं।'],
     ['Not resellable', 'दोबारा बिकने लायक नहीं', 'A returned or RTO item that is damaged, used or wrong: its cost counts as a loss.', 'रिटर्न या RTO का माल जो खराब, इस्तेमाल हुआ या गलत है: उसकी लागत नुकसान में गिनी जाती है।']
   ];
 
   var UI = {
-    en: { title: 'How to use Meesho P&L', sub: 'From Meesho download to your real profit, step by step.', play: '▶ Play guide', pause: '⏸ Pause', prev: '‹ Back', next: 'Next ›', of: 'of', terms: 'What each option means', try: 'Try with sample data', upload: 'Go to Upload', voice: 'Read aloud' },
-    hi: { title: 'Meesho P&L कैसे इस्तेमाल करें', sub: 'Meesho से डाउनलोड से लेकर असली मुनाफ़े तक, स्टेप बाय स्टेप।', play: '▶ गाइड चलाएँ', pause: '⏸ रोकें', prev: '‹ पीछे', next: 'आगे ›', of: '/', terms: 'हर ऑप्शन का मतलब', try: 'सैंपल डेटा से देखें', upload: 'Upload पर जाएँ', voice: 'पढ़कर सुनाएँ' }
+    en: { title: 'How to use PakkaBill P&L', sub: 'From your payment report to your real profit, step by step.', play: '▶ Play guide', pause: '⏸ Pause', prev: '‹ Back', next: 'Next ›', of: 'of', terms: 'What each option means', try: 'Try with sample data', upload: 'Go to Upload', voice: 'Read aloud' },
+    hi: { title: 'PakkaBill P&L कैसे इस्तेमाल करें', sub: 'पेमेंट रिपोर्ट से लेकर असली मुनाफ़े तक, स्टेप बाय स्टेप।', play: '▶ गाइड चलाएँ', pause: '⏸ रोकें', prev: '‹ पीछे', next: 'आगे ›', of: '/', terms: 'हर ऑप्शन का मतलब', try: 'सैंपल डेटा से देखें', upload: 'Upload पर जाएँ', voice: 'पढ़कर सुनाएँ' }
   };
 
   function speak(text) {

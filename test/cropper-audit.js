@@ -110,6 +110,15 @@ eq(E.invoiceTop([L('Ship To:', 200), L('Sold By: X', 300)], '', 842, MEESHO_STOP
 eq(E.invoiceTop([L('Ship To:', 200), L('Tax Invoice', 500), L('Invoice No: 77', 520), L('HSN 6204', 560)], '', 842, MEESHO_STOP), 500, 'other courier: invoice heading with invoice words under it');
 eq(E.invoiceTop([L('Ship To:', 200), L('Tax Invoice', 500)], '', 842, MEESHO_STOP), null, 'other courier: a heading alone is not enough');
 eq(E.invoiceTop([L('Tax Invoice', 50), L('Invoice No: 77', 70)], '', 842, MEESHO_STOP), null, 'invoice-only page (heading at the top): no cut');
+eq(E.invoiceTop([L('Ship To:', 200), L('Invoice No: SR77', 300), L('Invoice Value: 499', 320), L('IGST 18%', 340)], '', 842, MEESHO_STOP), null, 'other courier: "Invoice No" and "Invoice Value" on the label are fields, not an invoice');
+// words one at a time, joined into lines
+const W = (str, x0, y, z = 10) => ({ str, top: y - z - 2, x0, x1: x0 + str.length * z * 0.5, y, z });
+const R = E.runs([W('Invoice', 58, 510), W('Tax', 40, 510), W('Order', 300, 510), W('Ship', 40, 200), W('To:', 64, 200.2), W('Invoice', 40, 530), W('No:', 78, 530), W('77', 98, 530)]);
+eq(R.map((l) => l.str).join(' | '), 'Ship To: | Tax Invoice | Order | Invoice No: 77', 'runs: words on a row join into lines; a far word stays apart');
+eq(E.invoiceTop(R, 'flipkart', 842, MEESHO_STOP), 498, 'Flipkart: "Tax" "Invoice" given one at a time is still the heading');
+eq(E.invoiceTop(R, '', 842, MEESHO_STOP), 498, 'other courier: the heading from words, with "Invoice No" under it');
+eq(E.runs([W('Tax Invoice', 40, 500), W('Tax Invoice', 40.5, 500)]).map((l) => l.str).join(' | '), 'Tax Invoice | Tax Invoice', 'runs: text drawn twice (bold) is not joined into one line');
+eq(E.runs([W('T', 40, 500), { ...W('ax', 45, 500), x0: 45.5 }]).map((l) => l.str).join(' | '), 'Tax', 'runs: letters given one at a time join without spaces');
 // a dashed line across the page, a solid line and a line of text
 function rowOf(w, segs) { const d = new Uint8ClampedArray(w * 4).fill(255); for (const [a, b] of segs) for (let x = a; x < b; x++) d[x * 4] = d[x * 4 + 1] = d[x * 4 + 2] = 0; return d; }
 const dashes = []; for (let x = 20; x < 380; x += 12) dashes.push([x, x + 6]);

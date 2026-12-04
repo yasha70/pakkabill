@@ -14,6 +14,7 @@ import org.mozilla.javascript.ScriptableObject
 class Hindi {
     private val scope: ScriptableObject
     private val tr: Function
+    private val names: Function
     private val memo = HashMap<String, String>()
     // the website's dictionary, for the common case of a whole label: no script run needed
     private val dict = HashMap<String, String>()
@@ -28,6 +29,7 @@ class Hindi {
             cx.evaluateString(scope, src, "hi.js", 1, null)
             val hi = scope.get("HI18N", scope) as Scriptable
             tr = hi.get("tr", hi) as Function
+            names = hi.get("names", hi) as Function
             val d = hi.get("dict", hi) as Scriptable
             for (id in d.ids) {
                 val k = id as? String ?: continue
@@ -57,6 +59,30 @@ class Hindi {
         if (memo.size > 5000) memo.clear()
         memo[s] = out
         return out
+    }
+
+    private var named = emptySet<String>()
+
+    /**
+     * The platforms in the seller's files, the names the seller gave too ("Myntra", "My website"):
+     * sentences that name one read as the same sentence about Meesho does (pnl-hi.js names).
+     */
+    @Synchronized
+    fun names(list: List<String>) {
+        val add = list.map { it.trim() }.filter { it.isNotEmpty() && it !in named }
+        if (add.isEmpty()) return
+        named = named + add
+        val cx = Context.enter()
+        try {
+            cx.setInterpretedMode(true)
+            cx.languageVersion = Context.VERSION_ES6
+            names.call(cx, scope, scope, arrayOf(cx.newArray(scope, add.toTypedArray<Any>())))
+        } catch (e: Exception) {
+            // a name that cannot be added stays in English in its sentences
+        } finally {
+            Context.exit()
+        }
+        memo.clear()
     }
 
     /** The same as the website's tr() when the whole text is a dictionary key; null otherwise. */

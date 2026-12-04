@@ -1,0 +1,8 @@
+Name,Email,Financial Status,Paid at,Fulfillment Status,Fulfilled at,Accepts Marketing,Currency,Subtotal,Shipping,Taxes,Total,Discount Code,Discount Amount,Shipping Method,Created at,Lineitem quantity,Lineitem name,Lineitem price,Lineitem compare at price,Lineitem sku,Lineitem requires shipping,Lineitem taxable,Lineitem fulfillment status,Billing Name,Shipping Province,Cancelled at,Payment Method,Refunded Amount,Id,Lineitem discount,Shipping Province Name
+#1001,,paid,2025-03-02 10:00:00 +0530,fulfilled,2025-03-03 11:00:00 +0530,,INR,1300,50,64.29,1350,,0,,2025-03-01 09:00:00 +0530,2,Black Tee,500,,TEE-BLK,,,,,,,"Razorpay Secure (UPI, Cards, Wallets, NetBanking)",0,,0,Maharashtra
+#1001,,,,,,,,,,,,,,,,1,Red Cap,300,,CAP-RED,,,,,,,,,,0,
+#1002,,refunded,2025-03-04 10:00:00 +0530,fulfilled,,,INR,500,0,23.81,500,,0,,2025-03-04 09:00:00 +0530,1,Black Tee,500,,TEE-BLK,,,,,,,"Razorpay Secure (UPI, Cards, Wallets, NetBanking)",500,,0,Maharashtra
+#1003,,partially_refunded,2025-03-05 10:00:00 +0530,fulfilled,,,INR,300,0,14.29,300,,0,,2025-03-05 09:00:00 +0530,1,Red Cap,300,,CAP-RED,,,,,,,"Razorpay Secure (UPI, Cards, Wallets, NetBanking)",30,,0,Maharashtra
+#1004,,pending,,fulfilled,2025-03-08 10:00:00 +0530,,INR,800,0,38.1,800,,0,,2025-03-06 09:00:00 +0530,1,Linen Shirt,800,,SHIRT-LIN,,,,,,,Cash on Delivery (COD),0,,0,Maharashtra
+#1005,,pending,,unfulfilled,,,INR,600,0,0,600,,0,,2025-03-20 09:00:00 +0530,1,Kurta,600,,KURTA-1,,,,,,,Cash on Delivery (COD),0,,0,Maharashtra
+#1006,,voided,,unfulfilled,,,INR,400,0,0,400,,0,,2025-03-21 09:00:00 +0530,1,Scarf,400,,SCARF-1,,,,,,2025-03-21 12:00:00 +0530,"Razorpay Secure (UPI, Cards, Wallets, NetBanking)",0,,0,Maharashtra

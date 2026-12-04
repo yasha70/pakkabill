@@ -8,6 +8,7 @@ import com.pakkabill.app.labels.CropController
 import com.pakkabill.app.labels.LabelsController
 import com.pakkabill.app.lens.LensController
 import com.pakkabill.app.listing.ListingController
+import com.pakkabill.app.lowship.FitController
 import com.pakkabill.app.lowship.LowshipController
 import com.pakkabill.core.bill.BillData
 import java.io.File
@@ -15,8 +16,8 @@ import kotlinx.coroutines.CoroutineScope
 
 /**
  * The website's other tools in the app, each made the first time it is opened (so the app starts as
- * fast as before): Labels & packing chart, the Label cropper, GSTR-1, Low shipping image, Meesho listing, Meesho Lens and
- * Auto listing.
+ * fast as before): Labels & packing chart, the Label cropper, GSTR-1, Product photos (fit every platform, low shipping
+ * on Meesho), Meesho listing, Meesho Lens and Auto listing.
  */
 class AppTools(context: Context, scope: CoroutineScope, bills: () -> BillData) {
     private val app = context.applicationContext
@@ -24,6 +25,7 @@ class AppTools(context: Context, scope: CoroutineScope, bills: () -> BillData) {
     val cropper by lazy { CropController(app, scope, PrefsKeyValue(app, "crop")) }
     val gstr1 by lazy { Gstr1Controller(scope, PrefsKeyValue(app, "gstr1"), bills) }
     val lowship by lazy { LowshipController(scope, PrefsKeyValue(app, "lowship")) }
+    val fit by lazy { FitController(scope, PrefsKeyValue(app, "fit")) }
     val lens by lazy { LensController(scope, PrefsKeyValue(app, "lens")) }
     val autolist by lazy { AutoListController(File(app.filesDir, "autolist"), scope, PrefsKeyValue(app, "autolist")) }
     val listing by lazy { ListingController(File(app.filesDir, "listing"), scope, PrefsKeyValue(app, "listing")) { shopLine(bills()) } }
@@ -36,6 +38,7 @@ class AppTools(context: Context, scope: CoroutineScope, bills: () -> BillData) {
             "gstr1" -> gstr1.add(files)
             "g1check" -> gstr1.check(files)
             "lowship" -> lowship.addPhotos(files)
+            "fit" -> fit.addPhotos(files)
             "listing-template" -> files.firstOrNull()?.let { (n, b) -> listing.setTemplate(n, b) }
             "listing-photos" -> listing.addPhotos(files)
             "listing-links" -> files.firstOrNull()?.let { (n, b) -> listing.linksFile(n, b) }

@@ -44,6 +44,7 @@ class EnginesTest {
     private fun q(s: String) = "'" + s.replace("\\", "\\\\").replace("'", "\\'") + "'"
 
     @Test fun labelsEngineMatchesWebsite() { audit("labels-audit.js", "labels") }
+    @Test fun labelsOfOtherPlatformsMatchWebsite() { audit("labels-platforms-audit.js", "labels") }
     @Test fun gstr1CheckerMatchesWebsite() { audit("gstr1-audit.js", "g1check") }
     @Test fun gstr1PageMatchesWebsite() { audit("gstr1view-audit.js", "g1check", "g1view") }
     @Test fun autoListingMatchesWebsite() { audit("autolist-audit.js", "listcore") }

@@ -58,8 +58,8 @@ import kotlinx.coroutines.launch
    transaction number, where a UPI app can hand the number back. */
 
 private val PERKS = listOf(
-    "Full Meesho profit and loss report: statement, returns and RTO, GST, profit by SKU and category",
-    "Order-by-order reconcile with every Meesho payment, overdue and recoveries",
+    "Full profit and loss report for Meesho, Amazon, Flipkart, Shopify and more: statement, returns and RTO, GST, profit by SKU and category",
+    "Order-by-order reconcile with every payment, overdue and recoveries",
     "Download the P&L as PDF and Excel, share it with your CA",
     "Unlimited bills, up to 10 shops and cloud backup on the PakkaBill website",
     "GSTR-1 JSON from Meesho, Amazon and Flipkart reports",

@@ -51,16 +51,16 @@ class HomeActs(
 private class MainTool(val key: String, val icon: ImageVector, val title: String, val sub: String, val primary: Boolean = false)
 
 private val MAIN = listOf(
-    MainTool("pl", PbIcons.Rupee, "Check my profit", "Profit & Loss from Meesho’s payment report", primary = true),
+    MainTool("pl", PbIcons.Rupee, "Check my profit", "Profit & Loss from Meesho, Amazon, Flipkart or Shopify reports", primary = true),
     MainTool("newbill", PbIcons.Plus, "New bill", "GST invoice or estimate"),
     MainTool("labels", PbIcons.Tag, "Sort labels", "Packing chart and labels in one PDF"),
-    MainTool("lowship", PbIcons.Image, "Low shipping photo", "Find the photo Meesho charges less for"),
+    MainTool("lowship", PbIcons.Image, "Product photos", "Photos that fit every platform, and low shipping on Meesho"),
 )
 
 private val TRUST = listOf(
-    Triple(PbIcons.Lock, "Your files stay with you", "Meesho reports are read on your own phone. They are not uploaded to us."),
+    Triple(PbIcons.Lock, "Your files stay with you", "Your reports are read on your own phone. They are not uploaded to us."),
     Triple(PbIcons.Shield, "No ads. Never sold.", "We never sell your data, show no ads and use no outside tracking."),
-    Triple(PbIcons.Chart, "Checked to the paisa", "Your profit is matched to what Meesho paid you. GST is worked out by the rules."),
+    Triple(PbIcons.Chart, "Checked to the paisa", "Your profit is matched to what each platform paid you. GST is worked out by the rules."),
     Triple(PbIcons.Headset, "Real help", "Step-by-step help in English and Hindi, or write to our team."),
 )
 
@@ -115,7 +115,7 @@ private fun Hello(shop: String, fresh: Boolean) {
         }
         Spacer(Modifier.height(5.dp))
         Txt(
-            if (fresh) "Know your real profit on Meesho, make GST bills and sort labels. Free to start, no sign-up needed." else "What would you like to do today?",
+            if (fresh) "Know your real profit on Meesho, Amazon, Flipkart and more, make GST bills and sort labels. Free to start, no sign-up needed." else "What would you like to do today?",
             size = 14.5.sp, color = h.ink2,
         )
     }
@@ -147,7 +147,7 @@ private fun MainCard(m: MainTool, onClick: () -> Unit) {
 @Composable
 private fun SecHead(s: String) = Txt(s, size = 13.sp, weight = FontWeight.Bold, color = LocalHues.current.ink3, upper = true)
 
-/** Your numbers: the Meesho profit the P&L last showed for the seller's own files, billed this month and money to collect. */
+/** Your numbers: the profit the P&L last showed for the seller's own files, billed this month and money to collect. */
 @Composable
 private fun Numbers(own: Report?, bills: BillData, acts: HomeActs) {
     val h = LocalHues.current
@@ -157,7 +157,9 @@ private fun Numbers(own: Report?, bills: BillData, acts: HomeActs) {
     val cells = ArrayList<Num>()
     if (own != null) {
         val np = own.sum.NP
-        cells += Num(if (np < 0) "Meesho loss" else "Meesho profit", rs(np, true), own.per.label, if (np < 0) h.neg else h.pos, "pl")
+        // named by the platform when the files have one ("Amazon profit"), or plain "Profit" for several
+        val word = if (np < 0) "loss" else "profit"
+        cells += Num(if (own.many) t(word.replaceFirstChar { it.uppercase() }) else own.pn + " " + t(word), rs(np, true), own.per.label, if (np < 0) h.neg else h.pos, "pl", raw = true)
     }
     if (bills.invoices.isNotEmpty()) {
         val s = remember(bills.invoices) { BillStore.stats(bills.invoices) }
@@ -175,7 +177,7 @@ private fun Numbers(own: Report?, bills: BillData, acts: HomeActs) {
             }
         }
     }
-    if (own != null) Txt("Meesho profit is what Profit & Loss shows for your own reports.", size = 12.5.sp, color = h.ink3, modifier = Modifier.padding(horizontal = 2.dp))
+    if (own != null) Txt((if (own.many) "Profit" else own.pn + " profit") + " is what Profit & Loss shows for your own reports.", size = 12.5.sp, color = h.ink3, modifier = Modifier.padding(horizontal = 2.dp))
 }
 
 /** Safe to use: four plain facts from the privacy policy, who runs PakkaBill, and the policies. */

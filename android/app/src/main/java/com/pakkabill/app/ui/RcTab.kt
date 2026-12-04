@@ -38,12 +38,12 @@ val RC_LABEL = mapOf(
     "transit" to "In transit", "returned" to "Customer returns", "rto" to "RTO and lost", "cancelled" to "Cancelled", "adjust" to "Adjustment only",
     "older" to "Before these files", "other" to "Other",
 )
-private fun bucketHelp(b: String, d: Int) = when (b) {
-    "all" -> "Every sub order in your files. The amount is what Meesho paid for it, all payment rows added up."
+private fun bucketHelp(b: String, d: Int, r: com.pakkabill.core.Report) = when (b) {
+    "all" -> if (r.meesho) "Every sub order in your files. The amount is what Meesho paid for it, all payment rows added up." else "Every order in your files. The amount is what ${r.who} paid for it, all payment rows added up."
     "issues" -> "Recoveries, rows that do not add up, negative payouts, paid-but-cancelled orders and overdue payments."
-    "settled" -> "Orders with a sale settlement from Meesho."
+    "settled" -> "Orders with a sale settlement from ${r.who}."
     "awaiting" -> "Delivered orders with no payment yet, still inside the normal payment window."
-    "overdue" -> "Delivered orders placed more than $d days before your latest payment date, still without a payment. Raise a ticket with Meesho if it is not in the next payout."
+    "overdue" -> "Delivered orders placed more than $d days before your latest payment date, still without a payment. Raise a ticket with ${r.who} if it is not in the next payout."
     "transit" -> "Shipped orders not delivered yet."
     "returned" -> "Customer returns. They count as back in stock; mark any that came back damaged, used or wrong as Not resellable."
     "rto" -> "Parcels that came back undelivered, and lost parcels. Mark whether each item went back into stock."
@@ -65,17 +65,17 @@ class RcState(val b: String, val q: String, val rows: List<OrderRow>, val setB: 
 /** The bucket actually shown: a chosen bucket that is now empty falls back to all orders. */
 fun rcBucket(r: com.pakkabill.core.Report, b: String) = if (b != "all" && (r.reconcile[b]?.n ?: 0) == 0) "all" else b
 
-/** The orders in bucket [b] that match the search [q] (sub order number or SKU). */
+/** The orders in bucket [b] that match the search [q] (order number, as the platform gives it or PakkaBill's, or SKU). */
 fun rcRows(r: com.pakkabill.core.Report, b: String, q: String): List<OrderRow> {
     val qq = q.trim().uppercase()
-    return r.orders.filter { o -> (b == "all" || (if (b == "issues") o.issue else o.b == b)) && (qq.isEmpty() || o.id.uppercase().contains(qq) || o.sku.uppercase().contains(qq)) }
+    return r.orders.filter { o -> (b == "all" || (if (b == "issues") o.issue else o.b == b)) && (qq.isEmpty() || o.shown.uppercase().contains(qq) || o.id.uppercase().contains(qq) || o.sku.uppercase().contains(qq)) }
 }
 
 /** The Reconcile tab as a lazy list: one row per order, however many there are. */
 fun LazyListScope.rcTab(ui: PnlUi, x: Access, st: RcState, setMark: (String, String) -> Unit, go: Go, panes: Panes) {
     val r = ui.report
     if (!ui.hasData || r == null || r.empty) { plTab(ui, x, emptySet(), go, panes); return }
-    if (!(ui.sample || x.full)) { block("lock") { LockBox("rc", x, go) }; return }
+    if (!(ui.sample || x.full)) { block("lock") { LockBox("rc", x, go, r) }; return }
     val counts = r.reconcile
     val b = rcBucket(r, st.b)
     val rows = st.rows
@@ -86,8 +86,8 @@ fun LazyListScope.rcTab(ui: PnlUi, x: Access, st: RcState, setMark: (String, Str
                 Chip(RC_LABEL[k]!!, if (k == "all") r.orders.size else counts[k]?.n, on = b == k, alert = k == "issues" || k == "overdue") { st.setB(k) }
             }
         }
-        Small(bucketHelp(b, ui.state.settings.overdueDays))
-        Inp(st.q, {}, placeholder = "Search sub order number or SKU", onChange = { st.setQ(it) })
+        Small(bucketHelp(b, ui.state.settings.overdueDays, r))
+        Inp(st.q, {}, placeholder = if (r.meesho) "Search sub order number or SKU" else "Search order number or SKU", onChange = { st.setQ(it) })
         if (rows.isEmpty()) Sheet { Small("No orders match.") }
         else {
             val sum = rows.sumOf { if (it.hasPay) it.f else it.est }
@@ -106,7 +106,7 @@ fun LazyListScope.rcTab(ui: PnlUi, x: Access, st: RcState, setMark: (String, Str
                     drawRect(h.rule, Offset(size.width - w, 0f), Size(w, size.height))
                     if (i == last) drawRect(h.rule, Offset(0f, size.height - w), Size(size.width, w))
                 },
-            ) { OrdRow(rows[i], setMark) }
+            ) { OrdRow(rows[i], setMark, r.many) }
         }
     }
     if (r.payouts.isNotEmpty()) block("payouts") {
@@ -121,19 +121,27 @@ fun LazyListScope.rcTab(ui: PnlUi, x: Access, st: RcState, setMark: (String, Str
                     )
                 },
             )
-            Small("Match each net amount with the Meesho credit in your bank statement. The transaction ID helps you find it.", Modifier.padding(top = 8.dp))
+            Small(
+                (if (r.meesho) "Match each net amount with the Meesho credit in your bank statement." else "Match each net amount with the credit from ${r.who} in your bank statement.") +
+                    " The transaction ID helps you find it.",
+                Modifier.padding(top = 8.dp),
+            )
         }
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun OrdRow(o: OrderRow, setMark: (String, String) -> Unit) {
+private fun OrdRow(o: OrderRow, setMark: (String, String) -> Unit, many: Boolean = false) {
     val h = LocalHues.current
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp)) {
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
-                Txt(o.id, weight = FontWeight.Bold, raw = true)
+                // the order number the seller knows; whose order it is when the files have several platforms
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Txt(o.shown, weight = FontWeight.Bold, raw = true, modifier = Modifier.weight(1f, fill = false))
+                    if (many) { Spacer(Modifier.width(6.dp)); Tag(o.plat.ifEmpty { "Meesho" }, raw = true) }
+                }
                 Txt(listOf(o.sku, o.pn).filter { it.isNotBlank() }.joinToString(", "), size = 14.4.sp, color = h.ink2, maxLines = 1, raw = true)
             }
             Spacer(Modifier.width(10.dp))

@@ -49,7 +49,7 @@ fun ExpTab(ui: PnlUi, go: Go, add: (Expense) -> Unit, remove: (String) -> Unit, 
     DemoBar(ui.sample, go.endDemo)
     Sheet {
         H2("Other business expenses", Modifier.padding(bottom = 6.dp))
-        Muted("Costs outside Meesho’s report. A monthly amount is spread by day, so half a month counts half.")
+        Muted(if (ui.report?.takeIf { !it.empty }?.meesho != false) "Costs outside Meesho’s report. A monthly amount is spread by day, so half a month counts half." else "Costs outside the platforms’ reports. A monthly amount is spread by day, so half a month counts half.")
         Spacer(Modifier.height(10.dp))
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Field("What for") { Inp(name, {}, placeholder = "Rent, packing help, internet", onChange = { name = it.take(60) }) }
@@ -110,7 +110,7 @@ fun SetTab(ui: PnlUi, lang: String, theme: String, go: Go, acts: SetActs) {
             Field("GSTIN") { Inp(st.gstin, { acts.save(st.copy(gstin = it.uppercase().filter { c -> c.isLetterOrDigit() }.take(15))); acts.say("Saved") }, placeholder = "Optional") }
             Check(st.gstReg, { acts.save(st.copy(gstReg = it)) }, "I am registered under GST",
                 "Turn this off if you sell with a Meesho Enrolment ID instead of a GSTIN. Then GST is not split out and charges count including GST.")
-            Field("TCS and TDS deducted by Meesho") {
+            Field("TCS and TDS deducted by " + (ui.report?.takeIf { !it.empty }?.who ?: "Meesho")) {
                 Select(listOf("claim" to t("I claim them back"), "expense" to t("Count them as an expense")), st.taxCredits, { acts.save(st.copy(taxCredits = it)) }, raw = true)
             }
             Field("GST rate when the file has none (%)") {
@@ -132,6 +132,7 @@ fun SetTab(ui: PnlUi, lang: String, theme: String, go: Go, acts: SetActs) {
             Small("Mark each return or RTO in Reconcile to override these.")
         }
     }
+    OtherPlats(ui, acts)
     Sheet {
         H2("Backup", Modifier.padding(bottom = 8.dp))
         Muted("Download your costs, expenses, return marks and settings as a file, or restore them on another device.")
@@ -164,3 +165,60 @@ fun SetTab(ui: PnlUi, lang: String, theme: String, go: Go, acts: SetActs) {
         )
     }
 }
+
+/**
+ * Shopify's costs that its orders export does not have, and the columns picked for other platforms'
+ * layouts (pnl.html otherPlats). Shown once the files or the settings have them.
+ */
+@Composable
+private fun OtherPlats(ui: PnlUi, acts: SetActs) {
+    val st = ui.state.settings
+    val shop = ui.report?.plats.orEmpty().any { it.k == "shopify" } || st.gwPct != 0.0 || st.shipOwn != 0.0
+    if (shop) Sheet {
+        H2("Shopify costs", Modifier.padding(bottom = 8.dp))
+        Small("Shopify’s orders export has no payment gateway or courier charges. Enter them and they are taken from each order. Leave the gateway fee at 0 if you upload Shopify Payments payouts, which have the exact fees.")
+        Spacer(Modifier.height(12.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Field("Payment gateway fee (% of prepaid orders)") {
+                Inp(plainNum(st.gwPct), { v ->
+                    val n = if (v.isBlank()) 0.0 else cleanNum(v)
+                    if (n == null || n < 0 || n > 10) acts.say("Enter a valid number") else { acts.save(st.copy(gwPct = n)); acts.say("Saved") }
+                }, keyboard = KeyboardType.Decimal)
+            }
+            Field("Courier cost per parcel (₹)") {
+                Inp(plainNum(st.shipOwn), { v ->
+                    val n = if (v.isBlank()) 0.0 else cleanNum(v)
+                    if (n == null || n < 0 || n > 2000) acts.say("Enter a valid number") else { acts.save(st.copy(shipOwn = n)); acts.say("Saved") }
+                }, keyboard = KeyboardType.Decimal)
+            }
+        }
+    }
+    if (st.maps.isNotEmpty()) Sheet {
+        H2("Other platforms’ columns", Modifier.padding(bottom = 8.dp))
+        Small("The columns you picked for these files. Forget one to pick them again when you add the file.")
+        Spacer(Modifier.height(6.dp))
+        val h = LocalHues.current
+        st.maps.entries.forEachIndexed { i, (k, m) ->
+            if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(h.rule))
+            Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Txt(m.name.ifBlank { t("Platform") }, weight = FontWeight.Bold, raw = true)
+                    val cols = listOf("id" to "order number", "pd" to "date", "f" to "amount paid", "s" to "sale")
+                        .mapNotNull { (f, w) -> m.lab[f]?.takeIf { it.isNotBlank() }?.let { t(w) + " “" + it + "”" } }
+                    if (cols.isNotEmpty()) Small(cols.joinToString(", "), raw = true)
+                }
+                Spacer(Modifier.width(10.dp))
+                Btn("Forget", {
+                    acts.save(st.copy(maps = st.maps - k))
+                    acts.say("Forgotten. Add a file of that layout again to pick its columns.")
+                }, small = true)
+            }
+        }
+    }
+}
+
+/** A setting's number as typed: "2.5", "40", "0". */
+private fun plainNum(v: Double): String = if (v == Math.floor(v) && !v.isInfinite()) v.toLong().toString() else v.toString()
+
+/** A number the seller typed ("₹ 1,200.50", "2.5%"), or null. */
+private fun cleanNum(v: String): Double? = v.replace(Regex("[₹,%\\s]"), "").toDoubleOrNull()?.takeIf { it.isFinite() }

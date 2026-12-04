@@ -11,7 +11,9 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.media.ExifInterface
+import com.pakkabill.core.lowship.FitRule
 import com.pakkabill.core.lowship.PBox
+import com.pakkabill.core.lowship.ShipFit
 import com.pakkabill.core.lowship.ShipPixels
 import com.pakkabill.core.lowship.Tweak
 import java.io.ByteArrayInputStream
@@ -28,6 +30,8 @@ import kotlin.math.sin
 class ShipPhoto(
     val name: String, val bytes: ByteArray, val mime: String, val src: Bitmap, val origW: Int, val origH: Int,
     val bg: IntArray, val cut: Bitmap?, val box: PBox?, val fill: Double?,
+    /** how much of the photo's border is the background colour (plain background: 0.6 or more) */
+    val uniform: Double = 0.0,
 ) {
     private val backdrops = HashMap<String, Bitmap>()
     /** The cut-out product on a plain colour, same size and place. */
@@ -91,7 +95,7 @@ object ShipRender {
         val px = IntArray(sw * sh).also { small.getPixels(it, 0, sw, 0, 0, sw, sh) }
         if (small !== src) small.recycle()
         val a = ShipPixels.analyze(sw, sh, px, strength)
-        val m = a.mask ?: return ShipPhoto(name, bytes, mime, src, ow, oh, a.bg, null, null, null)
+        val m = a.mask ?: return ShipPhoto(name, bytes, mime, src, ow, oh, a.bg, null, null, null, a.uniform)
         val cw = src.width; val ch = src.height
         val d = IntArray(cw * ch).also { src.getPixels(it, 0, cw, 0, 0, cw, ch) }
         val fx = cw.toDouble() / sw; val fy = ch.toDouble() / sh
@@ -110,7 +114,7 @@ object ShipRender {
         }
         val cut = Bitmap.createBitmap(d, cw, ch, Bitmap.Config.ARGB_8888)
         val box = PBox(floor(a.box.x * fx).toInt(), floor(a.box.y * fy).toInt(), Math.ceil(a.box.w * fx).toInt(), Math.ceil(a.box.h * fy).toInt())
-        return ShipPhoto(name, bytes, mime, src, ow, oh, a.bg, cut, box, ShipPixels.fillOf(a.box, sw, sh))
+        return ShipPhoto(name, bytes, mime, src, ow, oh, a.bg, cut, box, ShipPixels.fillOf(a.box, sw, sh), a.uniform)
     }
 
     private fun rgb(c: List<Int>?) = c?.let { Color.rgb(it[0], it[1], it[2]) }
@@ -250,6 +254,50 @@ object ShipRender {
         x.restore()
     }
 
+    /**
+     * The photo made for platform [r] (lowship.js renderFit): the cut-out product in the middle, on
+     * white or its own plain background, as big as [r] asks; on a busy photo the whole photo, trimmed a
+     * little or with space round it. [scale]: the working copy against the real photo (1 or less), so
+     * the photo is never made bigger than the real one allows.
+     */
+    fun fit(ph: ShipPhoto, r: FitRule, scale: Double): FitDrawn {
+        val cut = ph.cut
+        val box = ph.box
+        fun at(w: Int, h: Int) = if (cut != null && box != null) ShipFit.place(box, cut.width, cut.height, w, h, r.fill) else ShipFit.frame(ph.src.width, ph.src.height, w, h)
+        val t = ShipFit.scale(r, at(r.w, r.h).k * scale)
+        val w = (r.w * t).roundToInt().coerceAtLeast(1)
+        val h = (r.h * t).roundToInt().coerceAtLeast(1)
+        val p = at(w, h)
+        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val x = Canvas(out)
+        val bg = if (r.white.isNotEmpty()) ShipPixels.BACKDROPS.getValue("white") else ph.bg
+        x.drawColor(Color.rgb(bg[0], bg[1], bg[2]))
+        val from = Rect(p.sx.roundToInt(), p.sy.roundToInt(), (p.sx + p.sw).roundToInt(), (p.sy + p.sh).roundToInt())
+        val to = RectF(p.dx.toFloat(), p.dy.toFloat(), (p.dx + p.dw).toFloat(), (p.dy + p.dh).toFloat())
+        x.drawBitmap(cut ?: ph.src, from, to, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
+        return FitDrawn(out, if (cut != null) "cut" else p.mode, p.k * scale, if (cut != null) p.fill else null)
+    }
+
+    /**
+     * A JPEG within the platform's file weight (at most 2 MB, so uploads stay quick), a little heavier
+     * where a guide asks for a least weight (lowship.js jpegFit).
+     */
+    fun jpegFit(b: Bitmap, r: FitRule): ByteArray {
+        val (least, most) = ShipFit.weight(r)
+        fun enc(q: Double): ByteArray = ByteArrayOutputStream().also { b.compress(Bitmap.CompressFormat.JPEG, (q * 100).roundToInt(), it) }.toByteArray()
+        var out = ByteArray(0)
+        for (q in listOf(0.92, 0.88, 0.84, 0.8, 0.74, 0.68, 0.6)) {
+            out = enc(q)
+            if (out.size <= most) break
+        }
+        if (least > 0 && out.size < least) for (q in listOf(0.96, 0.99)) {
+            val m = enc(q)
+            if (m.size <= most) out = m
+            if (out.size >= least) break
+        }
+        return out
+    }
+
     /** A JPEG under about 1 MB, starting at the version's quality (lowship.js jpeg). */
     fun jpeg(b: Bitmap, q0: Double?): ByteArray {
         val start = q0 ?: 0.92
@@ -270,3 +318,6 @@ object ShipRender {
         return if (k >= 1) b.copy(Bitmap.Config.ARGB_8888, false) else Bitmap.createScaledBitmap(b, (b.width * k).roundToInt().coerceAtLeast(1), (b.height * k).roundToInt().coerceAtLeast(1), true)
     }
 }
+
+/** A platform's version as drawn: the picture, how the photo was fitted, how much it was enlarged, the product's share. */
+class FitDrawn(val bitmap: Bitmap, val mode: String, val up: Double, val fill: Double?)
