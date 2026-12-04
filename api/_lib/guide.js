@@ -319,7 +319,7 @@ const ARTICLES = [
   {
     id: 'not_supported', related: ['items', 'backup', 'pnl'], topic: 'help', title: 'Stock, purchases and staff logins',
     q: ['stock', 'inventory', 'purchase', 'purchase bill', 'expense', 'kharcha', 'supplier bill', 'staff', 'employee', 'multiple users', 'two users', 'multi user', 'godown', 'ledger account', 'khata'],
-    text: () => 'PakkaBill is a sales billing app: it does not track stock, purchase bills or staff logins yet. Items keep your price, HSN and GST; Parties show what each buyer was billed. Meesho sellers can add rent, packing and other costs in Meesho P&L → Expenses. To use the same bills on two devices, move them with Download backup / Restore from backup on the Shop page. Tell us which one you need most using "Talk to a person"; it helps us decide what to build next.',
+    text: () => 'PakkaBill is a sales billing app: it does not track stock, purchase bills or staff logins yet. Items keep your price, HSN and GST; Parties show what each buyer was billed. Online sellers can add rent, packing and other costs in Profit & Loss → Expenses. To use the same bills on two devices, move them with Download backup / Restore from backup on the Shop page. Tell us which one you need most using "Talk to a person"; it helps us decide what to build next.',
     actions: [],
   },
   {
