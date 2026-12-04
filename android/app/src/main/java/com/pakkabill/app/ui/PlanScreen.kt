@@ -62,7 +62,7 @@ private val PERKS = listOf(
     "Order-by-order reconcile with every payment, overdue and recoveries",
     "Download the P&L as PDF and Excel, share it with your CA",
     "Unlimited bills, up to 10 shops and cloud backup on the PakkaBill website",
-    "GSTR-1 JSON from Meesho, Amazon and Flipkart reports",
+    "GSTR-1 JSON from Meesho, Amazon, Flipkart and any other platform's reports",
 )
 
 private fun dateOf(t: Long) = java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.ENGLISH).format(java.util.Date(t))

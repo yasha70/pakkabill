@@ -85,6 +85,7 @@ import com.pakkabill.app.pnl.PnlController
 import com.pakkabill.app.bill.BillController
 import com.pakkabill.app.tools.AppTools
 import com.pakkabill.app.ui.tools.LabelActs
+import com.pakkabill.app.ui.tools.G1ColumnPicker
 import com.pakkabill.app.ui.tools.gstr1Tab
 import com.pakkabill.app.ui.tools.LensPanel
 import com.pakkabill.app.ui.tools.MeeshoWeb
@@ -500,6 +501,9 @@ fun Root(pnl: PnlController, account: AccountController, bills: BillController, 
 
     if (pickDates) report?.let { r -> DateRange(r, { pickDates = false }) { a, b -> pickDates = false; pnl.select(Sel(mode = "custom", from = a, to = b, basis = r.per.basis, pl = r.pl.ifEmpty { null })) } }
     asks.firstOrNull()?.let { a -> key(a) { ColumnPicker(a, { name, cols -> pnl.answerAsk(name, cols) }, { pnl.skipAsk() }) } }
+    // GSTR-1: any other platform's sales report, by its columns
+    val g1asks by tools.gstr1.asks.collectAsState()
+    g1asks.firstOrNull()?.let { a -> key(a) { G1ColumnPicker(tools.gstr1, a) } }
     // "Log in or sign up free" opens the account screen; it closes by itself once logged in
     LaunchedEffect(askLogin) { if (askLogin) { accountOpen = true; askLogin = false } }
     var wasIn by remember { mutableStateOf(acct.loggedIn) }

@@ -18,6 +18,7 @@ on:
       - 'index.html'
       - 'gstr1check.js'
       - 'gstr1view.js'
+      - 'gstr1map.js'
       - 'lowship.js'
       - 'listing.js'
       - 'autolist.js'

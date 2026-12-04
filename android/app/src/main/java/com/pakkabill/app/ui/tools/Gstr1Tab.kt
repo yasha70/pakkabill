@@ -62,10 +62,12 @@ import com.pakkabill.app.ui.Tag
 import com.pakkabill.app.ui.TagKind
 import com.pakkabill.app.ui.Txt
 import com.pakkabill.app.ui.block
+import com.pakkabill.app.ui.t
 import com.pakkabill.core.bill.Gst
 import com.pakkabill.core.gstr1.CheckResult
 import com.pakkabill.core.gstr1.G1Settings
 import com.pakkabill.core.gstr1.G1View
+import com.pakkabill.core.gstr1.Gstr1Engine
 import com.pakkabill.core.gstr1.StTotal
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -77,7 +79,7 @@ private val MIMES = arrayOf(
     "application/x-zip-compressed", "application/vnd.ms-excel", "application/octet-stream", "text/plain",
 )
 
-/** GSTR-1 JSON: marketplace reports to the file for the GST portal, in the website's five steps. */
+/** GSTR-1 JSON: sales and GST reports of every platform to the file for the GST portal, in the website's five steps. */
 fun LazyListScope.gstr1Tab(c: Gstr1Controller) {
     block("g1") { Gstr1Page(c) }
 }
@@ -103,7 +105,7 @@ private fun Gstr1Page(c: Gstr1Controller) {
         Sheet {
             H2("GSTR-1 JSON")
             Spacer(Modifier.height(4.dp))
-            Txt("Turn your Meesho, Amazon and Flipkart GST reports into one file you upload on the GST portal. The reports are read on this phone and never sent anywhere.", size = 15.sp)
+            Txt("Turn your sales and GST reports from Meesho, Amazon, Flipkart, Myntra, AJIO, Shopify or any other platform into one file you upload on the GST portal. The reports are read on this phone and never sent anywhere.", size = 15.sp)
             v?.let { vv ->
                 Spacer(Modifier.height(8.dp))
                 Small("GSTIN: ${vv.gstin.ifBlank { "—" }}  ·  Period: ${vv.label}", raw = true)
@@ -191,8 +193,8 @@ private fun Import(v: G1View?, c: Gstr1Controller, next: () -> Unit) {
         ) {
             Icon(PbIcons.Upload, null, tint = h.carbon, modifier = Modifier.size(26.dp))
             Spacer(Modifier.height(4.dp))
-            Txt("Add GST reports", weight = FontWeight.SemiBold, color = h.carbon)
-            Small("Meesho, Amazon, Flipkart and the GST portal's TCS file: Excel, CSV or ZIP")
+            Txt("Add sales and GST reports", weight = FontWeight.SemiBold, color = h.carbon)
+            Small("Meesho, Amazon and Flipkart GST reports are read as they are. Myntra, AJIO, JioMart, Snapdeal, Nykaa, Shopify or any other platform's sales report: choose its columns once. Plus the GST portal's TCS file if you have it. Excel, CSV or ZIP.")
         }
         v?.coverage?.forEach { pl ->
             Spacer(Modifier.height(12.dp))
@@ -231,7 +233,7 @@ private fun Import(v: G1View?, c: Gstr1Controller, next: () -> Unit) {
                         Txt(f.name, size = 15.sp, weight = FontWeight.SemiBold, raw = true, maxLines = 1)
                         Small(
                             listOfNotNull(
-                                f.source.replaceFirstChar { it.uppercase() },
+                                Gstr1Engine.nameOf(f.source),
                                 when { f.kind == "invoices" -> "${f.docs} documents"; f.kind == "portaltcs" -> "${f.portal} entries"; else -> "${f.rows} rows" },
                                 f.period.takeIf { it.isNotBlank() }?.let { monthLabel(it) } ?: "month unknown",
                             ).joinToString(" · "),
@@ -378,11 +380,16 @@ private fun Report(v: G1View?, s: G1Settings, c: Gstr1Controller, own: CheckResu
             if (v.sameShop) Check(s.bills, { c.set(s.copy(bills = it)) }, "Add the bills made in PakkaBill for this GSTIN")
             Check(s.hsnB2c, { c.set(s.copy(hsnB2c = it)) }, "Table 12 HSN for B2C in the file")
             Check(s.docTable, { c.set(s.copy(docTable = it)) }, "Table 13 documents in the file")
-            val ops = (v.files.map { it.source }.filter { it == "meesho" || it == "amazon" || it == "flipkart" } + s.etinBySource.keys).distinct()
+            // every marketplace with a report gets its operator GSTIN (your own website none: it is not an operator)
+            val ops = (v.files.map { it.source }.filter { it in Gstr1Engine.OPERATORS } + s.etinBySource.keys.filter { it in Gstr1Engine.OPERATORS }).distinct()
             ops.forEach { src ->
                 Spacer(Modifier.height(8.dp))
-                Field("Operator GSTIN: ${src.replaceFirstChar { it.uppercase() }}") {
-                    Inp(s.etinBySource[src].orEmpty(), { c.set(s.copy(etinBySource = s.etinBySource + (src to Gst.cleanGstin(it)))) }, placeholder = "e.g. 24AARCM9332R1CW", rawPlaceholder = true)
+                Field(Gstr1Engine.nameOf(src) + " " + t("operator GSTIN")) {
+                    val e = s.etinBySource[src].orEmpty()
+                    Inp(e, { c.set(s.copy(etinBySource = s.etinBySource + (src to Gst.cleanGstin(it)))) }, placeholder = "e.g. 24AARCM9332R1CW", rawPlaceholder = true)
+                    val chk = Gst.checkGstin(e)
+                    if (e.isBlank()) Small("Optional. On any invoice the operator raised for your state, or filled in from the GST portal's TCS file when you add it.")
+                    else if (chk.message.isNotBlank()) Small(if (chk.ok) "✓ " + chk.message else chk.message, color = if (chk.ok) h.pos else h.neg, raw = true)
                 }
             }
             val need = (v.z.hsnB2c + v.z.hsnB2b).map { it.hsn }.distinct().filter { it.isNotBlank() }

@@ -46,8 +46,46 @@ import kotlinx.serialization.json.jsonObject
     val id: String, val name: String, val source: String = "", val kind: String = "", val period: String = "", val rows: Int = 0, val docs: Int = 0,
     val portal: Int = 0, val note: String = "", val platform: String = "",
 )
-@Serializable data class AddResult(val ok: Boolean, val message: String = "", val file: G1File? = null)
+/** A report added; [ask] when it is none of the known ones and waits for its columns ([sig]: its layout). */
+@Serializable data class AddResult(val ok: Boolean, val message: String = "", val file: G1File? = null, val ask: Boolean = false, val sig: String = "")
 @Serializable data class Defaults(val gstin: String = "", val period: String = "", val etinBySource: Map<String, String> = emptyMap(), val hsnDesc: Map<String, String> = emptyMap())
+
+/* Any other platform's sales report, read by its columns (gstr1map.js, the website's column picker). */
+
+/**
+ * The seller's choice for a file read by its columns: the platform ([source]), the column of each field
+ * ([cols], -1 for none), values for every row ([fixed]) and what each value of the type column means
+ * ([kinds]: "sale", "return" or "skip").
+ */
+@Serializable data class G1Map(
+    val source: String = "", val cols: Map<String, Int> = emptyMap(), val fixed: G1Fixed = G1Fixed(), val kinds: Map<String, String> = emptyMap(),
+)
+/** One GST rate, HSN code or month ("YYYY-MM") for every row; [status]: the type column is an order status (the page works it out). */
+@Serializable data class G1Fixed(val rate: Double? = null, val hsn: String? = null, val month: String? = null, val status: Boolean? = null)
+@Serializable data class MapField(val k: String, val label: String, val need: Boolean = false)
+@Serializable data class MapPlatform(val key: String, val name: String)
+@Serializable data class MapSheet(val name: String, val rows: Int = 0)
+/** A value of the type or status column: how many rows have it ([neg] of them with minus amounts) and what it counts as. */
+@Serializable data class MapKind(val v: String, val label: String, val n: Int = 0, val neg: Int = 0, val kind: String = "sale")
+@Serializable data class MapSum(val n: Int = 0, val taxable: Double = 0.0, val tax: Double = 0.0)
+@Serializable data class MapRow(
+    val date: String = "", val state: String = "", val ok: Boolean = true, val taxable: Double = 0.0, val rate: Double = 0.0, val tax: Double = 0.0,
+    val hsn: String = "", val ret: Boolean = false,
+)
+/** What would be read: sales, returns, B2B rows, months, rows left out or with a state not read, and the first rows. */
+@Serializable data class MapPreview(
+    val empty: Boolean = false, val sales: MapSum = MapSum(), val returns: MapSum = MapSum(), val b2b: Int = 0, val months: List<String> = emptyList(),
+    val left: Int = 0, val noState: Int = 0, val sample: List<MapRow> = emptyList(),
+)
+/** What the column picker shows for a file waiting for its columns. */
+@Serializable data class MapView(
+    val id: String, val name: String = "", val sheet: Int = 0, val sig: String = "", val hi: Int = 1, val headers: List<String> = emptyList(),
+    val sheets: List<MapSheet> = emptyList(), val map: G1Map = G1Map(), val problems: List<String> = emptyList(), val preview: MapPreview? = null,
+    val kinds: List<MapKind> = emptyList(), val kindsNote: String = "", val typeName: String = "",
+    val platforms: List<MapPlatform> = emptyList(), val fields: List<MapField> = emptyList(),
+)
+/** A file read by the seller's columns; [saved] is kept for files with the same columns ([sig]). */
+@Serializable data class MappedResult(val ok: Boolean, val message: String = "", val file: G1File? = null, val sig: String = "", val saved: JsonElement? = null)
 @Serializable data class G1Note(val tone: String, val text: String)
 @Serializable data class DocSeries(
     val key: String, val docNum: Int, val label: String, val source: String, val prefix: String = "", val from: String = "", val to: String = "",
@@ -122,7 +160,7 @@ import kotlinx.serialization.json.jsonObject
  * website would make from them, its files and its checks. One thread at a time.
  */
 class Gstr1Engine(private val js: ToolsJs = ToolsJs()) {
-    init { js.use("g1check", "g1view", "g1build", "g1-facade") }
+    init { js.use("g1check", "g1view", "g1build", "g1map", "g1-facade") }
 
     fun addFile(id: Int, name: String, sheets: List<Sheet>): AddResult =
         J.decodeFromString(AddResult.serializer(), js.call("PBGstr1.addFile", id.toString(), JsonPrimitive(name).toString(), SheetJson.sheets(sheets)))
@@ -130,8 +168,34 @@ class Gstr1Engine(private val js: ToolsJs = ToolsJs()) {
     fun removeFile(id: Int) { js.call("PBGstr1.removeFile", JsonPrimitive(id.toString()).toString()) }
     fun clear() { js.call("PBGstr1.clear") }
 
-    /** What the page fills in by itself from the reports: GSTIN, newest month, operator GSTINs, HSN words. */
-    fun defaults(gstin: String): Defaults = J.decodeFromString(Defaults.serializer(), js.call("PBGstr1.defaults", buildJsonObject { put("gstin", JsonPrimitive(gstin)) }.toString()))
+    /**
+     * Files none of the known reports wait for their columns ([AddResult.ask]): what the column picker
+     * shows for waiting file [id] on its sheet [sheet] with the choice [m] (null: the choice kept for files
+     * with the same columns in [saved], sig -> choice, else guessed from the names and values).
+     */
+    fun mapView(id: String, sheet: Int, m: G1Map?, saved: JsonElement = JsonObject(emptyMap())): MapView? =
+        js.call("PBGstr1.mapView", JsonPrimitive(id).toString(), sheet.toString(), m?.let { J.encodeToString(G1Map.serializer(), it) } ?: "null", saved.toString())
+            .let { if (it == "null") null else J.decodeFromString(MapView.serializer(), it) }
+
+    /** Reads waiting file [id] with the seller's choice [m]; on success it is one of the reports. */
+    fun readMapped(id: String, sheet: Int, m: G1Map): MappedResult =
+        J.decodeFromString(MappedResult.serializer(), js.call("PBGstr1.readMapped", JsonPrimitive(id).toString(), sheet.toString(), J.encodeToString(G1Map.serializer(), m)))
+
+    /** Reads waiting file [id] with the choice just made for a file with the same columns ([picked]: that file's name). */
+    fun readSaved(id: String, saved: JsonElement, picked: String): AddResult =
+        J.decodeFromString(AddResult.serializer(), js.call("PBGstr1.readSaved", JsonPrimitive(id).toString(), saved.toString(), JsonPrimitive(picked).toString()))
+
+    /** Leaves a waiting file out. */
+    fun dropJob(id: String) { js.call("PBGstr1.dropJob", JsonPrimitive(id).toString()) }
+
+    /**
+     * What the page fills in by itself from the reports: GSTIN, newest month, operator GSTINs (the
+     * seller's [etinBySource] kept, empty ones filled in, a guessed one replaced by the GST portal's), HSN words.
+     */
+    fun defaults(gstin: String, etinBySource: Map<String, String> = emptyMap()): Defaults = J.decodeFromString(
+        Defaults.serializer(),
+        js.call("PBGstr1.defaults", buildJsonObject { put("gstin", JsonPrimitive(gstin)); put("etinBySource", JsonObject(etinBySource.mapValues { JsonPrimitive(it.value) })) }.toString()),
+    )
 
     /**
      * The return for [s]. [carry] is what earlier returns carried (gstin -> fp -> {items, at});
@@ -160,5 +224,17 @@ class Gstr1Engine(private val js: ToolsJs = ToolsJs()) {
 
     companion object {
         val J = Json { ignoreUnknownKeys = true; encodeDefaults = true; explicitNulls = false; coerceInputValues = true; isLenient = true }
+
+        /** Each platform's name as the page shows it (index.html o7; a test keeps the two the same). */
+        val NAMES = mapOf(
+            "meesho" to "Meesho", "amazon" to "Amazon", "flipkart" to "Flipkart", "myntra" to "Myntra", "ajio" to "AJIO", "jiomart" to "JioMart",
+            "snapdeal" to "Snapdeal", "nykaa" to "Nykaa", "tatacliq" to "Tata CLiQ", "firstcry" to "FirstCry", "otherm" to "Other marketplace",
+            "website" to "Own website or shop", "portal" to "GST portal TCS", "carry" to "Carried from last return",
+        )
+
+        /** The marketplaces that get an operator GSTIN field (index.html cC, with Meesho as the app always had). */
+        val OPERATORS = listOf("meesho", "amazon", "flipkart", "myntra", "ajio", "jiomart", "snapdeal", "nykaa", "tatacliq", "firstcry", "otherm")
+
+        fun nameOf(source: String) = NAMES[source] ?: source.replaceFirstChar { it.uppercase() }
     }
 }

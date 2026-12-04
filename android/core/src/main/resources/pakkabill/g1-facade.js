@@ -1,12 +1,17 @@
 /* PakkaBill native app: GSTR-1 JSON. The parts that work out the return are the website's own, taken
    from index.html (PBG1B: reading the marketplace reports and building the return), gstr1check.js
-   (PBG1: checks, Excel for the CA) and gstr1view.js (PBG1V: statement, TCS report, summary). This file
-   is the website page's glue around them (index.html, the GSTR-1 page: months, document series,
-   defaults and the page's notes), line for line, with the page's state passed in. ES5 only. */
+   (PBG1: checks, Excel for the CA), gstr1view.js (PBG1V: statement, TCS report, summary) and gstr1map.js
+   (PBG1M: any other platform's sales report, read by its columns). This file is the website page's glue
+   around them (index.html, the GSTR-1 page: months, document series, defaults and the page's notes;
+   gstr1map.js: the column picker's choices), line for line, with the page's state passed in. ES5 only. */
 var PBGstr1 = (function () {
   'use strict';
-  var B = PBG1B, V = PBG1V, C = PBG1;
+  var B = PBG1B, V = PBG1V, C = PBG1, Mp = typeof PBG1M !== 'undefined' ? PBG1M : null;
+  // the page's own readers (dates, states, GSTINs, rates), handed to the column reader as on the page
+  var H = B.readers || { state: B.stateOf };
   var S = { files: [], Z: null, st: null, M: [], R: '', K: '' };
+  // files none of the known reports, waiting for the seller to say which column is which: id -> { info, sheets }
+  var jobs = {};
   var pad = function (n) { return (n < 10 ? '0' : '') + n; };
   var uniq = function (a) { var o = [], s = {}; a.forEach(function (x) { if (!s.hasOwnProperty(x)) { s[x] = 1; o.push(x); } }); return o; };
   var flat = function (a, f) { var o = []; a.forEach(function (x) { o.push.apply(o, f(x) || []); }); return o; };
@@ -18,14 +23,121 @@ var PBGstr1 = (function () {
     var book = { SheetNames: sheets.map(function (s) { return s.name; }), Sheets: {} };
     sheets.forEach(function (s) { book.Sheets[s.name] = s.rows; });
     var info = { id: String(id), name: name, note: '', source: 'meesho', kind: null, tcs: [], docs: [], period: '', message: '' };
-    var f;
-    try { f = B.parseBook(book, info); } catch (e) { f = Object.assign({}, info, { message: "Couldn't read this file: " + (e && e.message || e) }); }
-    if (!f.kind) return { ok: false, message: f.message || "This doesn't look like a Meesho, Amazon or Flipkart GST report. Use the file exactly as downloaded." };
+    var f, failed = false;
+    try { f = B.parseBook(book, info); } catch (e) { failed = true; f = Object.assign({}, info, { message: "Couldn't read this file: " + (e && e.message || e) }); }
+    if (!f.kind) {
+      // none of the known reports: the page asks which column holds what (gstr1map.js)
+      if (!Mp || failed) return { ok: false, message: f.message || "This doesn't look like a sales or GST report PakkaBill can read. Use the file exactly as downloaded." };
+      var shs = sheetsOf(book);
+      if (!shs.length) return { ok: false, message: 'No table with column names was found in this file. Use the sales or GST report exactly as downloaded.' };
+      jobs[info.id] = { info: info, sheets: shs };
+      return { ok: false, ask: true, sig: Mp.sigOf(shs[0].headers), message: '' };
+    }
     S.files = S.files.filter(function (x) { return x.id !== f.id; }).concat([f]);
     return { ok: true, file: fileInfo(f) };
   }
   function removeFile(id) { S.files = S.files.filter(function (f) { return f.id !== String(id); }); }
-  function clear() { S.files = []; S.Z = null; }
+  function clear() { S.files = []; S.Z = null; jobs = {}; }
+
+  /* ---------------- any other platform's file, by its columns (gstr1map.js pbG1Map) ---------------- */
+
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var monthLabel = function (p) { return /^\d{4}-\d{2}$/.test(p) ? MON[+p.slice(5, 7) - 1] + ' ' + p.slice(0, 4) : p; };
+  var plural = function (n, one, many) { return n + ' ' + (n === 1 ? one : many); };
+
+  // the tables in a file that have column names, the biggest first
+  function sheetsOf(book) {
+    var out = [];
+    book.SheetNames.forEach(function (name) {
+      var rows = book.Sheets[name] || [];
+      var hi = Mp.headerRow(rows);
+      if (hi < 0) return;
+      var headers = (rows[hi] || []).map(function (h) { return String(h == null ? '' : h).trim(); });
+      var data = Mp.dataRows(rows, hi);
+      if (data.length) out.push({ name: name, hi: hi, headers: headers, data: data });
+    });
+    return out.sort(function (a, b) { return b.data.length - a.data.length; });
+  }
+  function sheetOf(job, si) { return job.sheets[si] || job.sheets[0]; }
+  var amtCol = function (M) { return M.cols.taxable >= 0 ? M.cols.taxable : M.cols.gross >= 0 ? M.cols.gross : M.cols.tax; };
+  // the meaning of every value of the type column (kept when the file is read)
+  function fillKinds(M, sh) {
+    M.cols = M.cols || {}; M.fixed = M.fixed || {}; M.kinds = M.kinds || {};
+    if (!(M.cols.type >= 0)) { M.fixed.status = false; return []; }
+    M.fixed.status = Mp.isStatusCol(sh.headers[M.cols.type]);
+    var tv = Mp.typeValues(sh.data, M.cols.type, amtCol(M), M.fixed.status);
+    tv.forEach(function (t) { if (!M.kinds[t.v]) M.kinds[t.v] = t.kind; });
+    return tv;
+  }
+  // the file as the page keeps it, read with the choice M
+  function mapped(info, M, sh, picked) {
+    var R = Mp.read(sh.data, M, H), bits = [];
+    if (R.left.skip) bits.push(R.left.skip + ' cancelled or left-out ' + (R.left.skip === 1 ? 'row' : 'rows'));
+    if (R.left.zero) bits.push(plural(R.left.zero, 'row', 'rows') + ' with no amount');
+    if (R.left.nodate) bits.push(plural(R.left.nodate, 'row', 'rows') + ' with no date');
+    var note = 'Read by its columns as ' + Mp.nameOf(M.source) + (picked ? ' (the same columns as ' + picked + ')' : '') + '.' + (bits.length ? ' Left out: ' + bits.join(', ') + '.' : '');
+    var top = H.top || function (a) { return a[0] || ''; };
+    return Object.assign({}, info, { source: M.source, kind: 'mixed', tcs: R.tcs, docs: R.docs, note: note, cancelled: [], period: top(R.tcs.map(function (t) { return t.period; })), message: '' });
+  }
+  function keep(f) { S.files = S.files.filter(function (x) { return x.id !== f.id; }).concat([f]); }
+
+  /* What the column picker shows for a waiting file: its sheets and columns, the choice (M: given, else
+     the one saved for files with the same columns, else guessed from the names and values), what each
+     value of the type column means, what is missing, and what would be read. saved: sig -> saved choice. */
+  function mapView(id, si, M, saved) {
+    var job = jobs[String(id)];
+    if (!job) return null;
+    var sh = sheetOf(job, si), sig = Mp.sigOf(sh.headers);
+    if (!M) {
+      var sv = (saved || {})[sig];
+      M = sv ? Mp.fromSaved(sv, sh.headers) : { source: Mp.platformGuess(job.info.name, sh.headers.map(Mp.key)), cols: Mp.guess(sh.headers, sh.data, H), fixed: {}, kinds: {} };
+    }
+    var tv = fillKinds(M, sh);
+    var letter = function (i) { var s = ''; for (var n = i + 1; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + (n - 1) % 26) + s; return s; };
+    var headers = sh.headers.map(function (h, i) { return sh.headers.filter(function (x) { return x === h; }).length > 1 ? h + ' (column ' + letter(i) + ')' : h; });
+    var P = Mp.problems(M), preview = null;
+    if (!P.length) {
+      var R = Mp.read(sh.data, M, H);
+      preview = !R.tcs.length ? { empty: true } : {
+        empty: false, sales: R.sales, returns: R.returns, b2b: R.b2b, months: R.months.map(monthLabel), left: R.left.skip + R.left.zero + R.left.nodate, noState: R.noState,
+        sample: R.tcs.slice(0, 6).map(function (t) { return { date: t.invDate || t.period, state: t.stateRaw, ok: !!t.pos, taxable: t.taxable, rate: t.rate, tax: t.tax, hsn: t.hsn || '', ret: t.kind === 'returns' }; })
+      };
+    }
+    return {
+      id: String(id), name: job.info.name, sheet: job.sheets.indexOf(sh), sig: sig, hi: sh.hi + 1, headers: headers,
+      sheets: job.sheets.map(function (x) { return { name: x.name, rows: x.data.length }; }),
+      map: M, problems: P, preview: preview,
+      kinds: tv.length > 25 ? [] : tv.map(function (t) { return { v: t.v, label: t.label, n: t.n, neg: t.neg, kind: M.kinds[t.v] || t.kind }; }),
+      kindsNote: tv.length > 25 ? 'The "' + sh.headers[M.cols.type] + '" column has ' + tv.length + ' different values, so it is not a type or status column. Choose another one, or "Not in this file".' : '',
+      typeName: M.cols.type >= 0 ? sh.headers[M.cols.type] : '',
+      platforms: Mp.PLATFORMS.map(function (p) { return { key: p.key, name: p.name }; }),
+      fields: Mp.FIELDS.map(function (f) { return { k: f.k, label: f.label, need: !!f.need }; })
+    };
+  }
+  // reads a waiting file with the seller's choice; gives what to keep for files with the same columns
+  function readMapped(id, si, M) {
+    var job = jobs[String(id)];
+    if (!job) return { ok: false, message: 'This file is no longer waiting. Add it again.' };
+    var sh = sheetOf(job, si), P = Mp.problems(M);
+    if (P.length) return { ok: false, message: P[0] };
+    fillKinds(M, sh);
+    var f = mapped(job.info, M, sh, '');
+    if (!f.tcs.length) return { ok: false, message: 'No row has an amount with these columns. Check the amount columns.' };
+    delete jobs[String(id)];
+    keep(f);
+    return { ok: true, file: fileInfo(f), sig: Mp.sigOf(sh.headers), saved: Mp.toSaved(M, sh.headers) };
+  }
+  // another waiting file with the same columns, read with the choice just made for [picked]
+  function readSaved(id, saved, picked) {
+    var job = jobs[String(id)];
+    if (!job) return { ok: false, message: 'This file is no longer waiting. Add it again.' };
+    var sh = job.sheets[0];
+    var f = mapped(job.info, Mp.fromSaved(saved, sh.headers), sh, picked);
+    delete jobs[String(id)];
+    keep(f);
+    return { ok: true, file: fileInfo(f) };
+  }
+  function dropJob(id) { delete jobs[String(id)]; }
   function fileInfo(f) {
     return { id: f.id, name: f.name, source: f.source, kind: f.kind, period: f.period || '', rows: (f.tcs || []).length, docs: (f.docs || []).length,
       portal: (f.portal || []).length, note: f.note || '', platform: V.platformOf(f) };
@@ -33,15 +145,27 @@ var PBGstr1 = (function () {
 
   /* ---------------- what the page fills in by itself (the page's useEffect) ---------------- */
 
-  // st.gstin is what the seller typed; returns the GSTIN of most rows, the newest month, operator GSTINs and HSN words
+  /* st.gstin is what the seller typed, st.etinBySource the operator GSTINs they have; returns the GSTIN of
+     most rows, the newest month, the operator GSTINs (an empty one filled from the operator's PAN or the GST
+     portal's TCS file, a guessed one replaced by the portal's) and HSN words */
   function defaults(st) {
     var L = flat(S.files, function (e) { return e.tcs; }).filter(function (e) { return st.cashback !== false || e.bucket !== 'cashback'; });
     var count = {}, best = '', bn = 0;
     L.forEach(function (e) { if (e.gstin) { count[e.gstin] = (count[e.gstin] || 0) + 1; if (count[e.gstin] > bn) { bn = count[e.gstin]; best = e.gstin; } } });
     var D = uniq(S.files.map(function (e) { return e.period; }).filter(Boolean)).sort().reverse();
     var gstin = best || st.gstin || '';
-    var pbSt = gstin.slice(0, 2), ebs = {};
-    if (/^\d\d$/.test(pbSt)) S.files.forEach(function (e) { if (B.opPan[e.source] && !ebs[e.source]) ebs[e.source] = B.opGstin(pbSt + B.opPan[e.source] + '1C'); });
+    var pbSt = gstin.slice(0, 2), ebs = Object.assign({}, st.etinBySource || {}), more = B.opPanMore || {};
+    if (/^\d\d$/.test(pbSt)) {
+      var portalRows = flat(S.files.filter(function (k) { return k.kind === 'portaltcs'; }), function (k) { return k.portal || []; });
+      S.files.forEach(function (e) {
+        var P = B.opPan[e.source] || more[e.source];
+        if (!P) return;
+        var G = B.opPan[e.source] ? B.opGstin(pbSt + P + '1C') : '', F = null;
+        portalRows.forEach(function (r) { if (!F && r.etin && r.etin.slice(2, 12) === P && r.etin.slice(0, 2) === pbSt) F = r; });
+        var W = F ? F.etin : G;
+        if (W && (!ebs[e.source] || F && ebs[e.source] === G && G !== W)) ebs[e.source] = W;
+      });
+    }
     var desc = {};
     flat(S.files, function (e) { return e.docs; }).forEach(function (e) {
       if (e.hsn && !desc[e.hsn] && e.desc) desc[e.hsn] = e.desc.replace(/["\\`]+/g, '').split(/[|,(]| - /)[0].replace(/\s+/g, ' ').trim().slice(0, 30);
@@ -71,7 +195,7 @@ var PBGstr1 = (function () {
     var z = !!st.bills && G;
     var W = flat(a.filter(function (e) { return e.kind === 'invoices'; }), function (e) { return e.docs.filter(function (x) { return M.indexOf(x.date ? x.date.slice(0, 7) : e.period) >= 0; }); });
     var X = L.filter(function (e) { return M.indexOf(e.period) >= 0 && e.invNo; });
-    var Y = flat(B.marketplaces, function (e) {
+    var Y = flat(B.docSources || B.marketplaces, function (e) {
       var pbC = uniq(flat(a.filter(function (A) { return A.source === e; }), function (A) { return A.cancelled || []; }).filter(function (A) { return M.indexOf(A.period) >= 0; }).map(function (A) { return A.invNo; }));
       var cset = new Set(pbC);
       var A = uniq(X.filter(function (x) { return x.source === e && x.kind === 'sales' && !x.cbType; }).map(function (x) { return x.invNo; }).concat(pbC));
@@ -170,7 +294,8 @@ var PBGstr1 = (function () {
   function compare(a, b) { return C.compare(JSON.parse(a), JSON.parse(b)); }
   function workbookOf(text) { return C.workbook(JSON.parse(text), {}); }
 
-  return { addFile: addFile, removeFile: removeFile, clear: clear, defaults: defaults, compute: compute, jsonText: jsonText, workbook: workbook, offline: offline,
+  return { addFile: addFile, removeFile: removeFile, clear: clear, mapView: mapView, readMapped: readMapped, readSaved: readSaved, dropJob: dropJob,
+    defaults: defaults, compute: compute, jsonText: jsonText, workbook: workbook, offline: offline,
     carrySave: carrySave, check: check, ownCheck: ownCheck, cleaned: cleaned, compare: compare, workbookOf: workbookOf,
     states: function () { return B.states; } };
 })();

@@ -26,7 +26,7 @@ class EnginesTest {
             function require(m) {
               if (m === 'fs') return { readFileSync: function (p) { return String(__read(p)); } };
               if (m === 'path') return { join: function () { return Array.prototype.join.call(arguments, '/'); } };
-              var mods = { '../gstr1check.js': 'PBG1', '../gstr1view.js': 'PBG1V', '../lens/listcore.js': 'PBListCore', '../lowship.js': 'PBShip' };
+              var mods = { '../gstr1check.js': 'PBG1', '../gstr1view.js': 'PBG1V', '../gstr1map.js': 'PBG1M', '../lens/listcore.js': 'PBListCore', '../lowship.js': 'PBShip' };
               if (mods[m]) return this[mods[m]] || eval(mods[m]);
               throw new Error('no module ' + m);
             }
@@ -47,11 +47,21 @@ class EnginesTest {
     @Test fun labelsOfOtherPlatformsMatchWebsite() { audit("labels-platforms-audit.js", "labels") }
     @Test fun gstr1CheckerMatchesWebsite() { audit("gstr1-audit.js", "g1check") }
     @Test fun gstr1PageMatchesWebsite() { audit("gstr1view-audit.js", "g1check", "g1view") }
+    @Test fun gstr1ColumnPickerMatchesWebsite() {
+        val last = audit("gstr1map-audit.js", "g1check", "g1map").last()
+        // every check of the website's audit ran here
+        assertTrue(Regex("(\\d+)/\\1 column picker checks passed").matches(last) && last.substringBefore('/').toInt() >= 40, last)
+    }
     @Test fun autoListingMatchesWebsite() { audit("autolist-audit.js", "listcore") }
 
     @Test fun everyEngineLoads() {
-        val js = ToolsJs().use("labels", "g1check", "g1view", "g1build", "lowship", "lenscore", "listcore")
+        val js = ToolsJs().use("labels", "g1check", "g1view", "g1build", "g1map", "lowship", "lenscore", "listcore")
         assertEquals("function", js.eval("typeof PBL.packChart"))
+        assertEquals("function", js.eval("typeof PBG1M.read"))
+        assertEquals("function", js.eval("typeof PBG1B.readers.date"))
+        // the app's platform names and operator list are the GSTR-1 page's
+        assertEquals(js.eval("JSON.stringify(PBG1B.ops)"), kotlinx.serialization.json.JsonObject(com.pakkabill.core.gstr1.Gstr1Engine.NAMES.mapValues { kotlinx.serialization.json.JsonPrimitive(it.value) }).toString())
+        assertEquals(js.eval("JSON.stringify(PBG1B.marketplaces)"), com.pakkabill.core.gstr1.Gstr1Engine.OPERATORS.drop(1).joinToString(",", "[", "]") { "\"$it\"" })
         assertEquals("function", js.eval("typeof PBG1B.build"))
         assertEquals("function", js.eval("typeof PBG1B.parseBook"))
         assertEquals("function", js.eval("typeof PBShip.tweaks"))

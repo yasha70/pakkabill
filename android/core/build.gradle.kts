@@ -73,8 +73,9 @@ val buildEngines = tasks.register<Exec>("buildEngines") {
     workingDir = engines
     inputs.file(engines.resolve("build.mjs"))
     inputs.files(
-        listOf("labels.html", "gstr1check.js", "gstr1view.js", "index.html", "lowship.js", "lens/core.js", "lens/listcore.js", "listing.js",
-            "test/labels-audit.js", "test/labels-platforms-audit.js", "test/gstr1-audit.js", "test/gstr1view-audit.js", "test/autolist-audit.js").map { site.resolve(it) },
+        listOf("labels.html", "gstr1check.js", "gstr1view.js", "gstr1map.js", "index.html", "lowship.js", "lens/core.js", "lens/listcore.js", "listing.js",
+            "test/labels-audit.js", "test/labels-platforms-audit.js", "test/gstr1-audit.js", "test/gstr1view-audit.js", "test/gstr1map-audit.js",
+            "test/autolist-audit.js").map { site.resolve(it) },
     )
     outputs.dir(enginesOut)
     outputs.dir(auditsOut)

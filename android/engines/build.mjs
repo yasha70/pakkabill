@@ -7,6 +7,7 @@
 //   g1check.js   PBG1        gstr1check.js GSTR-1 JSON checks, Excel workbook writer, document series
 //   g1view.js    PBG1V       gstr1view.js  GSTR-1 statement, TCS report, summary, offline-tool workbook
 //   g1build.js   PBG1B       index.html    GSTR-1: reading marketplace reports and building the return
+//   g1map.js     PBG1M       gstr1map.js   GSTR-1: any other platform's sales report, read by its columns
 //   lowship.js   PBShip      lowship.js    low shipping image versions
 //   lenscore.js  PBLensCore  lens/core.js  Meesho Lens estimates
 //   listcore.js  PBListCore  lens/listcore.js  Auto listing templates
@@ -56,6 +57,7 @@ const plain = [
   }],
   ['g1check.js', 'gstr1check.js', (s) => cut(s, 'module.exports = root.PBG1;', '})();', 'gstr1check.js')],
   ['g1view.js', 'gstr1view.js', (s) => cut(s, 'module.exports = root.PBG1V;', '})();', 'gstr1view.js')],
+  ['g1map.js', 'gstr1map.js', (s) => cut(s, 'module.exports = root.PBG1M;', '})();', 'gstr1map.js')],
   ['lowship.js', 'lowship.js', (s) => cut(s, 'root.PBShip = engine;', '})();', 'lowship.js')],
   ['lenscore.js', 'lens/core.js', (s) => s],
   ['listcore.js', 'lens/listcore.js', (s) => s],
@@ -79,7 +81,7 @@ function gstr1Builder() {
   if (tag < 0 || code.indexOf('function cF(){') < 0) throw new Error('index.html: GSTR-1 page (function cF) not found in the app bundle');
   const ast = parse(code, { sourceType: 'script', errorRecovery: false, allowReturnOutsideFunction: true });
 
-  let parsePath = null, buildPath = null, carryRows = null, cmPath = null, pagePath = null;
+  let parsePath = null, buildPath = null, carryRows = null, cmPath = null, pagePath = null, readersPath = null;
   traverse(ast, {
     FunctionDeclaration(p) {
       const n = p.node.id && p.node.id.name;
@@ -96,6 +98,12 @@ function gstr1Builder() {
           VariableDeclarator(v) {
             const i = v.node.init;
             if (v.node.id.name === 'pbR' && v.getFunctionParent() === p && i && i.type === 'CallExpression' && i.callee.type === 'FunctionExpression') parsePath = v.get('init.callee');
+          },
+          // the page's readers it hands to the column picker (h: { date, state, gstin, rate, top }): the app's
+          // column reader (gstr1map.js) uses the same ones
+          ObjectExpression(o) {
+            const ks = o.node.properties.map((x) => x.key && (x.key.name || x.key.value));
+            if (['date', 'state', 'gstin', 'rate', 'top'].every((k) => ks.includes(k))) readersPath = o;
           },
         });
       }
@@ -148,10 +156,22 @@ function gstr1Builder() {
   add('cm', cmPath.scope.parent.getBinding('cm'));
   add('pbCarryRows', carryRows.scope.getBinding('pbCarryRows'));
   // what the GSTR-1 page itself uses around the builder: operator names and PANs, GSTIN checks, months
-  for (const n of ['cg', 'cB', 'cv', 'cb', 'cy', 'cC', 'o7', 'pbEcoPan', 'pbGstin', 'eL', 'eH', 'e1', 'e2', 'eY']) {
+  for (const n of ['cg', 'cB', 'cv', 'cb', 'cy', 'cC', 'o7', 'pbEcoPan', 'pbOpPan', 'pbDocSrc', 'pbGstin', 'eL', 'eH', 'e1', 'e2', 'eY']) {
     const b = pagePath.scope.getBinding(n);
     if (!b) throw new Error(`GSTR-1: "${n}" not found next to the GSTR-1 page`);
     add(n, b);
+  }
+  // the readers for files read by their columns, by the names the page gives them
+  const readers = [];
+  if (readersPath) {
+    for (const pr of readersPath.node.properties) {
+      const k = pr.key.name || pr.key.value;
+      if (pr.value.type !== 'Identifier') continue;
+      const b = readersPath.scope.getBinding(pr.value.name);
+      if (!b) throw new Error(`GSTR-1: reader "${k}" (${pr.value.name}) not found`);
+      add(pr.value.name, b);
+      readers.push(`${k}: ${pr.value.name}`);
+    }
   }
 
   const deps = [...need.entries()].sort((a, b) => a[1].start - b[1].start).map(([, v]) => v.text);
@@ -164,8 +184,9 @@ function gstr1Builder() {
     'var parseBook = ' + parseSrc + ';',
     'var build = ' + buildSrc + ';',
     'return { parseBook: parseBook, build: build, series: cm, carryRows: pbCarryRows, kinds: cv, kindNames: cb, kindFiles: cy, docNames: cg,',
-    '  marketplaces: cC, ops: o7, opPan: pbEcoPan, opGstin: pbGstin, gstinCheck: eL, gstinClean: eH, monthLabel: e1, addMonths: e2, today: eY,',
-    '  states: eQ, stateOf: ci, money: eR };',
+    '  marketplaces: cC, docSources: pbDocSrc, ops: o7, opPan: pbEcoPan, opPanMore: pbOpPan, opGstin: pbGstin, gstinCheck: eL, gstinClean: eH,',
+    '  monthLabel: e1, addMonths: e2, today: eY, states: eQ, stateOf: ci, money: eR,',
+    '  readers: ' + (readers.length ? '{ ' + readers.join(', ') + ' }' : 'null') + ' };',
     '})();',
   ].join('\n');
   return { code: out, globals: [...globals].sort(), helpers: [...need.keys()] };
@@ -289,7 +310,7 @@ fs.writeFileSync(path.join(outDir, 'g1build.js'), es5(g.code, 'g1build.js'));
 if (testsDir) {
   const tdir = path.resolve(testsDir, 'pakkabill', 'audits');
   fs.mkdirSync(tdir, { recursive: true });
-  for (const t of ['labels-audit.js', 'labels-platforms-audit.js', 'gstr1-audit.js', 'gstr1view-audit.js', 'autolist-audit.js']) {
+  for (const t of ['labels-audit.js', 'labels-platforms-audit.js', 'gstr1-audit.js', 'gstr1view-audit.js', 'gstr1map-audit.js', 'autolist-audit.js']) {
     fs.writeFileSync(path.join(tdir, t), es5(read('test/' + t), t));
   }
 }

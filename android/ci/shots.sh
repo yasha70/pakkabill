@@ -155,7 +155,7 @@ alive bills
 
 echo "== tools" >> "$R"
 # the files the tools read, in Downloads for the phone's file picker
-for f in android/ci/Meesho-labels-sample.pdf android/ci/Meesho-manifest-sample.pdf android/ci/maroon_front.jpg android/ci/maroon_back.jpg android/core/src/test/resources/listing/Blouses-template.xlsx; do
+for f in android/ci/Meesho-labels-sample.pdf android/ci/Meesho-manifest-sample.pdf android/ci/maroon_front.jpg android/ci/maroon_back.jpg android/core/src/test/resources/listing/Blouses-template.xlsx android/ci/Myntra-sales-sample.csv; do
   adb push "$f" "/sdcard/Download/$(basename "$f")" > /dev/null
   adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file:///sdcard/Download/$(basename "$f")" > /dev/null
 done
@@ -172,6 +172,15 @@ alive labels
 echo "== GSTR-1" >> "$R"
 more "GSTR-1 JSON"; cap t20-gstr1 3
 up; cap t21-gstr1 1
+# any other platform's sales report: the seller chooses its columns once (most are guessed)
+top; tap "Import Data"; sleep 1
+down "Add sales and GST reports"; pick1 "Myntra-sales-sample.csv"
+python3 android/ci/wait.py "Read this file" 40 >> "$R"; cap t22-gstr1-columns 1
+up; cap t23-gstr1-columns 1
+tap "Read this file"; sleep 4
+# the file's note shows under the reports added, further down the page
+for i in 1 2 3 4; do python3 android/ci/wait.py "Read by its columns as Myntra" 6 >> "$R" && break; up; done; cap t24-gstr1-read 1
+alive gstr1
 
 echo "== product photos: fit every platform" >> "$R"
 # a new seller starts on "Fit every platform": a version of the photo for Amazon, Flipkart and Meesho

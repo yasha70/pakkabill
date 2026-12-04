@@ -54,7 +54,7 @@ fun toolGroups(login: Boolean, pro: Boolean, issues: Int): List<Pair<String, Lis
         Tool("parties", "Parties", "Buyers kept for the next bill", PbIcons.User),
         Tool("items", "Items", "Things you sell, with HSN and GST", PbIcons.Box),
         Tool("gst", "GST summary", "Tax on your bills by month and rate", PbIcons.Rupee),
-        Tool("gstr1", "GSTR-1 JSON", "Meesho, Amazon and Flipkart reports to the GST portal file", PbIcons.FileJson),
+        Tool("gstr1", "GSTR-1 JSON", "Sales reports of Meesho, Amazon, Flipkart and any other platform to the GST portal file", PbIcons.FileJson),
         Tool("shop", "Shop details", "Name, GSTIN, bank and UPI on every bill", PbIcons.Gear),
     ),
     "Meesho tools" to listOf(
