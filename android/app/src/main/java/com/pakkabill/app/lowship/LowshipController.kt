@@ -12,6 +12,7 @@ import com.pakkabill.core.lowship.Tweak
 import java.util.concurrent.Executors
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -115,27 +116,37 @@ class LowshipController(private val scope: CoroutineScope, private val kv: KeyVa
         val list = _pending.value
         if (list.isEmpty()) { _messages.tryEmit("Add your product photo first."); return }
         _pending.value = emptyList()
+        // the button says "Making versions…" at once: the photo engine takes a moment to start the first time
+        _progress.value = 0 to 0
         scope.launch {
             withContext(worker) {
-                val o = _opts.value
-                val n = eng().levels()[o.level] ?: 24
-                var made = 0
-                _progress.value = 0 to list.size * n
-                for (p in list) {
-                    val ph = runCatching { ShipRender.open(p.name.substringBeforeLast('.'), p.bytes, p.mime, o.strength) }.getOrNull()
-                    if (ph == null) { _messages.tryEmit("${p.name} is not a photo PakkaBill can open (use JPG, PNG or WebP)."); continue }
-                    val w = Work(java.util.UUID.randomUUID().toString().take(8), ph, thumb = ShipRender.thumb(ph.src))
-                    synchronized(work) { work.add(0, w) }
-                    for (t in eng().versions(o.look, n, ph.cut != null, pastWinners())) {
-                        runCatching { add(w, t, 0, o.shape) }
-                        made++
-                        _progress.value = made to list.size * n
-                        if (made % 4 == 0) publish()
+                try {
+                    val o = _opts.value
+                    val n = eng().levels()[o.level] ?: 24
+                    var made = 0
+                    _progress.value = 0 to list.size * n
+                    for (p in list) {
+                        val ph = runCatching { ShipRender.open(p.name.substringBeforeLast('.'), p.bytes, p.mime, o.strength) }.getOrNull()
+                        if (ph == null) { _messages.tryEmit("${p.name} is not a photo PakkaBill can open (use JPG, PNG or WebP)."); continue }
+                        val w = Work(java.util.UUID.randomUUID().toString().take(8), ph, thumb = ShipRender.thumb(ph.src))
+                        synchronized(work) { work.add(0, w) }
+                        for (t in eng().versions(o.look, n, ph.cut != null, pastWinners())) {
+                            runCatching { add(w, t, 0, o.shape) }
+                            made++
+                            _progress.value = made to list.size * n
+                            if (made % 4 == 0) publish()
+                        }
+                        publish()
                     }
-                    publish()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // a message instead of closing the app; the button works again
+                    _messages.tryEmit("Could not make the versions. Try again.")
+                } finally {
+                    _progress.value = null
+                    runCatching { publish() }
                 }
-                _progress.value = null
-                publish()
             }
         }
     }

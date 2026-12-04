@@ -214,7 +214,8 @@ private fun LowshipPage(c: LowshipController, openMeesho: () -> Unit) {
             Btn(if (progress != null) "Making versions…" else "⚡ Make versions", { c.generate() }, Modifier.fillMaxWidth(), kind = BtnKind.PRI, enabled = pending.isNotEmpty() && progress == null)
             progress?.let { (d, n) ->
                 Spacer(Modifier.height(8.dp))
-                Small("Made $d of $n versions…", raw = true)
+                // n is 0 for a moment while the photo engine starts
+                if (n > 0) Small("Made $d of $n versions…", raw = true)
                 Bar(if (n > 0) d.toFloat() / n else 0f, h.pos)
             }
         }
