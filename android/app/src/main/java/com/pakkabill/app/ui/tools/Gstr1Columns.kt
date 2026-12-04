@@ -48,6 +48,7 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** GST rates a whole file can have (gstr1map.js RATES). */
@@ -86,8 +87,21 @@ fun G1ColumnPicker(c: Gstr1Controller, ask: G1Ask) {
         v = c.mapView(ask.id, sheet, m)
         shown = k
     }
-    // every change starts from the choice as last shown (with the type values' meanings filled in)
-    fun change(f: (G1Map) -> G1Map) { val cur = v ?: return; m = f(cur.map); ver++; err = null }
+    // a change starts from the choice as last shown (with the type values' meanings filled in), or from
+    // one made since that is not shown yet, so quick changes in a row all count
+    fun change(f: (G1Map) -> G1Map) { val base = if (shown == ver) v?.map else m; m = f(base ?: return); ver++; err = null }
+    fun setHsn(s: String) {
+        val want = s.filter(Char::isDigit).take(8).ifBlank { null }
+        if (want != (if (shown == ver) v?.map else m)?.fixed?.hsn) change { it.copy(fixed = it.fixed.copy(hsn = want)) }
+    }
+    // the HSN as it is typed: used once the seller stops typing (the preview then shows it); "Read" waits for it
+    var hsnTyped by remember(ask) { mutableStateOf<String?>(null) }
+    LaunchedEffect(hsnTyped) {
+        val s = hsnTyped ?: return@LaunchedEffect
+        delay(400)
+        setHsn(s)
+        hsnTyped = null
+    }
     fun pickCol(k: String, i: Int) = change { mm ->
         // a column holds one thing: choosing it here takes it away from another field
         val cols = mm.cols.mapValues { (x, j) -> if (x != k && i >= 0 && j == i) -1 else j } + (k to i)
@@ -95,7 +109,7 @@ fun G1ColumnPicker(c: Gstr1Controller, ask: G1Ask) {
     }
     val cancel = { c.skipAsk(ask.id, v?.sig ?: ask.sig) }
     val cur = v
-    val ready = cur != null && shown == ver && cur.problems.isEmpty() && !reading
+    val ready = cur != null && shown == ver && cur.problems.isEmpty() && !reading && hsnTyped == null
 
     AlertDialog(
         // the back key cancels; a tap beside the box does nothing (the choices would be lost)
@@ -133,7 +147,7 @@ fun G1ColumnPicker(c: Gstr1Controller, ask: G1Ask) {
                                 { s -> change { it.copy(fixed = it.fixed.copy(rate = s.toDoubleOrNull())) } }, raw = true, small = true,
                             )
                             "hsn" -> Inp(
-                                cur.map.fixed.hsn.orEmpty(), { s -> change { it.copy(fixed = it.fixed.copy(hsn = s.filter(Char::isDigit).take(8).ifBlank { null })) } },
+                                cur.map.fixed.hsn.orEmpty(), { s -> hsnTyped = null; setHsn(s) }, onChange = { hsnTyped = it },
                                 placeholder = "or one HSN for all", keyboard = KeyboardType.Number, small = true,
                             )
                             "date" -> {
