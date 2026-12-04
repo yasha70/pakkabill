@@ -180,6 +180,8 @@ up; cap t23-gstr1-columns 1
 tap "Read this file"; sleep 4
 # the file's note shows under the reports added, further down the page
 for i in 1 2 3 4; do python3 android/ci/wait.py "Read by its columns as Myntra" 6 >> "$R" && break; up; done; cap t24-gstr1-read 1
+# the steps after this need the dialog closed (the back key is its Cancel)
+python3 android/ci/wait.py "Read this file" 1 > /dev/null && { echo "GSTR-1 column dialog still open: cancelled" >> "$R"; adb shell input keyevent 4; sleep 1; }
 alive gstr1
 
 echo "== product photos: fit every platform" >> "$R"
