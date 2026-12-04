@@ -64,15 +64,15 @@ Made in India for GST sellers.
 
 **App category:** Business
 **Tags:** Invoicing, Accounting, Business tools
-**Website:** https://pakkabill1.vercel.app
+**Website:** https://pakkabill.online
 **Email:** your support email (required, shown publicly)
-**Privacy policy:** https://pakkabill1.vercel.app/privacy
+**Privacy policy:** https://pakkabill.online/privacy
 
 ## App content (Policy → App content)
 
 | Section | Answer |
 |---|---|
-| Privacy policy | `https://pakkabill1.vercel.app/privacy` |
+| Privacy policy | `https://pakkabill.online/privacy` |
 | Ads | No, the app does not contain ads |
 | App access | "All or some functionality is restricted": give reviewers a test login (mobile number + password of an account you create for Google, ideally with Pro gifted from the admin panel). Bills work without logging in. |
 | Content rating | Fill the questionnaire: category **Utility, Productivity, Communication or Other**; answer **No** to violence, sexuality, language, drugs, gambling. Users can't interact or share content with each other. Result: Everyone / 3+ |
@@ -82,7 +82,7 @@ Made in India for GST sellers.
 | Financial features | Declare that the app does **not** offer loans, banking, money transfer, crypto or trading: it is a billing and accounting tool that makes invoices. |
 | Health | No |
 | Data safety | See below |
-| Account deletion | In-app: My account → Delete my account. Web link: `https://pakkabill1.vercel.app/delete-account` |
+| Account deletion | In-app: My account → Delete my account. Web link: `https://pakkabill.online/delete-account` |
 
 ### Data safety answers
 
@@ -115,7 +115,7 @@ Google Play only allows digital upgrades (like PakkaBill Pro) to be sold inside 
 4. **App content**: fill every section with the answers above.
 5. **Testing first (required for new personal accounts)**: Testing → Closed testing → create a track, upload the signed `PakkaBill.aab`, add **at least 12 testers** (their Gmail addresses) and keep them opted in for **14 days**. Share the opt-in link with them.
 6. **App signing**: on the first upload, keep **"Use Google-generated app signing key"** (recommended). The key sent with this app is your **upload key**; keep it and its password safe, it signs every update.
-7. **After the first upload**: Play Console → Test and release → App integrity → App signing: copy the **SHA-256 certificate fingerprint** of the *App signing key* and send it to update `/.well-known/assetlinks.json`, so pakkabill1.vercel.app links open straight in the Play version of the app.
+7. **After the first upload**: Play Console → Test and release → App integrity → App signing: copy the **SHA-256 certificate fingerprint** of the *App signing key* and send it to update `/.well-known/assetlinks.json`, so pakkabill.online links open straight in the Play version of the app.
 8. **Production**: after 14 days of testing, apply for production access (a few questions about your testing), then Production → Create release → upload the bundle → Review and roll out.
 9. When the listing is live, set `"play"` in `download/app.json` to the Play Store link; the website's **Get the app** page then shows a Google Play button.
 

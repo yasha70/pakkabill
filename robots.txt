@@ -3,4 +3,4 @@ Allow: /
 Disallow: /admin
 Disallow: /api/
 
-Sitemap: https://pakkabill1.vercel.app/sitemap.xml
+Sitemap: https://pakkabill.online/sitemap.xml

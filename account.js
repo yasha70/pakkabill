@@ -440,7 +440,7 @@
       h += '</section>';
       // iPhone
       h += '<section class="pbg-card"><h2>📱 iPhone and iPad</h2><p>Add PakkaBill to your home screen from Safari:</p>' +
-        '<ol class="pbg-steps"><li>Open <b>pakkabill1.vercel.app</b> in <b>Safari</b>.</li><li>Tap the <b>Share</b> button (square with an arrow).</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol></section>';
+        '<ol class="pbg-steps"><li>Open <b>pakkabill.online</b> in <b>Safari</b>.</li><li>Tap the <b>Share</b> button (square with an arrow).</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol></section>';
     }
     h += '<section class="pbg-card"><h2>🔒 Your data</h2><p>The app and the website are the same PakkaBill. Log in with your mobile number and turn on cloud backup (Shops &amp; cloud) to see the same bills on every device.</p></section>';
     h += '</div>';

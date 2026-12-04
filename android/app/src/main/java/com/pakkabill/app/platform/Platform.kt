@@ -81,4 +81,6 @@ sealed interface RzpResult {
 
 val LocalPlatform = staticCompositionLocalOf<Platform> { error("No platform") }
 
-const val SITE = "https://pakkabill1.vercel.app"
+// The website people are sent to: help, about, privacy, terms, support tickets and share links.
+// The app's own server calls (Api in :core) still go to pakkabill1.vercel.app.
+const val SITE = "https://pakkabill.online"
