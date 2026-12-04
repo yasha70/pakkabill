@@ -209,14 +209,18 @@ alive fit
 echo "== product photos: low shipping (Meesho)" >> "$R"
 top; tap "Low shipping (Meesho)"; cap t3b-lowship 3
 down "Add your product photo"; pick1 "maroon_front.jpg"
-down "Make versions"; python3 android/ci/wait.py "Save all to gallery" 150 >> "$R"
-cap t31-lowship 3
-up; cap t32-lowship 1; up; cap t33-lowship 1
-# Meesho's real shipping: Meesho's supplier panel in the app, with the shipping check and the versions in it
-down "Get Meesho's real shipping"; cap t34-lowship-meesho 25
+# the button says "Making versions…" until every version is made (they show under the page, off screen)
+down "Make versions"; sleep 3; python3 android/ci/wait.py "Making versions" 240 gone >> "$R"
+cap t31-lowship 1
+# Meesho's real shipping: Meesho's supplier panel in the app, with the shipping check and the versions in it.
+# Its card is just under the button: short, slow scrolls, so it is not flung past (the versions are below it)
+for i in 1 2 3 4 5 6; do TAP_TRIES=1 python3 android/ci/tap.py "Get Meesho's real shipping" >> "$R" && break; adb shell input swipe 540 1600 540 1000 700; sleep 1; done
+cap t34-lowship-meesho 25
 cap t35-lowship-meesho 10
 adb logcat -d | grep -iE "CONSOLE|chromium" | grep -iE "pakkabill|ship|error" | tail -10 >> "$R"
 tap "Done"; sleep 2
+# the versions under the card, with a box for each one's shipping
+up; cap t32-lowship 1; up; cap t33-lowship 1
 alive lowship
 
 echo "== Meesho listing" >> "$R"
@@ -293,7 +297,8 @@ frames "Release Costs scroll"
 more "Bills"; cap 84-release-bills 3
 tap "+ New bill"; cap 85-release-new-bill 3
 adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1
-tap "Profit"; sleep 1; tap "Profit"; sleep 2
+# the Profit tab of the bottom bar (the last "Profit" on screen: the page can have a Profit column too)
+tap "Profit" last; sleep 1; tap "Profit" last; sleep 2
 tap "How to use"; cap 82-release-guide 4
 tap "हिंदी"; cap 83-release-hindi 5
 alive release
