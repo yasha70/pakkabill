@@ -104,6 +104,15 @@ adb shell am start -W -a android.intent.action.VIEW -d "file:///data/data/$PKG/f
 cap 51-two-files 15
 up; cap 52-own-pl 1
 more "Upload"; cap 53-files 3; up; cap 54-files 1
+# another platform's payments too: the P&L then has "All platforms" and each platform above it
+adb push android/core/src/test/resources/platforms/amazon-transactions.csv /data/local/tmp/amazon.csv > /dev/null
+adb shell "run-as $PKG sh -c 'cat /data/local/tmp/amazon.csv > files/Amazon-transactions.csv'"
+adb shell am start -W -a android.intent.action.VIEW -d "file:///data/data/$PKG/files/Amazon-transactions.csv" -n $PKG/.MainActivity
+cap 55-amazon-file 15
+top; python3 android/ci/wait.py "All platforms" 10 >> "$R"; cap 56-all-platforms 1
+tap "Amazon"; sleep 3; cap 57-amazon-only 1
+tap "All platforms"; sleep 2
+alive platforms
 
 echo "== dark mode" >> "$R"
 top; tap "Profit"; adb shell cmd uimode night yes
