@@ -310,8 +310,9 @@ bigshop() {
   echo "== big shop: $1" >> "$R"
   # the app before GST billing had the upload + and Costs in the bottom bar
   if [ "$1" = new ]; then more "Upload"; else tap "Upload files"; fi; sleep 2
-  # the drop area can be below the screen: scroll until it shows
-  for i in 1 2 3 4; do python3 android/ci/tap.py "Drop Meesho files here" >> "$R" && break; up; sleep 1; done
+  # the drop area can be below the screen: scroll until it shows (the app before every platform said "Meesho files")
+  if [ "$1" = new ]; then DROP="Drop your report files here"; else DROP="Drop Meesho files here"; fi
+  for i in 1 2 3 4; do python3 android/ci/tap.py "$DROP" >> "$R" && break; up; sleep 1; done
   sleep 5
   cap "$1-1-picker" 1
   if ! python3 android/ci/tap.py "Meesho-big-payments.csv" >> "$R"; then
