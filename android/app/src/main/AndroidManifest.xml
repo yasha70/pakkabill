@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
@@ -127,6 +128,19 @@
             <meta-data
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
+        </provider>
+
+        <!-- Razorpay's start-up warm-up made a WebView on the main thread at every launch, a freeze
+             right after the app opens on slower phones. Its checkout sets itself up when it opens
+             (BaseCheckoutActivity), so only the warm-up is left out; Razorpay's CoreInitializer stays. -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="com.razorpay.RazorpayInitializer"
+                tools:node="remove" />
         </provider>
     </application>
 </manifest>
