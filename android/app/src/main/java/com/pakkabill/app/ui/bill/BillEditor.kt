@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
@@ -40,12 +41,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -76,6 +79,8 @@ import com.pakkabill.core.bill.Gst
 import com.pakkabill.core.bill.Invoice
 import com.pakkabill.core.bill.Item
 import java.util.UUID
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 /** One line while it is being typed: numbers stay as typed text until the bill is saved. */
@@ -167,7 +172,7 @@ fun BillEditor(start: Invoice, data: BillData, numberTaken: suspend (Invoice) ->
                     val shown = hits.filter { it.name != inv.buyer.name }
                     // the matches sit under the box: scroll them above the keyboard
                     val bring = remember { BringIntoViewRequester() }
-                    LaunchedEffect(shown.size) { if (shown.isNotEmpty()) runCatching { bring.bringIntoView() } }
+                    KeepInView(bring, shown.isNotEmpty(), shown.size)
                     Column(Modifier.bringIntoViewRequester(bring)) {
                         shown.forEach { p ->
                             Suggest(p.name, listOfNotNull(p.gstin.ifBlank { null }, Gst.stateName(p.stateCode).ifBlank { null }).joinToString(" · ")) {
@@ -283,6 +288,22 @@ private fun DateBox(date: String, onClick: () -> Unit) {
     ) { Txt(if (date.isBlank()) "Pick a date" else BillPdf.fdate(date), raw = true, color = if (date.isBlank()) h.ink3 else h.ink) }
 }
 
+/**
+ * Keeps the suggestions under a box in view while there are any: when they change, and again once the
+ * keyboard has finished opening or changing size. The page shrinks while the keyboard slides in, so
+ * suggestions scrolled into view at the first letter could end up under the keyboard (and the bill's
+ * total) when it was fully open; a seller would not see the saved buyer or item. It waits for the
+ * keyboard to settle, and never moves the page while the seller scrolls with the keyboard still.
+ */
+@Composable
+private fun KeepInView(bring: BringIntoViewRequester, on: Boolean, key: Any?) {
+    val ime = WindowInsets.ime
+    val density = LocalDensity.current
+    LaunchedEffect(on, key) {
+        if (on) snapshotFlow { ime.getBottom(density) }.collectLatest { delay(80); runCatching { bring.bringIntoView() } }
+    }
+}
+
 @Composable
 private fun Suggest(title: String, sub: String, onClick: () -> Unit) {
     val h = LocalHues.current
@@ -315,7 +336,7 @@ private fun ItemCard(i: Int, d: Draft, data: BillData, line: com.pakkabill.core.
         val q = d.name.trim().lowercase()
         val shown = if (typing && q.isNotEmpty()) data.products.filter { it.name.lowercase().contains(q) && it.name != d.name }.take(4) else emptyList()
         val bring = remember { BringIntoViewRequester() }
-        LaunchedEffect(shown.size) { if (shown.isNotEmpty()) runCatching { bring.bringIntoView() } }
+        KeepInView(bring, shown.isNotEmpty(), shown.size)
         Column(Modifier.bringIntoViewRequester(bring)) {
             shown.forEach { p ->
                 Suggest(p.name, listOfNotNull(p.hsn.ifBlank { null }?.let { "HSN $it" }, inr(p.rate)).joinToString(" · ")) {
