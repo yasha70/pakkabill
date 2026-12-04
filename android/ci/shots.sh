@@ -187,7 +187,8 @@ alive gstr1
 echo "== product photos: fit every platform" >> "$R"
 # a new seller starts on "Fit every platform": a version of the photo for Amazon, Flipkart and Meesho
 more "Product photos"; cap t30-photos 3
-tap "Upload photos"; pick1 "maroon_front.jpg"
+# the upload box is under the platforms to choose from: scroll to it
+down "Upload photos"; pick1 "maroon_front.jpg"
 down "Make photos"; python3 android/ci/wait.py "Save all" 150 >> "$R"
 cap t31-fit 3
 up; cap t32-fit 1; up; cap t33-fit 1
@@ -198,7 +199,7 @@ alive fit
 
 echo "== product photos: low shipping (Meesho)" >> "$R"
 top; tap "Low shipping (Meesho)"; cap t3b-lowship 3
-tap "Add your product photo"; pick1 "maroon_front.jpg"
+down "Add your product photo"; pick1 "maroon_front.jpg"
 down "Make versions"; python3 android/ci/wait.py "Save all to gallery" 150 >> "$R"
 cap t31-lowship 3
 up; cap t32-lowship 1; up; cap t33-lowship 1
