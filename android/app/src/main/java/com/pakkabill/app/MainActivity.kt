@@ -67,7 +67,12 @@ class MainActivity : FragmentActivity(), PaymentResultWithDataListener {
 
     private var locked by mutableStateOf(false)
     private var lockOn by mutableStateOf(false)
-    private var startTab by mutableStateOf("home")
+    // the page a shortcut or a shared file asks for, and how many times one was asked for: the same page
+    // asked for again (a second report shared while another page is open) still opens
+    private var startAsk by mutableStateOf("home" to 0)
+    private var startTab: String
+        get() = startAsk.first
+        set(v) { startAsk = v to startAsk.second + 1 }
     private var prefsLoaded = false
     private var authPurpose = Auth.UNLOCK
     private var backgroundAt = 0L
@@ -160,7 +165,7 @@ class MainActivity : FragmentActivity(), PaymentResultWithDataListener {
             PakkaBillTheme(theme = theme, fonts = fonts, lang = lang, tr = tr) {
                 CompositionLocalProvider(LocalPlatform provides platform) {
                     if (locked) LockScreen(onUnlock = ::unlock, onExit = ::finish)
-                    else Root(app.pnl, app.account, app.bills, app.tools, lockOn, snackbar, startTab)
+                    else Root(app.pnl, app.account, app.bills, app.tools, lockOn, snackbar, startAsk.first, startAsk.second)
                 }
             }
         }

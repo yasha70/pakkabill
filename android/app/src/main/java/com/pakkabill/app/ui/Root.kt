@@ -134,7 +134,7 @@ private val BILL_TABS = setOf("bills", "parties", "items", "gst", "shop")
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun Root(pnl: PnlController, account: AccountController, bills: BillController, tools: AppTools, lockOn: Boolean, snackbar: SnackbarHostState, startTab: String = "home") {
+fun Root(pnl: PnlController, account: AccountController, bills: BillController, tools: AppTools, lockOn: Boolean, snackbar: SnackbarHostState, startTab: String = "home", startAsk: Int = 0) {
     val platform = LocalPlatform.current
     val ui by pnl.ui.collectAsState()
     val acct by account.ui.collectAsState()
@@ -188,7 +188,8 @@ fun Root(pnl: PnlController, account: AccountController, bills: BillController, 
         k in TOOL_PAGES && k != "tools" -> "tools"
         else -> "home"
     }
-    LaunchedEffect(startTab) { open(startTab) }
+    // [startAsk] counts the asks, so the page opens again when it is asked for again
+    LaunchedEffect(startTab, startAsk) { open(startTab) }
 
     fun say(text: String) { scope.launch { snackbar.currentSnackbarData?.dismiss(); snackbar.showSnackbar(tr(text)) } }
     LaunchedEffect(Unit) { pnl.messages.collect { say(it) } }
