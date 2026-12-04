@@ -120,11 +120,12 @@ jobs:
         if: env.SKIP != '1'
         run: |
           cp PakkaBill.apk download/PakkaBill.apk
+          # the website's download link goes back to this signed APK, if another file was linked by hand
           python3 - <<'EOF'
           import datetime, json, os
           p = 'download/app.json'
           j = json.load(open(p))
-          j.update(version=os.environ['NAME'], versionCode=int(os.environ['CODE']), size=os.path.getsize('download/PakkaBill.apk'), updated=datetime.date.today().isoformat())
+          j.update(apk='/download/PakkaBill.apk', version=os.environ['NAME'], versionCode=int(os.environ['CODE']), size=os.path.getsize('download/PakkaBill.apk'), updated=datetime.date.today().isoformat())
           open(p, 'w').write(json.dumps(j, indent=2, ensure_ascii=False) + '\n')
           EOF
           git config user.name "github-actions[bot]"

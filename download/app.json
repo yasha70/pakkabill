@@ -1,10 +1,10 @@
 {
-  "apk": "/download/PakkaBill.apk",
-  "version": "3.6",
-  "versionCode": 9,
-  "size": 3907828,
+  "apk": "/download/PakkaBill-4.2-debug.apk",
+  "version": "4.2",
+  "versionCode": 12,
+  "size": 28836450,
   "minAndroid": "8.0",
   "package": "com.pakkabill.app",
   "play": "",
-  "updated": "2026-10-13"
+  "updated": "2026-12-04"
 }
