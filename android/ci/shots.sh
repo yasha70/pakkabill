@@ -209,8 +209,9 @@ alive fit
 echo "== product photos: low shipping (Meesho)" >> "$R"
 top; tap "Low shipping (Meesho)"; cap t3b-lowship 3
 down "Add your product photo"; pick1 "maroon_front.jpg"
-# the button says "Making versions…" until every version is made (they show under the page, off screen)
-down "Make versions"; sleep 3; python3 android/ci/wait.py "Making versions" 240 gone >> "$R"
+# the button says "Making versions…" (once the photo engine has started) until every version is made;
+# the versions show under the page, off screen
+down "Make versions"; python3 android/ci/wait.py "Making versions" 30 >> "$R"; python3 android/ci/wait.py "Making versions" 240 gone >> "$R"
 cap t31-lowship 1
 # Meesho's real shipping: Meesho's supplier panel in the app, with the shipping check and the versions in it.
 # Its card is just under the button: short, slow scrolls, so it is not flung past (the versions are below it)
