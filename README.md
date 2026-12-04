@@ -278,8 +278,10 @@ drives the app through every tool with sample files and saves screenshots and re
 needs Node 22 besides the JDK (the engines are built with it). Check the newest library versions
 with the "Android versions" workflow.
 
-Signing: the upload key `pakkabill-release.p12` (alias `pakkabill`) is kept by the owner and never
-committed, because this repo is public. Sign the bundle with `jarsigner` and the APK with `apksigner`,
+Signing: the upload key `pakkabill-release-key-2026-12-04.p12` (alias `pakkabill`, certificate SHA-256
+`83:F7:08:9F:…:9B:9A:3F:A0`) is kept by the owner and never committed, because this repo is public.
+It replaced the first key (`pakkabill-release.p12`, `A0:A6:8E:F1:…`) from 4.4 on 4 December 2026,
+so a phone with 3.6 or older uninstalls it once to install 4.4. Sign the bundle with `jarsigner` and the APK with `apksigner`,
 then put the APK at `download/PakkaBill.apk` and update `download/app.json`. Every update needs a
 higher `versionCode` and the same key.
 
@@ -287,10 +289,10 @@ Publishing in one tap: add the key once as repository secrets (Settings → Secr
 Actions): `ANDROID_KEYSTORE_BASE64` (the text inside key.txt, see below), `ANDROID_KEYSTORE_PASSWORD`,
 `ANDROID_KEY_ALIAS` (`pakkabill`) and `ANDROID_KEY_PASSWORD` (for a .p12 the same password, or empty).
 
-Making key.txt, in the folder that has `pakkabill-release.p12`:
-- Windows (PowerShell): `[Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path .\pakkabill-release.p12))) | Set-Content -NoNewline key.txt`
-- Windows (Command Prompt): `certutil -encode pakkabill-release.p12 key.txt`
-- Mac: `base64 -i pakkabill-release.p12 -o key.txt`; Linux: `base64 -w0 pakkabill-release.p12 > key.txt`
+Making key.txt, in the folder that has `pakkabill-release-key-2026-12-04.p12`:
+- Windows (PowerShell): `[Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path .\pakkabill-release-key-2026-12-04.p12))) | Set-Content -NoNewline key.txt`
+- Windows (Command Prompt): `certutil -encode pakkabill-release-key-2026-12-04.p12 key.txt`
+- Mac: `base64 -i pakkabill-release-key-2026-12-04.p12 -o key.txt`; Linux: `base64 -w0 pakkabill-release-key-2026-12-04.p12 > key.txt`
 
 Open key.txt, select all of its text, copy it and paste it as the secret's value (the text inside the
 file, not its name). Line breaks, certutil's BEGIN/END lines, base64url and quotes are all read

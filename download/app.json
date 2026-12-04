@@ -1,8 +1,8 @@
 {
-  "apk": "/download/PakkaBill-4.2-debug.apk",
-  "version": "4.2",
-  "versionCode": 12,
-  "size": 28836450,
+  "apk": "/download/PakkaBill.apk",
+  "version": "4.4",
+  "versionCode": 14,
+  "size": 6892428,
   "minAndroid": "8.0",
   "package": "com.pakkabill.app",
   "play": "",
