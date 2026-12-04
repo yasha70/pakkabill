@@ -313,23 +313,28 @@ adb push big/Meesho-big-payments.csv /sdcard/Download/Meesho-big-payments.csv > 
 adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/Meesho-big-payments.csv > /dev/null
 bigshop() {
   echo "== big shop: $1" >> "$R"
-  # the app before GST billing had the upload + and Costs in the bottom bar
-  if [ "$1" = new ]; then more "Upload"; else tap "Upload files"; fi; sleep 2
-  # the drop area can be below the screen: scroll until it shows (the app before every platform said "Meesho files")
-  if [ "$1" = new ]; then DROP="Drop your report files here"; else DROP="Drop Meesho files here"; fi
-  for i in 1 2 3 4; do python3 android/ci/tap.py "$DROP" >> "$R" && break; up; sleep 1; done
+  more "Upload"; sleep 2
+  # the drop area can be below the screen: scroll until it shows (it said "Meesho files" before every platform)
+  for i in 1 2 3 4; do
+    TAP_TRIES=2 python3 android/ci/tap.py "Drop your report files here" >> "$R" && break
+    TAP_TRIES=1 python3 android/ci/tap.py "Drop Meesho files here" >> "$R" && break
+    up; sleep 1
+  done
   sleep 5
   cap "$1-1-picker" 1
   if ! python3 android/ci/tap.py "Meesho-big-payments.csv" >> "$R"; then
     tap "Show roots"; sleep 2; tap "Downloads"; sleep 3; tap "Meesho-big-payments.csv"
   fi
-  python3 android/ci/wait.py "Real profit" 300 >> "$R"
+  # the app stays on the Upload page (like the website: more files can be added); the P&L is the Profit tab,
+  # with the profit and its margin at the top once the file is read
+  sleep 3; cap "$1-1-uploaded" 1
+  tap "Profit" last; python3 android/ci/wait.py "% margin" 300 >> "$R"
   sleep 5; cap "$1-2-pl" 1
   adb shell dumpsys gfxinfo $PKG reset > /dev/null
   for i in 1 2 3 4 5 6 7 8; do up; sleep 1; done
   frames "$1: P&L scroll"
   adb shell dumpsys gfxinfo $PKG reset > /dev/null
-  if [ "$1" = new ]; then more "Product costs"; else tap "Costs"; fi; sleep 5
+  more "Product costs"; sleep 5
   frames "$1: open Costs"
   cap "$1-3-costs" 1
   adb shell dumpsys gfxinfo $PKG reset > /dev/null
@@ -337,7 +342,7 @@ bigshop() {
   frames "$1: Costs scroll"
   cap "$1-4-costs" 1
   adb shell dumpsys gfxinfo $PKG reset > /dev/null
-  if [ "$1" = new ]; then more "Reconcile"; else tap "Reconcile"; fi; sleep 5
+  more "Reconcile"; sleep 5
   frames "$1: open Reconcile"
   adb shell dumpsys gfxinfo $PKG reset > /dev/null
   for i in 1 2 3 4 5 6; do up; sleep 1; done
@@ -357,11 +362,13 @@ if [ -n "$OLD" ] && [ -n "$NEW" ] && [ "$OLD" -lt "$NEW" ]; then
   adb uninstall $PKG
   adb install -r download/PakkaBill.apk 2>&1 | tail -1 >> "$R"
   adb shell am start -W -n $PKG/.MainActivity; sleep 8
+  # the same steps as the release build above (the website's app opens on Home too)
+  tap "Check my profit"; sleep 2
   tap "Try with sample data"; sleep 25
   adb shell dumpsys gfxinfo $PKG reset > /dev/null
   for i in 1 2 3 4 5 6 7 8; do up; sleep 1; done
   frames "Old app P&L scroll"
-  tap "Costs"; sleep 3
+  more "Product costs"; sleep 3
   adb shell dumpsys gfxinfo $PKG reset > /dev/null
   for i in 1 2 3 4 5 6; do up; sleep 1; done
   frames "Old app Costs scroll"
