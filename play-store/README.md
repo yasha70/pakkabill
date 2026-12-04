@@ -15,18 +15,30 @@ Package name: `com.pakkabill.app` (cannot change after the first upload).
 
 **App name** (27/30): `PakkaBill: Know Real Profit`
 
-**Short description** (78/80):
-`Know your real Meesho profit after fees, returns, RTO and GST. Plus GST bills.`
+**Short description** (80/80):
+`Real profit on Meesho, Amazon, Flipkart and more, after fees and GST. GST bills.`
 
 **Full description:**
 
 ```
-KNOW YOUR REAL PROFIT.
-Sales are not profit. PakkaBill takes your Meesho payment report and shows what you really earned, after every Meesho fee, return, RTO, GST and product cost, reconciled to the paisa. And it makes GST bills that work offline.
+KNOW YOUR REAL PROFIT ON EVERY PLATFORM.
+Sales are not profit. PakkaBill takes the payment reports of Meesho, Amazon, Flipkart, Shopify or any other platform you sell on and shows what you really earned, after every fee, return, RTO, GST and product cost, reconciled to the paisa. And it makes GST bills that work offline.
 
-MEESHO SELLER TOOLS
-• Labels & packing chart: Meesho labels sorted by SKU and size, a packing chart from the manifest, one PDF to print (4×6 and 4×4 label sizes too)
-• Label cropper: one label per page for thermal printers
+PROFIT AND LOSS FOR EVERY PLATFORM
+• Meesho, Amazon and Flipkart payment reports and Shopify order exports are read as they are
+• Myntra, AJIO, JioMart, your own website or any other platform: choose the columns of its report once, and PakkaBill remembers them
+• All your platforms in one P&L, or one platform at a time
+• RTO, customer returns and exchanges shown separately, with the fees charged on each
+• Profit by SKU and break-even price
+• Reconcile every order with what the platform paid you
+• A home-screen widget with your profit, and a weekly reminder
+
+SELLER TOOLS FOR EVERY PLATFORM
+• Labels & packing chart: Meesho, Flipkart, Amazon and courier labels sorted by SKU and size, with a packing chart, in one PDF to print (4×6 and 4×4 label sizes too)
+• Label cropper: any platform's shipping labels, one label per page for thermal printers
+• Product photos: your photo made to fit Amazon, Flipkart, Meesho, Myntra, AJIO, Nykaa, your own website and more, with the right size, shape, background and file weight for each
+
+MEESHO TOOLS
 • Low shipping image: versions of your product photo, to find the one Meesho charges less shipping for
 • Meesho listing: the bulk catalogue upload Excel from your photos
 • Auto listing: fills Meesho's catalogue form for you; you check and submit
@@ -45,21 +57,14 @@ WORKS OFFLINE
 
 GST AND RETURNS
 • GST summary by month and rate
-• GSTR-1 JSON file from Meesho, Amazon and Flipkart reports, ready to upload on the GST portal
-
-MEESHO PROFIT AND LOSS
-• Upload your Meesho payment report and see your real profit
-• RTO, customer returns and exchanges shown separately, with the fees Meesho charged on each
-• Profit by SKU and break-even price
-• Reconcile every order with its payment
-• A home-screen widget with your profit, and a weekly reminder
+• GSTR-1 JSON file, ready to upload on the GST portal: Meesho, Amazon and Flipkart GST reports are read as they are, and any other platform's sales report after you choose its columns once
 
 SAFE AND PRIVATE
 • Lock the app with your fingerprint, face or screen lock
 • No ads. We never sell your data
 • Download all your data or delete your account at any time
 
-Made in India for GST sellers.
+Made in India for online sellers and GST businesses.
 ```
 
 **App category:** Business
