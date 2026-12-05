@@ -1,0 +1,361 @@
+== this emulator, for comparison: the phone's own Settings app
+Settings app scroll: Total frames rendered: 142;Janky frames: 105 (73.94%);50th percentile: 48ms;90th percentile: 81ms;Number Slow UI thread: 37;Number Slow issue draw commands: 104;Number Frame deadline missed: 105;Number Frame deadline missed (legacy): 99;50th gpu percentile: 25ms;90th gpu percentile: 4950ms;
+start running: 3276
+== sample data
+tapped 'check my profit' at 386,803
+tapped 'try with sample data' at 704,1529
+12-05 09:53:21.585  3276  3317 I System.out: PakkaBill P&L: report in 728 ms, 8 SKUs
+P&L scroll: Total frames rendered: 96;Janky frames: 93 (96.88%);50th percentile: 89ms;90th percentile: 150ms;Number Slow UI thread: 63;Number Slow issue draw commands: 93;Number Frame deadline missed: 93;Number Frame deadline missed (legacy): 93;50th gpu percentile: 4950ms;90th gpu percentile: 4950ms;
+== tabs
+tapped 'tools' at 963,2298
+tapped 'tools' at 963,2298
+tapped 'reconcile' at 664,588
+Reconcile scroll: Total frames rendered: 64;Janky frames: 53 (82.81%);50th percentile: 69ms;90th percentile: 105ms;Number Slow UI thread: 34;Number Slow issue draw commands: 53;Number Frame deadline missed: 53;Number Frame deadline missed (legacy): 53;50th gpu percentile: 4950ms;90th gpu percentile: 4950ms;
+tapped 'tools' at 963,2298
+tapped 'tools' at 963,2298
+tapped 'tools' at 963,2298
+tapped 'upload' at 759,1950
+tapped 'tools' at 963,2298
+tapped 'tools' at 963,2298
+tapped 'product costs' at 699,1568
+Costs scroll: Total frames rendered: 48;Janky frames: 42 (87.50%);50th percentile: 81ms;90th percentile: 133ms;Number Slow UI thread: 24;Number Slow issue draw commands: 42;Number Frame deadline missed: 42;Number Frame deadline missed (legacy): 43;50th gpu percentile: 4950ms;90th gpu percentile: 4950ms;
+tapped 'tools' at 963,2298
+tapped 'tools' at 963,2298
+tapped 'expenses' at 150,1950
+tapped 'tools' at 963,2298
+tapped 'tools' at 963,2298
+NOT FOUND: 'settings'
+NOT FOUND: 'settings'
+tapped 'settings' at 140,1923
+tapped 'tools' at 963,2298
+tapped 'tools' at 963,2298
+NOT FOUND: 'how to use'
+NOT FOUND: 'how to use'
+NOT FOUND: 'how to use'
+tapped 'how to use' at 680,1923
+tapped 'next' at 799,2056
+tapped 'tools' at 963,2298
+tapped 'tools' at 963,2298
+NOT FOUND: 'pakkabill pro'
+tapped 'pakkabill pro' at 180,2154
+== Hindi
+tapped 'profit' at 328,2298
+tapped 'हिंदी' at 779,201
+tapped 'en' at 676,201
+== downloads need login
+tapped 'download excel' at 304,2049
+== account
+tapped 'log in' at 1014,202
+== own files
+tapped 'tools' at 963,2298
+tapped 'tools' at 963,2298
+tapped 'upload' at 759,1950
+'all platforms' on screen after 2 s
+tapped 'amazon' at 755,354
+tapped 'all platforms' at 199,354
+platforms running: 3276
+== dark mode
+tapped 'profit' at 328,2298
+tapped 'dark' at 899,202
+tapped 'light' at 899,202
+== GST bills
+tapped 'tools' at 963,2298
+tapped 'tools' at 963,2298
+NOT FOUND: 'bills'
+tapped 'bills' at 104,1303
+tapped 'ravi traders' at 329,1651
+tapped 'meena boutique' at 369,1458
+tapped '+ new bill' at 304,788
+tapped 'cash sale' at 540,1220
+tapped 'use' at 946,1231
+tapped 'item name' at 540,1306
+tapped 'use' at 956,1231
+tapped 'qty' at 98,1188
+tapped 'save' at 952,2235
+tapped 'unpaid' at 281,1117
+tapped 'tools' at 963,2298
+tapped 'tools' at 963,2298
+NOT FOUND: 'gst summary'
+tapped 'gst summary' at 700,1621
+tapped 'tools' at 963,2298
+tapped 'tools' at 963,2298
+NOT FOUND: 'shop details'
+tapped 'shop details' at 688,1895
+tapped 'tools' at 963,2298
+tapped 'tools' at 963,2298
+NOT FOUND: 'parties'
+tapped 'parties' at 641,1263
+tapped 'tools' at 963,2298
+tapped 'tools' at 963,2298
+NOT FOUND: 'items'
+tapped 'items' at 117,1545
+tapped 'new bill, labels or sales reports' at 539,2232
+tapped 'tools' at 963,2298
+tapped 'tools' at 963,2298
+NOT FOUND: 'bills'
+tapped 'bills' at 104,1255
+bills running: 6531
+== tools
+tapped 'tools' at 963,2298
+== labels and packing chart
+tapped 'labels' at 751,2298
+tapped 'add label pdf and manifest pdf' at 540,1077
+held 'meesho-labels-sample.pdf' at 437,605
+tapped 'meesho-manifest-sample.pdf' at 465,797
+tapped 'select' at 871,191
+labels running: 6531
+== GSTR-1
+tapped 'tools' at 963,2298
+tapped 'tools' at 963,2298
+NOT FOUND: 'gstr-1 json'
+tapped 'gstr-1 json' at 178,1911
+tapped 'import data' at 565,819
+tapped 'add sales and gst reports' at 540,1388
+tapped 'myntra-sales-sample.csv' at 422,797
+'read this file' on screen after 2 s
+tapped 'read this file' at 746,2211
+NOT ON SCREEN after 10 s: 'read by its columns as myntra'
+NOT ON SCREEN after 10 s: 'read by its columns as myntra'
+'read by its columns as myntra' on screen after 2 s
+gstr1 running: 6531
+== product photos: fit every platform
+tapped 'tools' at 963,2298
+tapped 'tools' at 963,2298
+tapped 'product photos' at 715,1078
+NOT FOUND: 'upload photos'
+tapped 'upload photos' at 540,1254
+tapped 'maroon_front.jpg' at 215,700
+tapped 'make photos' at 540,2152
+'save all' on screen after 2 s
+tapped 'portrait 3:4' at 313,1747
+fit running: 6531
+== product photos: low shipping (Meesho)
+tapped 'low shipping (meesho)' at 771,785
+tapped 'add your product photo' at 540,1719
+tapped 'maroon_front.jpg' at 215,700
+NOT FOUND: 'make versions'
+tapped 'make versions' at 540,2080
+NOT ON SCREEN after 30 s: 'making versions'
+'making versions' gone after 2 s
+NOT FOUND: 'get meesho's real shipping'
+tapped 'get meesho's real shipping' at 540,1895
+12-05 10:05:35.225   558   592 I ActivityManager: Start proc 9447:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i1 for  {com.pakkabill.app/org.chromium.content.app.SandboxedProcessService0:0}
+tapped 'done' at 975,2230
+lowship running: 6531
+== Meesho listing
+tapped 'tools' at 963,2298
+tapped 'tools' at 963,2298
+NOT FOUND: 'meesho listing'
+NOT FOUND: 'meesho listing'
+tapped 'meesho listing' at 708,1438
+tapped 'choose the template file' at 540,1344
+tapped 'blouses-template.xlsx' at 395,605
+NOT FOUND: 'next: details'
+tapped 'next: details' at 718,2005
+NOT FOUND: 'next: sizes'
+tapped 'next: sizes' at 718,2005
+tapped '32' at 128,1160
+tapped '34' at 244,1160
+tapped 'fill empty cells' at 540,1674
+tapped 'next: photos' at 718,1917
+tapped 'pick many at once' at 540,1407
+held 'maroon_front.jpg' at 215,700
+tapped 'maroon_back.jpg' at 539,700
+tapped 'select' at 871,191
+tapped 'next: image links' at 717,2005
+NOT FOUND: 'next: download'
+tapped 'next: download' at 718,2005
+listing running: 6531
+== Meesho Lens
+tapped 'tools' at 963,2298
+tapped 'tools' at 963,2298
+NOT FOUND: 'meesho lens'
+NOT FOUND: 'meesho lens'
+tapped 'meesho lens' at 182,1916
+tapped 'open meesho and look at competitors' at 540,727
+tapped 'close' at 74,202
+== Auto listing
+tapped 'tools' at 963,2298
+tapped 'tools' at 963,2298
+NOT FOUND: 'auto listing'
+NOT FOUND: 'auto listing'
+tapped 'auto listing' at 169,1254
+tapped 'new template from' at 745,2002
+tapped 'readymade blouse' at 758,1495
+NOT FOUND: 'sizes, prices and stock'
+NOT FOUND: 'sizes, prices and stock'
+tapped 'sizes, prices and stock' at 297,1192
+NOT FOUND: 'save template'
+NOT FOUND: 'save template'
+tapped 'save template' at 304,1198
+tapped 'add product photos' at 540,1869
+tapped 'maroon_front.jpg' at 215,700
+NOT FOUND: 'price (all sizes)'
+tapped 'price (all sizes)' at 226,1558
+tapped 'price (all sizes)' at 226,1646
+tapped 'stock per size' at 807,1417
+tapped 'fill in meesho' at 540,1682
+NOT FOUND: 'meesho · pakkabill auto listing'
+tapped 'open meesho supplier panel' at 540,1564
+12-05 10:05:35.225   558   592 I ActivityManager: Start proc 9447:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i1 for  {com.pakkabill.app/org.chromium.content.app.SandboxedProcessService0:0}
+12-05 10:05:39.547  6531  6531 I chromium: [INFO:CONSOLE(0)] "The resource https://supplier.meesho.com/css/normalize.css was preloaded using link preload in Early Hints but not used within a few seconds from the window's load event.", source: https://supplier.meesho.com/ (0)
+12-05 10:05:39.547  6531  6531 I chromium: [INFO:CONSOLE(0)] "The resource https://supplier.meesho.com/images/logo.svg was preloaded using link preload in Early Hints but not used within a few seconds from the window's load event.", source: https://supplier.meesho.com/ (0)
+12-05 10:06:12.793  6531  6531 E chromium: [ERROR:aw_browser_terminator.cc(154)] Renderer process (9447) crash detected (code -1).
+12-05 10:08:31.194   558   592 I ActivityManager: Start proc 10317:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:1/u0i2 for  {com.pakkabill.app/org.chromium.content.app.SandboxedProcessService0:1}
+12-05 10:08:32.338  6531  6531 I chromium: [INFO:CONSOLE(1)] "[object Object]", source: https://www.meesho.com/Zd7DkL6SgXlBP_rC8Q/NwOXkNXu/ZXohFnQB/XBV/UDk1FX0x4AQ?v=1471a8d6-1188-7d8f-1a33-3b20786317db&t=7273958 (1)
+12-05 10:08:35.596  6531  6531 I chromium: [INFO:CONSOLE(211)] "Error: <svg> attribute viewBox: Expected number, "0 0 100% 100%".", source: https://www.meesho.com/ (211)
+12-05 10:08:36.705  6531  6531 I chromium: [INFO:CONSOLE(65)] "/!\ You are using legacy implementaion. Please update your code: use createWrapper() and wrapper.useWrappedStore().", source: https://www.meesho.com/_next/static/chunks/pages/_app-77b6532dc158045e.js (65)
+12-05 10:08:39.105  6531  6531 I chromium: [INFO:CONSOLE(0)] "Third-party cookie will be blocked. Learn more in the Issues tab.", source: https://www.meesho.com/ (0)
+12-05 10:08:39.232  6531  6531 I chromium: [INFO:CONSOLE(1)] "[object Object]", source: https://www.meesho.com/Zd7DkL6SgXlBP_rC8Q/NwOXkNXu/ZXohFnQB/XBV/UDk1FX0x4AQ?v=1471a8d6-1188-7d8f-1a33-3b20786317db (1)
+12-05 10:08:42.821  6531  6531 I chromium: [INFO:CONSOLE(0)] "The resource https://www.meesho.com/css/mier-fonts.css?display=swap was preloaded using link preload in Early Hints but not used within a few seconds from the window's load event.", source: https://www.meesho.com/ (0)
+12-05 10:08:42.821  6531  6531 I chromium: [INFO:CONSOLE(0)] "The resource https://www.meesho.com/fonts/Mier_B02-Bold.woff2 was preloaded using link preload in Early Hints but not used within a few seconds from the window's load event.", source: https://www.meesho.com/ (0)
+12-05 10:08:53.887  6531  6531 E chromium: [ERROR:aw_browser_terminator.cc(154)] Renderer process (10317) crash detected (code -1).
+12-05 10:10:35.445   558   592 I ActivityManager: Start proc 11081:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:2/u0i3 for  {com.pakkabill.app/org.chromium.content.app.SandboxedProcessService0:2}
+12-05 10:10:40.136  6531  6531 I chromium: [INFO:CONSOLE(0)] "The resource https://supplier.meesho.com/css/normalize.css was preloaded using link preload in Early Hints but not used within a few seconds from the window's load event.", source: https://supplier.meesho.com/ (0)
+12-05 10:10:40.136  6531  6531 I chromium: [INFO:CONSOLE(0)] "The resource https://supplier.meesho.com/images/logo.svg was preloaded using link preload in Early Hints but not used within a few seconds from the window's load event.", source: https://supplier.meesho.com/ (0)
+tapped 'done' at 975,2230
+autolist running: 6531
+== restart
+debug running: 11166
+12-05 09:53:05.529  3860  3860 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-05 09:53:05.544  3860  3860 I AndroidRuntime: Using default boot image
+12-05 09:53:05.544  3860  3860 I AndroidRuntime: Leaving lock profiling enabled
+12-05 09:53:05.819  3860  3860 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-05 09:53:07.081  3860  3860 D AndroidRuntime: Shutting down VM
+12-05 09:53:10.207  3964  3964 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-05 09:53:10.214  3964  3964 I AndroidRuntime: Using default boot image
+12-05 09:53:10.219  3964  3964 I AndroidRuntime: Leaving lock profiling enabled
+12-05 09:53:10.425  3964  3964 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-05 09:53:11.529  3964  3964 D AndroidRuntime: Shutting down VM
+12-05 09:53:55.913  4924  4924 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-05 09:53:56.015  4924  4924 I AndroidRuntime: Using default boot image
+12-05 09:53:56.015  4924  4924 I AndroidRuntime: Leaving lock profiling enabled
+12-05 09:53:56.456  4924  4924 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-05 09:53:57.509  4924  4924 D AndroidRuntime: Shutting down VM
+12-05 09:53:59.469  4947  4947 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-05 09:53:59.472  4947  4947 I AndroidRuntime: Using default boot image
+12-05 09:53:59.472  4947  4947 I AndroidRuntime: Leaving lock profiling enabled
+12-05 09:53:59.555  4947  4947 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-05 09:54:00.595  4947  4947 D AndroidRuntime: Shutting down VM
+12-05 09:54:02.536  4970  4970 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-05 09:54:02.539  4970  4970 I AndroidRuntime: Using default boot image
+12-05 09:54:02.539  4970  4970 I AndroidRuntime: Leaving lock profiling enabled
+12-05 09:54:02.611  4970  4970 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-05 09:54:03.642  4970  4970 D AndroidRuntime: Shutting down VM
+12-05 09:54:10.937  5032  5032 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-05 09:54:10.940  5032  5032 I AndroidRuntime: Using default boot image
+12-05 09:54:10.940  5032  5032 I AndroidRuntime: Leaving lock profiling enabled
+12-05 09:54:11.014  5032  5032 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-05 09:54:12.087  5032  5032 D AndroidRuntime: Shutting down VM
+== release build (minified) smoke test
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+Install command complete in 783 ms
+tapped 'check my profit' at 386,803
+tapped 'try with sample data' at 704,1529
+Release P&L scroll: Total frames rendered: 98;Janky frames: 84 (85.71%);50th percentile: 85ms;90th percentile: 117ms;Number Slow UI thread: 48;Number Slow issue draw commands: 84;Number Frame deadline missed: 84;Number Frame deadline missed (legacy): 84;50th gpu percentile: 4950ms;90th gpu percentile: 4950ms;
+tapped 'tools' at 963,2298
+tapped 'tools' at 963,2298
+tapped 'product costs' at 699,1568
+Release Costs scroll: Total frames rendered: 81;Janky frames: 72 (88.89%);50th percentile: 85ms;90th percentile: 109ms;Number Slow UI thread: 36;Number Slow issue draw commands: 72;Number Frame deadline missed: 72;Number Frame deadline missed (legacy): 74;50th gpu percentile: 4950ms;90th gpu percentile: 4950ms;
+tapped 'tools' at 963,2298
+tapped 'tools' at 963,2298
+NOT FOUND: 'bills'
+tapped 'bills' at 104,1227
+tapped '+ new bill' at 304,1112
+tapped 'profit' at 328,2298
+tapped 'profit' at 328,2298
+tapped 'how to use' at 259,800
+tapped 'हिंदी' at 779,201
+release running: 11393
+12-05 10:11:35.726 11468 11468 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-05 10:11:35.729 11468 11468 I AndroidRuntime: Using default boot image
+12-05 10:11:35.729 11468 11468 I AndroidRuntime: Leaving lock profiling enabled
+12-05 10:11:35.791 11468 11468 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-05 10:11:36.879 11468 11468 D AndroidRuntime: Shutting down VM
+12-05 10:11:39.819 11497 11497 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-05 10:11:39.821 11497 11497 I AndroidRuntime: Using default boot image
+12-05 10:11:39.821 11497 11497 I AndroidRuntime: Leaving lock profiling enabled
+12-05 10:11:39.886 11497 11497 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-05 10:11:40.899 11497 11497 D AndroidRuntime: Shutting down VM
+12-05 10:11:43.113 11393 11433 I System.out: PakkaBill P&L: report in 143 ms, 8 SKUs
+12-05 10:12:18.859 11669 11669 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-05 10:12:18.862 11669 11669 I AndroidRuntime: Using default boot image
+12-05 10:12:18.862 11669 11669 I AndroidRuntime: Leaving lock profiling enabled
+12-05 10:12:18.930 11669 11669 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-05 10:12:19.956 11669 11669 D AndroidRuntime: Shutting down VM
+12-05 10:12:21.896 11694 11694 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-05 10:12:21.899 11694 11694 I AndroidRuntime: Using default boot image
+12-05 10:12:21.899 11694 11694 I AndroidRuntime: Leaving lock profiling enabled
+12-05 10:12:21.973 11694 11694 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-05 10:12:23.003 11694 11694 D AndroidRuntime: Shutting down VM
+12-05 10:12:24.940 11715 11715 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-05 10:12:24.943 11715 11715 I AndroidRuntime: Using default boot image
+12-05 10:12:24.943 11715 11715 I AndroidRuntime: Leaving lock profiling enabled
+12-05 10:12:25.013 11715 11715 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-05 10:12:26.038 11715 11715 D AndroidRuntime: Shutting down VM
+12-05 10:12:38.738 11778 11778 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-05 10:12:38.741 11778 11778 I AndroidRuntime: Using default boot image
+12-05 10:12:38.741 11778 11778 I AndroidRuntime: Leaving lock profiling enabled
+12-05 10:12:38.810 11778 11778 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+big shop: 3570 payment rows, 4330 order rows, 200 SKUs
+== big shop: new
+tapped 'tools' at 963,2298
+tapped 'tools' at 963,2298
+tapped 'upload' at 759,1950
+NOT FOUND: 'drop your report files here'
+NOT FOUND: 'drop meesho files here'
+NOT FOUND: 'drop your report files here'
+NOT FOUND: 'drop meesho files here'
+tapped 'drop your report files here' at 540,1514
+tapped 'meesho-big-payments.csv' at 435,605
+tapped 'profit' at 328,2298
+'% margin' on screen after 2 s
+new: P&L scroll: Total frames rendered: 76;Janky frames: 68 (89.47%);50th percentile: 73ms;90th percentile: 117ms;Number Slow UI thread: 39;Number Slow issue draw commands: 68;Number Frame deadline missed: 68;Number Frame deadline missed (legacy): 69;50th gpu percentile: 4950ms;90th gpu percentile: 4950ms;
+tapped 'tools' at 963,2298
+tapped 'tools' at 963,2298
+tapped 'product costs' at 699,1568
+new: open Costs: Total frames rendered: 5;Janky frames: 3 (60.00%);50th percentile: 48ms;90th percentile: 69ms;Number Slow UI thread: 2;Number Slow issue draw commands: 3;Number Frame deadline missed: 3;Number Frame deadline missed (legacy): 3;50th gpu percentile: 4950ms;90th gpu percentile: 4950ms;
+new: Costs scroll: Total frames rendered: 94;Janky frames: 89 (94.68%);50th percentile: 85ms;90th percentile: 125ms;Number Slow UI thread: 42;Number Slow issue draw commands: 89;Number Frame deadline missed: 89;Number Frame deadline missed (legacy): 91;50th gpu percentile: 4950ms;90th gpu percentile: 4950ms;
+tapped 'tools' at 963,2298
+tapped 'tools' at 963,2298
+tapped 'reconcile' at 664,588
+new: open Reconcile: Total frames rendered: 4;Janky frames: 4 (100.00%);50th percentile: 40ms;90th percentile: 57ms;Number Slow UI thread: 1;Number Slow issue draw commands: 4;Number Frame deadline missed: 4;Number Frame deadline missed (legacy): 4;50th gpu percentile: 4950ms;90th gpu percentile: 4950ms;
+new: Reconcile scroll: Total frames rendered: 0;Janky frames: 0 (0.00%);50th percentile: 4950ms;90th percentile: 4950ms;Number Slow UI thread: 0;Number Slow issue draw commands: 0;Number Frame deadline missed: 0;Number Frame deadline missed (legacy): 0;50th gpu percentile: 4950ms;90th gpu percentile: 4950ms;
+12-05 10:11:43.113 11393 11433 I System.out: PakkaBill P&L: report in 143 ms, 8 SKUs
+12-05 10:14:15.813 12068 12087 I System.out: PakkaBill P&L: report in 963 ms, 200 SKUs
+== the website's app (versionCode 15) for comparison
+Success
+tapped 'check my profit' at 386,747
+tapped 'try with sample data' at 704,1529
+Old app P&L scroll: Total frames rendered: 86;Janky frames: 75 (87.21%);50th percentile: 81ms;90th percentile: 121ms;Number Slow UI thread: 37;Number Slow issue draw commands: 75;Number Frame deadline missed: 75;Number Frame deadline missed (legacy): 73;50th gpu percentile: 4950ms;90th gpu percentile: 4950ms;
+tapped 'tools' at 963,2298
+tapped 'tools' at 963,2298
+tapped 'product costs' at 699,1406
+Old app Costs scroll: Total frames rendered: 62;Janky frames: 56 (90.32%);50th percentile: 73ms;90th percentile: 117ms;Number Slow UI thread: 24;Number Slow issue draw commands: 56;Number Frame deadline missed: 56;Number Frame deadline missed (legacy): 56;50th gpu percentile: 4950ms;90th gpu percentile: 4950ms;
+== big shop: old
+tapped 'tools' at 963,2298
+tapped 'tools' at 963,2298
+tapped 'upload' at 757,1788
+NOT FOUND: 'drop your report files here'
+NOT FOUND: 'drop meesho files here'
+NOT FOUND: 'drop your report files here'
+tapped 'drop meesho files here' at 540,1514
+tapped 'meesho-big-payments.csv' at 435,605
+tapped 'profit' at 328,2298
+'% margin' on screen after 2 s
+old: P&L scroll: Total frames rendered: 75;Janky frames: 69 (92.00%);50th percentile: 77ms;90th percentile: 109ms;Number Slow UI thread: 29;Number Slow issue draw commands: 69;Number Frame deadline missed: 69;Number Frame deadline missed (legacy): 72;50th gpu percentile: 4950ms;90th gpu percentile: 4950ms;
+tapped 'tools' at 963,2298
+tapped 'tools' at 963,2298
+tapped 'product costs' at 699,1406
+old: open Costs: Total frames rendered: 5;Janky frames: 4 (80.00%);50th percentile: 48ms;90th percentile: 61ms;Number Slow UI thread: 2;Number Slow issue draw commands: 4;Number Frame deadline missed: 4;Number Frame deadline missed (legacy): 4;50th gpu percentile: 4950ms;90th gpu percentile: 4950ms;
+old: Costs scroll: Total frames rendered: 78;Janky frames: 71 (91.03%);50th percentile: 77ms;90th percentile: 113ms;Number Slow UI thread: 29;Number Slow issue draw commands: 71;Number Frame deadline missed: 71;Number Frame deadline missed (legacy): 74;50th gpu percentile: 4950ms;90th gpu percentile: 4950ms;
+tapped 'tools' at 963,2298
+tapped 'tools' at 963,2298
+tapped 'reconcile' at 664,588
+old: open Reconcile: Total frames rendered: 4;Janky frames: 4 (100.00%);50th percentile: 48ms;90th percentile: 53ms;Number Slow UI thread: 1;Number Slow issue draw commands: 4;Number Frame deadline missed: 4;Number Frame deadline missed (legacy): 4;50th gpu percentile: 4950ms;90th gpu percentile: 4950ms;
+old: Reconcile scroll: Total frames rendered: 0;Janky frames: 0 (0.00%);50th percentile: 4950ms;90th percentile: 4950ms;Number Slow UI thread: 0;Number Slow issue draw commands: 0;Number Frame deadline missed: 0;Number Frame deadline missed (legacy): 0;50th gpu percentile: 4950ms;90th gpu percentile: 4950ms;
+12-05 10:15:49.181 12861 12879 I System.out: PakkaBill P&L: report in 138 ms, 8 SKUs
+12-05 10:17:35.653 13188 13206 I System.out: PakkaBill P&L: report in 963 ms, 200 SKUs
