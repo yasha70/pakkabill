@@ -419,6 +419,96 @@ const MY_ROWS = [
   ok(!E.insights(sh.R, MOs, sh.M, sh.IX, sh.per, sh.cfg).some((x) => x.k === 'cash'), 'Insights (Shopify): no days-to-payment from the checkout date');
 }
 
+/* ------------------------------------------------------------ PakkaBill's template: any platform, many in one file */
+const TPL_HEAD = E.tplExample()[0];
+function tplRow(o) { const r = TPL_HEAD.map(() => ''); for (const k in o) r[TPL_HEAD.indexOf(E.TPL.find((t) => t[0] === k)[1])] = o[k]; return r; }
+const TPL_ROWS = [TPL_HEAD].concat(E.tplExample().slice(1), [
+  tplRow({ pl: 'Myntra', id: 'M-1', od: '02-11-2026', pd: '12-11-2026', sku: 'KURTI-RED-M', q: 1, st: 'Delivered', g: 5, s: 899, c: 135, sh: 65, fe: 10, gf: 37.8, tc: 4.28, td: 0.86 }),
+  tplRow({ pl: 'Myntra', id: 'M-2', od: '03-11-2026', pd: '13-11-2026', sku: 'KURTI-BLU-L', q: 1, st: 'Delivered', g: 5, s: 999, c: 150, sh: 65, fe: 10, gf: 40.5, tc: 4.76, td: 0.95, f: 727.79 }),
+  tplRow({ pl: 'Ajio', id: 'A-1', od: '04-11-2026', pd: '20-11-2026', sku: 'KURTI-BLU-L', q: 1, st: 'Customer return', g: 5, s: 999, r: 999, sh: 70, sr: 70, gf: 25.2 }),
+  tplRow({ pl: 'Shop', id: 'S-1', od: '05-11-2026', pd: '05-11-2026', sku: 'SAREE-01', q: 1, st: 'Delivered', g: 5, s: 2499, f: 2499 }),
+  tplRow({ pl: 'WhatsApp', id: 'W-1', od: '06-11-2026', sku: 'DUP-11', q: 2, st: 'Shipped', g: 5, s: 898 }),
+  tplRow({ pl: 'WhatsApp', id: 'W-2', od: '06-11-2026', sku: 'DUP-11', q: 1, st: 'Cancelled', g: 5, s: 449 }),
+  tplRow({ pl: 'Shop', id: 'Total', s: 4397 })
+]);
+const TPL_BOOK = { name: 'my-orders.xlsx', sheets: [{ name: 'Orders', rows: TPL_ROWS }] };
+{
+  const ex = E.tplExample();
+  eq(ex[0], E.TPL.map((t) => t[1]), 'Template: the download has the template\'s headings');
+  ok(E.isTpl(ex[0].map((x) => E.normH(x))) && ex.every((r) => r.length === ex[0].length), 'Template: its headings are found, every example row is complete');
+  const z = E.ingest('PakkaBill_template.xlsx', 0, [{ name: 'Orders', rows: ex }, { name: 'How to fill', rows: [['Column', 'What to write']].concat(E.TPL.map((t) => [t[1], 'x'])) }], cfgOf());
+  eq([z.sheets[0].type, z.sheets[0].hint, z.sheets[0].examples, z.sheets[1].type], ['skip', 'tpl-empty', 4, 'skip'], 'Template as downloaded: no orders (it says so), examples left out, the help sheet not read');
+  const x = run([TPL_BOOK], { costs: { 'KURTI-RED-M': { c: P(300) }, 'KURTI-BLU-L': { c: P(320) }, 'SAREE-01': { c: P(1500) } } });
+  const s = x.files[0].sheets[0];
+  eq([s.type, s.tpl, s.plats, s.n, s.matched, s.unpaid, s.cancelled, s.examples, s.skipped], ['pay', 1, ['myntra', 'ajio', 'shop', 'whatsapp'], 4, 4, 1, 1, 4, 1],
+    'Template: every platform in one file; unpaid, cancelled, example and totals rows told apart');
+  eq(x.R.payout, P(646.06 + 727.79 - 165.2 + 2499), 'Template: money received (amount paid, or worked out from the row when empty)');
+  eq([x.R.K.S, x.R.K.R], [P(899 + 999 + 999 + 2499), P(-999)], 'Template: sales, and the refund as a return');
+  eq([x.R.K.T, x.R.K.D], [P(-4.28 - 4.76), P(-0.86 - 0.95)], 'Template: TCS and TDS');
+  eq(x.files[0].ord.filter((o) => o.pl === 'whatsapp').map((o) => [o.oid, o.q, o.price]), [['W-1', 2, P(898)], ['W-2', 1, P(449)]], 'Template: orders not paid yet wait in Reconcile, with their quantity and price');
+  eq(x.files[0].pnames, { myntra: 'Myntra', ajio: 'Ajio', shop: 'Shop', whatsapp: 'WhatsApp' }, 'Template: each platform keeps the name the seller wrote');
+  ties([TPL_BOOK], 'Template');
+  // charges written as minus numbers, the template's plus-number examples still in the file: they stay charges
+  const mrows = [TPL_HEAD].concat(E.tplExample().slice(1), [tplRow({ id: 'N-1', pd: '07-11-2026', sku: 'KURTI-RED-M', s: 500, c: -75, sh: -40 }), tplRow({ id: 'N-2', pd: '08-11-2026', sku: 'KURTI-RED-M', s: 500, c: -75, sh: -40, fe: -12 })]);
+  const y = run([{ name: 'Myntra_payments_Nov.csv', sheets: [{ name: 'S', rows: mrows }] }]);
+  eq(y.R.payout, P(385 + 373), 'Template: minus-number charges next to the plus-number examples are still charges');
+  eq(y.M.plats, ['myntra'], 'Template: no Platform written (only the examples have one): the file\'s name tells');
+  const w = run([{ name: 'sales.csv', sheets: [{ name: 'S', rows: [TPL_HEAD, tplRow({ id: 'X-1', pd: '07-11-2026', s: 100 })] }] }]);
+  eq([w.M.plats, w.M.pnames], [['other'], { other: 'Other' }], 'Template: no Platform and a plain file name: Other');
+}
+
+/* ------------------------------------------------------------ a layout PakkaBill does not know: smarter reading */
+{
+  const cg = (l) => { const x = E.classifyGen(l); return x.cat + '/' + x.gst + (x.amb ? '?' : ''); };
+  eq([cg('igst_on_commission'), cg('Commission (incl. GST)'), cg('IGST'), cg('tcs_amount'), cg('Tax deducted at source'), cg('commission_refund'), cg('taxable_value')],
+    ['comm/pure', 'comm/incl', 'other/pure?', 'tcs/none', 'tds/none', 'comm/none', 'other/none'], 'Unknown layout: headings read for their kind of money (GST on a fee, TCS, TDS, a fee given back)');
+  // a store's orders export: no amount paid; its gateway fee is a charge, its "Shipping Charge" is what the buyer paid
+  const head = ['Order Number', 'Date Paid', 'SKU', 'Item Name', 'Qty', 'Order Total', 'Refund Amount', 'Gateway Fee', 'Shipping Charge', 'Status'];
+  const rows = [head, ['W-101', '2026-11-03', 'SAREE-01', 'Silk saree', 1, 2599, 0, 51.98, 100, 'completed'], ['W-102', '2026-11-04', 'DUP-11', 'Dupatta', 1, 549, 0, 10.98, 50, 'completed'],
+    ['W-103', '2026-11-05', 'KURTI-RED-M', 'Red kurti', 1, 999, 999, 19.98, 50, 'refunded']];
+  const g = E.guessMap(rows);
+  eq([g.cols.id, g.cols.pd, g.cols.f, g.cols.s, g.cols.r, g.cols.fe, g.cols.sh], [0, 1, -1, 5, 6, 7, -1], 'Store export: order, date, sale, refund and gateway fee guessed; the buyer\'s shipping is not taken as a courier cost');
+  const maps = {}; maps[E.sigOf(head)] = { name: 'My website', pl: E.platSlug('My website'), cols: g.cols };
+  const x = run([{ name: 'store.csv', sheets: [{ name: 'S', rows }] }], { cfg: { maps } });
+  eq(x.R.payout, P(2599 + 549 + 999 - 999 - 51.98 - 10.98 - 19.98), 'Store export: amount paid worked out (sale less refund and fees)');
+  eq(x.M.pnames, { mywebsite: 'My website' }, 'Store export: named as the seller typed');
+  ties([{ name: 'store.csv', sheets: [{ name: 'S', rows }] }], 'Store export', { cfg: { maps } });
+  // snake_case headings (Myntra-like): GST on the commission is input credit, the taxable value is the sale
+  const sh = ['order_release_id', 'seller_sku_code', 'settlement_date', 'taxable_value', 'igst', 'commission', 'igst_on_commission', 'logistics_charges', 'tcs_amount', 'tds_amount', 'total_settled_amount'];
+  const sr = [sh, ['9001', 'SKU-A', '10-03-2025', 1000, 50, -150, -27, -60, -5, -1, 807], ['9002', 'SKU-A', '12-03-2025', 1000, 50, -150, -27, -60, -5, -1, 807]];
+  const g2 = E.guessMap(sr);
+  eq([g2.cols.id, g2.cols.pd, g2.cols.f, g2.cols.s, g2.cols.sku], [0, 2, 10, 3, 1], 'snake_case headings: columns guessed');
+  const m2 = {}; m2[E.sigOf(sh)] = { name: 'Myntra', pl: 'myntra', cols: g2.cols };
+  const y = run([{ name: 'm.csv', sheets: [{ name: 'S', rows: sr }] }], { cfg: { maps: m2 } });
+  eq([y.R.payout, y.files[0].sheets[0].matched], [P(1614), 2], 'snake_case headings: every row adds up to the amount paid');
+  eq(y.R.K.S, P(2100), 'snake_case headings: the IGST on the sale is part of the sale');
+  ties([{ name: 'm.csv', sheets: [{ name: 'S', rows: sr }] }], 'snake_case headings', { cfg: { maps: m2 } });
+}
+
+/* ------------------------------------------------------------ profit by platform: the platforms add up to the profit */
+{
+  const D = E.demo();
+  const maps = {}; const myRows = [MY_HEAD].concat(MY_ROWS); maps[E.sigOf(myRows[0])] = { name: 'Myntra', pl: 'myntra', cols: E.guessMap(myRows).cols };
+  const books = [D.payBook, D.ordBook, FK_BOOK, V2_BOOK, SH_BOOK, SP_BOOK, { name: 'my.xlsx', sheets: [{ name: 'Sheet1', rows: myRows }] }, TPL_BOOK];
+  const costs = Object.assign({}, D.costs, { 'FK-TEE-RED': { c: P(150) }, 'SKU-A': { c: P(300) }, 'TEE-BLK': { c: P(120) }, 'MYN-SKU1': { c: P(400) }, 'KURTI-RED-M': { c: P(300) }, 'KURTI-BLU-L': { c: P(320) } });
+  let n = 0;
+  for (const extra of [{}, { taxCredits: 'expense' }, { gstReg: false }, { returnDefault: 'loss', rtoDefault: 'loss', pack: 900 }]) {
+    for (const ex of [[], D.expenses]) {
+      const x = run(books, { cfg: Object.assign({ maps }, extra), costs, expenses: ex });
+      const B = x.R.byPl, add = (f) => B.reduce((t, p) => t + f(p), 0);
+      ok(x.R.checks.plat, 'By platform: the platforms less shared costs = net profit ' + JSON.stringify(extra) + (ex.length ? ' with expenses' : ''), JSON.stringify(x.R.checks));
+      eq([add((p) => p.NS), add((p) => p.payout), add((p) => p.orders), add((p) => p.kept)], [x.R.NS, x.R.payout, x.R.K.sales, x.R.K.del], 'By platform: sales, money received, orders and kept orders add up ' + JSON.stringify(extra));
+      n++;
+    }
+  }
+  const x = run(books, { cfg: { maps }, costs });
+  eq(x.R.byPl.map((p) => p.pl).sort(), ['ajio', 'amazon', 'flipkart', 'meesho', 'myntra', 'shop', 'shopify'], 'By platform: every platform with money (WhatsApp has only an unpaid order)');
+  ok(x.R.byPl.every((p, i, a) => !i || a[i - 1].NS >= p.NS), 'By platform: biggest seller first');
+  const one = run(books, { cfg: { maps }, costs, pl: 'flipkart' });
+  eq(one.R.byPl.length, 1, 'By platform: one platform shown, one line');
+  ok(one.R.checks.plat, 'By platform: one platform ties too');
+}
+
 /* ------------------------------------------------------------ Hindi for the other platforms */
 {
   global.window = {};
@@ -436,6 +526,19 @@ const MY_ROWS = [
   ok(/^b\.zip खराब है/.test(hi('b.zip is damaged or not a real ZIP file. Download it again.')), 'Hindi: the damaged ZIP message without Meesho');
   // a file name must not swallow the message before it: each message is translated on its own in the toast
   ok(/^x\.xlsx से 2 SKU/.test(hi('Categories for 2 SKUs read from x.xlsx. Change any of them in the Costs tab.')), 'Hindi: categories message');
+  // the template, the column picker and profit by platform
+  const all = [
+    'PakkaBill template, for any platform', 'Download template (Excel)', 'What goes in each column', 'Own website', 'Any other', 'Fees, TCS and TDS columns',
+    'What is read with these columns', 'Profit by platform', 'Charges, ads and packaging', 'Per kept order', 'Tax credit not counted as profit',
+    'The day the money reached you. Leave it and the amount paid empty for an order not paid yet: it waits in Reconcile.',
+    'No rows are read with these columns. Check the order number, the payment date and the amounts.'
+  ];
+  all.forEach((t) => ok(hi(t) !== t && !/[a-z]{5,}/.test(hi(t).replace(/PakkaBill|Excel|Reconcile/g, '')), 'Hindi: ' + t));
+  eq(hi('3 rows of 2 orders, paid 3 Nov 2026 to 5 Nov 2026.'), '2 ऑर्डर की 3 लाइनें, पेमेंट 3 नवंबर 2026 से 5 नवंबर 2026।', 'Hindi: the column picker\'s preview line');
+  eq(hi('₹12,345 sales, 34 orders. Earns ₹45 on each order kept.'), '₹12,345 की बिक्री, 34 ऑर्डर। ग्राहक के रखे हर ऑर्डर पर ₹45 बचते हैं।', 'Hindi: a platform\'s line in Profit by platform');
+  ok(/में अभी कोई ऑर्डर नहीं है/.test(hi('t.xlsx has no orders yet: only the template’s headings and EXAMPLE rows, which are left out. Write one row per order below them, then add the file again.')), 'Hindi: the empty template message');
+  ok(/टेम्पलेट भरें/.test(hi('x.csv was not read. PakkaBill reads the payment reports of Meesho, Amazon, Flipkart and Shopify, Meesho’s orders CSV and catalogue files; for another platform, say which columns are which when you add it, or fill the PakkaBill template from the Upload tab.')), 'Hindi: a file not read points to the template');
+  ok(['up.web', 'up.any', 'up.mkt'].every((k) => H.html && H.html[k]) && /\{p\}/.test(H.html['up.mkt']), 'Hindi: the steps for a store, any other place, and a marketplace by its name');
 }
 
 console.log(`${checks - fails} of ${checks} platform checks passed`);

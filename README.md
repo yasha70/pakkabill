@@ -354,16 +354,38 @@ together, or one at a time with the platform chips above the P&L, Returns, Recon
   for the exact gateway fees. Without the payouts, Settings > Shopify costs takes the gateway fee (% of
   prepaid orders) and the courier cost per parcel, applied to files already added too. Unpaid orders wait
   in Reconcile; cancelled ones are not sales.
-- Any other platform (Myntra, Ajio, JioMart, the seller's own website): the first time a layout is seen,
-  the seller says once which columns hold the order number, payment date and amount paid (or sale and
-  refund), and the choice is kept by the file's headings (Settings > Other platforms' columns).
+- Any other platform (Myntra, Ajio, JioMart, Nykaa, Snapdeal, the seller's own website): the first time a
+  layout is seen, the seller says once which columns hold the order number, payment date and amount paid
+  (or the sale, refund and the fee, TCS and TDS columns, from which the amount paid is worked out), sees a
+  preview of what those columns read (rows, orders, dates, sales, charges, paid) before saying yes, and the
+  choice is kept by the file's headings (Settings > Other platforms' columns). Headings in any style are
+  read (`order_release_id`, "IGST on commission"): GST on a fee is input credit, and a tax column that is
+  neither is placed by what it does to the amount paid. A store's "Shipping charge" is what the buyer paid,
+  so only courier and logistics columns are guessed as a cost.
+- PakkaBill's template, for a shop, WhatsApp, Instagram or a platform with no report (Upload tab: Excel
+  with a "How to fill" sheet, or CSV; `E.tplExample`, `E.parseTpl`): one row per order with Platform,
+  Order ID, dates, SKU, quantity, status, GST rate, sale, refund, commission, shipping and return shipping
+  fees, other fees, GST on fees, TCS, TDS and the amount paid. Many platforms go in one file; an empty
+  Platform takes the file's name ("Myntra_orders.xlsx") or Other; an empty amount paid is worked out from
+  the row, and where a filled one differs from the row, the difference is kept so the total still ties to
+  the money received; a row with no payment date and no amount paid is an order not paid yet (Reconcile). Charges count as charges written
+  as plus or minus numbers, and the EXAMPLE rows are left out (their signs too).
+
+The Upload tab has a tile per platform (Meesho, Amazon, Flipkart, Shopify, Myntra, Ajio, JioMart, Nykaa,
+Snapdeal, own website, any other) with where its report is, ticked once its files are in.
+
+Profit by platform (`R.byPl`): with two or more platforms, the P&L (simple and full view) and the Excel
+file's "By platform" sheet give each platform's sales, GST, cost of goods, charges, profit, margin, profit
+per kept order and money received. Expenses and tax credit that cannot count belong to the business, so they
+come off once below the platforms, and the platforms add up to the net profit to the paisa (`checks.plat`;
+the card is left out if that ever fails).
 
 Orders of other platforms are kept apart by platform (`pl`, ids `amazon:<order>`), so the same order
 number on two platforms never merges, and rows repeated across files are counted once. A file of the
 wrong kind says which report to download instead (Flipkart's orders report, Amazon's MTR and XML
 statements, Meesho's GST report, Shopify's products export). Words name the platform the numbers come
 from (Amazon, "your platforms" for all of them), in Hindi too, and Meesho-only sellers see exactly what
-they saw before. Tests: `node test/pnl-platforms-audit.js` (163 checks), and the engine runs the same
+they saw before. Tests: `node test/pnl-platforms-audit.js` (232 checks), and the engine runs the same
 in the Android app (Rhino).
 
 "What your numbers say" (`E.insights`, on the P&L tab, in the Excel file's Insights sheet, on page 2 of
@@ -377,7 +399,7 @@ shipping per order than the rest, and what Rs 10 more on the best seller adds in
 and any commission). A sale Meesho took back counts as a customer return even when the status column
 still says delivered or is blank. Returns not reversed yet show the profit they will really take (the
 sale less its GST and the goods back in stock, plus a return fee), not the sale. Whole rupees are rounded,
-not cut. Tests: `node test/pnl-audit.js` (950 checks).
+not cut. Tests: `node test/pnl-audit.js` (1092 checks).
 
 Account health (`E.accountHealth`, the "Account health" tab) is shown only to the owner account, as the
 first tab and the one the P&L opens on,

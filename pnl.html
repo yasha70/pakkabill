@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>PakkaBill: P&amp;L and reconciliation for Meesho, Amazon, Flipkart and Shopify</title>
+<title>PakkaBill: P&amp;L and reconciliation for Meesho, Amazon, Flipkart, Shopify and every other platform</title>
 <script>(function () { try { if (/[?&]embed=1(&|$)/.test(location.search)) document.documentElement.classList.add('embed'); } catch (e) { /* ignore */ } })();</script>
 <style>
 :root {
@@ -139,6 +139,11 @@ button, input, select { font: inherit; color: inherit; }
 html.lang-hi body { line-height: 1.6; }
 html.lang-hi body, html.lang-hi button, html.lang-hi input, html.lang-hi select { font-family: var(--f-body), "Noto Sans Devanagari", "Nirmala UI", "Mangal", sans-serif; }
 .tabs-in::-webkit-scrollbar { display: none; }
+.tabs-in.fade-r { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); }
+.tabs-in.fade-l { -webkit-mask-image: linear-gradient(to right, transparent, #000 32px); mask-image: linear-gradient(to right, transparent, #000 32px); }
+.tabs-in.fade-l.fade-r { -webkit-mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent); }
+@media (min-width: 880px) { .tab { padding-left: 10px; padding-right: 10px; } }
+@media (min-width: 1040px) { .tabs-wrap { max-width: 960px; } }
 .tab { flex: none; background: none; border: 0; padding: 13px 12px 11px; font-weight: 600; font-size: .95rem; color: var(--ink-3); border-bottom: 2px solid transparent; cursor: pointer; white-space: nowrap; }
 .tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--carbon); }
 .tab .dot { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 4px; border-radius: 999px; background: var(--margin); color: #fff; font-size: .72rem; line-height: 18px; text-align: center; }
@@ -299,16 +304,36 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: .88rem; co
 .sv-chips button { flex: none; border: 1.5px solid var(--rule-2); background: var(--sheet); color: var(--ink); font: 700 15px/1 var(--f-body); padding: 0 18px; min-height: 44px; border-radius: 999px; cursor: pointer; }
 .sv-chips button[aria-pressed="true"] { background: var(--carbon); border-color: var(--carbon); color: var(--carbon-ink); }
 .pl-plat { margin: 0 0 12px; flex-wrap: wrap; overflow-x: visible; } /* every platform in view, on a phone too */
-dialog.cmap { width: min(560px, calc(100% - 32px)); max-height: calc(100% - 32px); overflow: auto; border: 1px solid var(--rule-2); border-radius: 10px; background: var(--sheet); color: var(--ink); padding: 18px; }
+dialog.cmap { width: min(620px, calc(100% - 32px)); max-height: calc(100% - 32px); overflow: auto; border: 1px solid var(--rule-2); border-radius: 10px; background: var(--sheet); color: var(--ink); padding: 18px; }
 dialog.cmap::backdrop { background: rgba(10, 12, 30, .55); }
 dialog.cmap h2 { margin: 0; }
 .cmap-g { grid-template-columns: 1fr 1fr; }
 @media (max-width: 520px) { .cmap-g { grid-template-columns: 1fr; } }
 .cmap-err { color: var(--bad, #b42318); font-weight: 600; margin: 0; }
-.plat-how details { border-top: 1px solid var(--rule); padding: 8px 0; }
-.plat-how details:first-child { border-top: 0; }
-.plat-how summary { cursor: pointer; font-weight: 700; }
-.plat-how p { margin: 6px 0 0; }
+/* Upload: a tile per platform, the picked one's steps below, then the template for any platform */
+.ptiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; margin-top: 10px; }
+.ptile { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--rule-2); border-radius: 8px; background: var(--sheet); color: var(--ink); font-weight: 600; font-size: .92rem; line-height: 1.2; text-align: left; cursor: pointer; }
+.ptile:hover { border-color: var(--carbon); }
+.ptile[aria-pressed="true"] { background: var(--carbon); border-color: var(--carbon); color: var(--carbon-ink); }
+.ptile[aria-pressed="true"] .tick { color: inherit; }
+.ph-panel { margin-top: 10px; padding: 12px 14px; border-radius: 8px; background: var(--paper); border: 1px solid var(--rule); }
+.ph-panel p { margin: 0; }
+.tpl { margin-top: 12px; padding: 12px 14px; border: 1px dashed var(--rule-2); border-radius: 8px; display: grid; gap: 8px; }
+.tpl > b { font-family: var(--f-head); font-weight: 600; color: var(--ink); }
+.tpl p { margin: 0; }
+.tpl summary { cursor: pointer; font-weight: 600; color: var(--carbon); }
+.tpl dl { margin: 10px 0; display: grid; grid-template-columns: minmax(110px, max-content) minmax(0, 1fr); gap: 6px 14px; font-size: .88rem; }
+.tpl dt { font-weight: 700; color: var(--ink); }
+.tpl dd { margin: 0; }
+@media (max-width: 520px) { .tpl dl { grid-template-columns: minmax(0, 1fr); gap: 0; } .tpl dd { margin-bottom: 8px; } }
+.steps .st-b { margin: 2px 0 0; color: var(--ink-2); font-size: .95rem; }
+.steps .st-b > p { margin: 0; }
+.cmap-fees summary { cursor: pointer; font-weight: 600; }
+.cmap-fees .fgrid { margin-top: 10px; }
+.cmap-pv { border: 1px solid var(--rule); border-radius: 8px; padding: 10px 12px; background: var(--paper); display: grid; gap: 8px; }
+.cmap-pv-b { display: grid; gap: 8px; }
+.cmap-pv table.t { font-size: .82rem; }
+.cmap-pv table.t th, .cmap-pv table.t td { padding: 5px 8px; }
 .ptag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: .75rem; font-weight: 700; background: var(--carbon-soft); color: var(--ink); vertical-align: middle; }
 .pl-plat button { min-height: 38px; font-size: 14px; padding: 0 14px; }
 .sv-card { background: var(--sheet); border: 1px solid var(--rule); border-radius: 18px; padding: 18px; }
@@ -337,6 +362,15 @@ dialog.cmap h2 { margin: 0; }
 .sv-steps li.sv-total { border-top: 2px solid var(--ink); font-weight: 700; }
 .sv-steps li.sv-total .sv-v { font-size: 24px; color: var(--pos); } .sv-steps li.sv-total.bad .sv-v { color: var(--neg); }
 .sv-note { margin: 12px 0 0; font-size: 15px; color: var(--ink-3); line-height: 1.45; }
+/* profit by platform: a line per platform, its bar against the biggest */
+.sv-plats { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.sv-pr { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.sv-pn { min-width: 0; overflow-wrap: anywhere; font: 700 17px/1.25 var(--f-head); color: var(--ink); }
+.sv-plats .sv-v { font: 700 19px/1.2 var(--f-head); white-space: nowrap; }
+.sv-bar { height: 8px; margin: 6px 0 4px; border-radius: 999px; background: var(--paper); overflow: hidden; }
+.sv-bar i { display: block; height: 100%; border-radius: inherit; background: var(--pos); }
+.sv-bar i.neg { background: var(--neg); }
+.sv-ps { margin: 0; font-size: 15px; line-height: 1.4; color: var(--ink-2); }
 .sv-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 10px; }
 .sv-tile { background: var(--paper); border-radius: 14px; padding: 14px 8px; text-align: center; }
 .sv-ti { font-size: 24px; line-height: 1; }
@@ -472,6 +506,10 @@ table.t td.n, table.t th.n { text-align: right; white-space: nowrap; }
 table.t tr.tot td { font-weight: 700; border-top: 1.5px solid var(--rule-2); }
 table.t tr.np td { font-weight: 700; }
 table.t input.inp { min-height: 36px; padding: 6px 8px; min-width: 88px; }
+/* profit by platform: short headings over two lines, so the whole table fits on a computer */
+table.t.t-plat th, table.t.t-plat th.n { white-space: normal; vertical-align: bottom; }
+table.t.t-plat th, table.t.t-plat td { padding-left: 7px; padding-right: 7px; }
+table.t.t-plat td:first-child { white-space: nowrap; }
 details.more > summary { cursor: pointer; font-weight: 600; font-family: var(--f-head); list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 details.more > summary::-webkit-details-marker { display: none; }
 details.more > summary::after { content: "+"; font-size: 1.3rem; line-height: 1; color: var(--ink-3); }
@@ -546,7 +584,7 @@ details.more[open] > summary { margin-bottom: 10px; }
 <header class="band">
   <div class="band-in">
     <span class="mark" lang="hi" aria-hidden="true">पक्का बिल</span>
-    <div class="brand"><b>PakkaBill</b><span>Meesho P&amp;L and reconciliation</span></div>
+    <div class="brand"><b>PakkaBill</b><span>P&amp;L and reconciliation, all platforms</span></div>
     <div class="band-biz" id="band-biz"></div>
   </div>
 </header>
@@ -729,6 +767,27 @@ details.more[open] > summary { margin-bottom: 10px; }
     if (mode === 'pure') return v;
     return 0;
   }
+  /* A column of another platform (Myntra, Ajio, JioMart, a website...): the same rules on its words,
+     also when they are written with underscores (tcs_amount, settled_amount), and the GST on its fees
+     found whatever the report calls it (IGST on commission, Commission CGST, Tax on shipping fee):
+     that GST comes back as input credit, so it is not a cost. A tax column that names no charge
+     ("IGST", "Tax") is GST on the sale when it adds to what was paid, and GST on fees when it is
+     taken off: parsePay settles it once the columns are matched (amb). */
+  var TAXW = /\b(i|c|s|ut)gst\b|\bgst\b|\btax(es)?\b/;
+  var CHGW = /commission|\bfees?\b|charge|shipping|logistic|courier|delivery|\bservice|platform|closing|collection|pick|storage|penalt|marketplace|referral|gateway/;
+  function normH(lbl) { return h(lbl).replace(/_+/g, ' ').replace(/\s+/g, ' ').trim(); }
+  function classifyGen(lbl) {
+    var s = normH(lbl);
+    if (/tax\s*collected|collected\s*at\s*source|section\s*52\b/.test(s)) return { cat: 'tcs', gst: 'none' };
+    if (/tax\s*deducted|deducted\s*at\s*source|withholding|\b194\s*-?\s*o\b|income\s*tax/.test(s)) return { cat: 'tds', gst: 'none' };
+    // a fee given back ("Commission refund", "Reversal of fixed fee") is that fee, not a sale returned
+    var x = classify(/refund|revers/.test(s) && /commission|\bfees?\b|charge/.test(s) ? s.replace(/refund(ed)?|revers(al|ed)?/g, ' ') : s);
+    if (x.cat === 'sale' || x.cat === 'ret' || x.cat === 'tcs' || x.cat === 'tds' || x.cat === 'shipadj' || !TAXW.test(s) || /\bexcl|\bwithout\b|\bbefore\s*tax|\bpre\s*-?\s*tax/.test(s)) return x;
+    if (x.gst === 'incl') return x;
+    if (/\bwith\s*(gst|tax)|\binclusive\b|\bincl?\b/.test(s)) return { cat: x.cat, gst: 'incl' };
+    if (CHGW.test(s)) return { cat: x.cat === 'other' ? 'fees' : x.cat, gst: 'pure' };
+    return { cat: 'other', gst: 'pure', amb: true };
+  }
 
   /* ---------------- sheet detection ---------------- */
   function findCol(H, res, ex) {
@@ -742,6 +801,7 @@ details.more[open] > summary { margin-bottom: 10px; }
     for (var i = 0; i < lim; i++) {
       var cells = (rows[i] || []).map(h);
       var has = function (re) { for (var k = 0; k < cells.length; k++) if (re.test(cells[k])) return true; return false; };
+      if (isTpl(cells)) return { type: 'tpl', hr: i }; // PakkaBill's own layout, for any platform
       if (has(/sub\s*order/) && has(/final\s*settlement/)) return { type: 'pay', hr: i };
       // Flipkart's settled transactions: before the sheet-name rules below, as Flipkart also names a sheet TCS_Recovery
       if (has(/order\s*item\s*id/) && has(/settlement\s*value/)) return { type: 'pay', hr: i, plat: 'flipkart' };
@@ -803,7 +863,8 @@ details.more[open] > summary { margin-bottom: 10px; }
 
     var comps = [], seen = {};
     for (var j = 0; j < H.length; j++) {
-      if (idCols[j] || !H[j] || ((NONCOMP.test(H[j]) || (P.skip && P.skip.test(H[j]))) && !(P.keep && P.keep.indexOf(j) >= 0))) continue;
+      var hj = P.gen ? normH(H[j]) : H[j]; // another platform's order_id, sku_code... are not money
+      if (idCols[j] || !H[j] || ((NONCOMP.test(hj) || (P.skip && P.skip.test(hj))) && !(P.keep && P.keep.indexOf(j) >= 0))) continue;
       var ne = 0, nn = 0;
       for (var d = 0; d < data.length; d++) {
         var v = data[d][j];
@@ -816,7 +877,7 @@ details.more[open] > summary { margin-bottom: 10px; }
       if (seen[key]) { var k2 = 2; while (seen[key + '#' + k2]) k2++; key = key + '#' + k2; }
       seen[key] = 1;
       var cl = (P.cls && P.cls(raw[j], j)) || classify(raw[j]);
-      comps.push({ j: j, key: key, label: raw[j], cat: cl.cat, gst: cl.gst, dup: key.indexOf('#') > 0 });
+      comps.push({ j: j, key: key, label: raw[j], cat: cl.cat, gst: cl.gst, dup: key.indexOf('#') > 0, amb: !!cl.amb });
     }
 
     var n = data.length, m = comps.length;
@@ -827,6 +888,15 @@ details.more[open] > summary { margin-bottom: 10px; }
       for (var k3 = 0; k3 < m; k3++) A[k3][i2] = paise(cleanNum(data[i2][comps[k3].j]) || 0);
     }
     var best = calibrate(F, A, comps, P.pref ? P.pref(comps) : null);
+    /* Another platform's tax column that names no charge ("IGST", "Tax"): added to what was paid, it is the
+       GST the buyer paid on the sale, so it is part of the sale (whose GST is worked out from its rate);
+       taken off, it is GST on the platform's fees, which comes back as input credit. */
+    if (P.gen) comps.forEach(function (cc, ci) {
+      if (!cc.amb || !best.coef[ci]) return;
+      var t = 0;
+      for (var ti = 0; ti < n; ti++) t += best.coef[ci] * A[ci][ti];
+      if (t > 0) { cc.cat = 'sale'; cc.gst = 'sale'; cc.key += '~sale'; } else cc.cat = 'fees';
+    });
 
     var reg = {}, recs = [], defG = +((cfg && cfg.defaultGst) || 5), pdFallback = 0;
     comps.forEach(function (cc) { reg[cc.key] = { label: cc.label, cat: cc.cat, gst: cc.gst }; });
@@ -1367,59 +1437,128 @@ details.more[open] > summary { margin-bottom: 10px; }
   /* Any other platform (Myntra, Ajio, JioMart, a website...): the seller says once which columns hold the
      order number, the payment date and the amount paid (or the sale), and the platform's name; the choice is
      kept for that layout. The other money columns are found and named as for Meesho's sheet. */
-  function profOfMap(map) {
-    var C = map.cols || {}, P = { pl: map.pl, minDigits: 1 };
-    ['id', 'pd', 'od', 'sku', 'pn', 'q', 'st', 'g', 'f', 'on'].forEach(function (k) { P[k] = C[k] >= 0 ? C[k] : null; });
-    P.keep = [C.s, C.r].filter(function (j) { return j >= 0; }); // picked by the seller: used whatever their heading says
-    P.cls = function (lbl, j) { return j === C.s ? { cat: 'sale', gst: 'sale' } : j === C.r ? { cat: 'ret', gst: 'sale' } : null; };
+  /* The money columns a seller can pick besides the sale and the refund: commission, shipping, other fees,
+     the GST on them, TCS and TDS. A picked column is that, whatever its heading says. */
+  var MAP_MONEY = { c: { cat: 'comm' }, sh: { cat: 'shipfwd' }, sr: { cat: 'shipret' }, fe: { cat: 'fees' }, gf: { cat: 'fees', gst: 'pure' }, tc: { cat: 'tcs', gst: 'none' }, td: { cat: 'tds', gst: 'none' } };
+  var MAP_PARTS = ['r', 'c', 'sh', 'sr', 'fe', 'gf', 'tc', 'td'];
+  // a column of mostly plus numbers is money taken off (a fee written as 120); mostly minus, it is already money out
+  function outSign(rows, hr, j) {
+    var pos = 0, neg = 0;
+    for (var i = hr + 1; i < rows.length; i++) { var v = cleanNum((rows[i] || [])[j]); if (v > 0) pos++; else if (v < 0) neg++; }
+    return pos >= neg ? -1 : 1;
+  }
+  function profOfMap(map, rows, hr) {
+    var C = map.cols || {}, P = { pl: map.pl, minDigits: 1, gen: true }, forced = {}, k;
+    ['id', 'pd', 'od', 'sku', 'pn', 'q', 'st', 'g', 'f', 'on'].forEach(function (x) { P[x] = C[x] >= 0 ? C[x] : null; });
+    if (C.s >= 0) forced[C.s] = { cat: 'sale', gst: 'sale' };
+    if (C.r >= 0 && !forced[C.r]) forced[C.r] = { cat: 'ret', gst: 'sale' };
+    for (k in MAP_MONEY) if (C[k] >= 0 && !forced[C[k]] && C[k] !== C.f) forced[C[k]] = MAP_MONEY[k];
+    P.keep = Object.keys(forced).map(Number); // picked by the seller: used whatever their heading says
+    P.cls = function (lbl, j) {
+      var x = forced[j], g;
+      if (!x) return classifyGen(lbl);
+      g = x.gst || classifyGen(lbl).gst;
+      return { cat: x.cat, gst: g === 'incl' || g === 'pure' || g === 'sale' ? g : 'none' };
+    };
+    // fees, TCS or TDS picked (or the amount paid worked out from them): try their signs first, then the usual starts
+    var sg = map.sg || null, any = false;
+    MAP_PARTS.forEach(function (x) { if (x !== 'r' && C[x] >= 0) any = true; });
+    if (sg || any) {
+      if (!sg) { sg = {}; MAP_PARTS.forEach(function (x) { if (C[x] >= 0 && rows) sg[C[x]] = outSign(rows, hr, C[x]); }); }
+      P.pref = function (comps) {
+        return comps.map(function (cc) { return cc.j === C.s ? 1 : sg[cc.j] != null ? sg[cc.j] : 0; });
+      };
+    }
     return P;
   }
   function parseMapped(rows, hr, map, cfg) {
     var C = map.cols || {};
     if (!(C.f >= 0)) {
-      // no "amount paid" column: what was paid is the sale less any refund (charges come in other files or in Expenses)
+      /* No "amount paid" column: what was paid is the sale less the refund and the fees, GST on fees,
+         TCS and TDS picked (charges not in the file go in Expenses). Worked out in paise. */
+      var parts = MAP_PARTS.filter(function (x) { return C[x] >= 0 && C[x] !== C.s; }), sg = {};
+      parts.forEach(function (x) { if (sg[C[x]] == null) sg[C[x]] = outSign(rows, hr, C[x]); });
       var w = rows.map(function (r, i) {
         if (i <= hr) return (r || []).concat(i === hr ? ['Amount paid (worked out)'] : ['']);
-        var s = cleanNum((r || [])[C.s]), rv = C.r >= 0 ? cleanNum(r[C.r]) : 0;
-        return (r || []).concat([s === null ? '' : s - Math.abs(rv || 0)]);
+        r = r || [];
+        var s = cleanNum(r[C.s]), any = s !== null, t = paise(s || 0), done = {};
+        parts.forEach(function (x) {
+          var j = C[x], v = done[j] ? null : cleanNum(r[j]);
+          done[j] = 1;
+          if (v !== null) { any = true; t += sg[j] * paise(v); }
+        });
+        return r.concat([any ? t / 100 : '']);
       });
       var cols = {}; for (var k in C) cols[k] = C[k];
       cols.f = (rows[hr] || []).length;
-      return parseMapped(w, hr, { pl: map.pl, name: map.name, cols: cols }, cfg);
+      return parseMapped(w, hr, { pl: map.pl, name: map.name, cols: cols, sg: sg }, cfg);
     }
-    var p = parsePay(rows, hr, '', cfg, profOfMap(map));
-    if (C.s >= 0) {
-      var sk = null, k2;
-      for (k2 in p.reg) if (p.reg[k2].cat === 'sale' && p.reg[k2].label === txt((rows[hr] || [])[C.s])) sk = k2;
-      if (sk) {
-        var rk = map.pl + '.ret.' + sk.slice(map.pl.length + 1), moved = 0;
-        p.recs.forEach(function (x) {
-          var v = x.a[sk];
-          if (!(v < 0)) return;
-          delete x.a[sk]; x.a[rk] = (x.a[rk] || 0) + v; x.s -= v; x.r += v; moved++;
-        });
-        if (moved) p.reg[rk] = { label: p.reg[sk].label + ' (taken back)', cat: 'ret', gst: 'sale' };
-      }
-    }
+    var p = parsePay(rows, hr, '', cfg, profOfMap(map, rows, hr));
+    // a sale written as minus (the picked sale column, or the GST on it) is the sale taken back: a return
+    Object.keys(p.reg).forEach(function (sk) {
+      if (p.reg[sk].cat !== 'sale') return;
+      var rk = map.pl + '.ret.' + sk.slice(map.pl.length + 1), moved = 0;
+      p.recs.forEach(function (x) {
+        var v = x.a[sk];
+        if (!(v < 0)) return;
+        delete x.a[sk]; x.a[rk] = (x.a[rk] || 0) + v; x.s -= v; x.r += v; moved++;
+      });
+      if (moved) p.reg[rk] = { label: p.reg[sk].label + ' (taken back)', cat: 'ret', gst: 'sale' };
+    });
     return p;
   }
   /* A first guess at the columns of an unknown layout, for the seller to check. */
+  /* A first guess at the columns of an unknown layout, for the seller to check. Headings are read with
+     underscores as spaces (order_release_id, settled_amount), as many platforms write them. */
+  var NOT_PAID = /customer|buyer|expected|pending|outstanding|\bdue\b|%|percent|\brate\b|\bdate\b|\bid\b|\bno\b/;
+  var GUESS = {
+    id: [[/sub\s*order/, /order\s*item\s*id/, /order\s*release\s*id/, /order\s*line\s*id/, /^order\s*(id|no|number|#)/, /order\s*(id|no|number)/,
+      /(seller|cust(omer)?|fwd\s*seller|forward|marketplace|channel)\s*order\s*(id|no|number|ref)/, /^(packet|shipment|item)\s*id/, /^name$/, /\border\b/], /date|status|amount|value/],
+    pd: [[/settle(ment)?\s*date/, /payment\s*date/, /paid\s*(on|date)/, /payout\s*date/, /credit\s*date/, /neft\s*date/, /settled\s*(on|date|at)/,
+      /remitt?ance\s*date|transfer\s*date|disburs\w*\s*date|value\s*date|utr\s*date|bank\s*date/, /^date$/, /date/]],
+    f: [[/net\s*settlement|settlement\s*(value|amount)|final\s*settlement|actual\s*settle|settled\s*amount|amount\s*settled|total\s*settled/,
+      /amount\s*(paid|received|settled|credited|payable|remitted|transferred)|payout|net\s*payable/,
+      /bank\s*settlement|remitt?ance\s*(amount|value)|transfer(red)?\s*amount|disburs\w*\s*amount|net\s*(amount\s*)?(receivable|to\s*seller)|seller\s*(payable|settlement)|payable\s*(amount|to\s*seller)|credited\s*amount/,
+      /^net(\s*amount)?$/, /net\s*amount/], NOT_PAID],
+    od: [[/order\s*date/, /created/, /ordered\s*(on|at)/]],
+    sku: [[/\bsku\b/, /style\s*(id|code)/, /seller\s*(article|product)\s*code/, /article\s*(id|code|no)/, /product\s*code|item\s*code/]],
+    pn: [[/product\s*(name|title|details)/, /^product$/, /item\s*(name|title)/, /^title$/, /^description$/]],
+    q: [[/^quantity|\bqty\b|quantity/, /\bunits\b/]], st: [[/status/, /return\s*type/]], g: [[/gst\s*(%|rate)|tax\s*rate/]],
+    s: [[/^(total\s*)?sale\s*(amount|value|price)?/, /selling\s*price|order\s*(value|amount|total)|invoice\s*(value|amount)|gross\s*(sale|amount)/,
+      /customer\s*paid|buyer\s*paid|paid\s*by\s*(the\s*)?(customer|buyer)|amount\s*paid\s*by/, /item\s*(price|value|total)|product\s*(price|value|amount)|line\s*total|sub\s*-?\s*total/,
+      /^total$/, /taxable\s*(value|amount)/, /\bmrp\b/], /return|refund|cancel|commission|\bfees?\b|charge|\btcs\b|\btds\b|%|\brate\b|^(i|c|s|ut)?gst\b|^tax\b/],
+    r: [[/refund|return\s*(amount|value)|sale\s*return|reversal\s*amount/], /commission|\bfees?\b|charge|logistic|(return|reverse)\s*shipping|%|\brate\b|date|reason|type|status|^(i|c|s|ut)?gst\b|^tax/]
+  };
+  // fees, TCS and TDS: guessed only for a file without the amount paid (with it, they are found by themselves)
+  var GUESS_FEES = {
+    tc: [[/\btcs\b/, /tax\s*collected|collected\s*at\s*source/], /%|\brate\b/],
+    td: [[/\btds\b/, /tax\s*deducted|deducted\s*at\s*source|194\s*-?\s*o/], /%|\brate\b/],
+    gf: [[/\b(gst|tax)\s*(amount\s*)?on\s*(the\s*)?(commission|fees?|charges?|shipping|logistic|service)/, /\b(i|c|s|ut)?gst\b.*(commission|\bfees?\b|charge|shipping)|(commission|\bfees?\b|charges?|shipping)\b.*\b(i|c|s|ut)?gst\b/], /incl|excl|%|\brate\b/],
+    sr: [[/return\s*shipping|reverse\s*(shipping|logistic)|\brto\s*(fee|charge|shipping)|return\s*logistic/], /\bgst\b|\btax\b|%|\brate\b/],
+    c: [[/commission/, /referral\s*fee|platform\s*fee|marketplace\s*fee|selling\s*fee/], /\b(gst|tax)\s*(amount\s*)?on|\b(i|c|s|ut)gst\b|%|percent|\brate\b|refund/],
+    // only a courier's charge: a store's "Shipping" or "Delivery charge" is what the buyer paid for delivery, part of the sale
+    sh: [[/forward\s*shipping|logistic|courier|shipping\s*cost/], /\b(gst|tax)\s*on|\b(i|c|s|ut)gst\b|return|reverse|rto|%|\brate\b|customer|buyer|collected/],
+    fe: [[/fixed\s*fee|closing\s*fee|collection\s*fee|payment\s*gateway|gateway\s*fee|pick\s*(and|&)?\s*pack|storage\s*fee|other\s*(fees?|charges?)|^fees?$|total\s*fees?/], /\b(gst|tax)\s*on|\b(i|c|s|ut)gst\b|%|\brate\b|refund/]
+  };
   function guessMap(rows) {
     var lim = Math.min(rows.length, 30), best = null;
+    function find(H, spec, taken) {
+      for (var r = 0; r < spec[0].length; r++)
+        for (var j = 0; j < H.length; j++)
+          if (H[j] && !(taken && taken[j]) && spec[0][r].test(H[j]) && !(spec[1] && spec[1].test(H[j]))) return j;
+      return -1;
+    }
     for (var i = 0; i < lim; i++) {
-      var H = (rows[i] || []).map(h), named = H.filter(Boolean).length;
+      var H = (rows[i] || []).map(normH), named = H.filter(Boolean).length;
       if (named < 3) continue;
-      var c = colsOf(H, {
-        id: [/sub\s*order/, /order\s*item\s*id/, /^order\s*(id|no|number|#)/, /order\s*(id|no|number)/, /^(packet|shipment|item)\s*id/, /^name$/, /\border\b/],
-        pd: [/settle(ment)?\s*date/, /payment\s*date/, /paid\s*(on|date)/, /payout\s*date/, /credit\s*date/, /neft\s*date/, /^date$/, /date/],
-        f: [/net\s*settlement|settlement\s*(value|amount)|final\s*settlement/, /amount\s*(paid|received|settled|credited|payable)|payout|net\s*payable/, /^net(\s*amount)?$/, /net\s*amount/],
-        od: [/order\s*date/, /created/], sku: [/\bsku\b/, /style\s*(id|code)/, /seller\s*(article|product)\s*code/], pn: [/product\s*(name|title|details)/, /^product$/, /item\s*name/, /^title$/],
-        q: [/^quantity|\bqty\b|quantity/], st: [/status/, /return\s*type/], g: [/gst\s*(%|rate)|tax\s*rate/],
-        s: [/^(total\s*)?sale\s*(amount|value|price)?/, /selling\s*price|order\s*(value|amount|total)|invoice\s*(value|amount)|gross\s*(sale|amount)/, /^total$/, /\bmrp\b/],
-        r: [/refund|return\s*(amount|value)|sale\s*return/]
-      });
+      var c = {}, k;
+      for (k in GUESS) c[k] = find(H, GUESS[k]);
       var score = (c.id >= 0 ? 3 : 0) + (c.pd >= 0 ? 2 : 0) + (c.f >= 0 ? 2 : 0) + (c.s >= 0 ? 1 : 0) + Math.min(named, 20) / 100;
       if (c.f === c.s) c.s = -1;
+      if (c.r === c.s || c.r === c.f) c.r = -1;
+      var taken = {};
+      for (k in c) if (c[k] >= 0) taken[c[k]] = 1;
+      for (k in GUESS_FEES) { c[k] = c.f >= 0 ? -1 : find(H, GUESS_FEES[k], taken); if (c[k] >= 0) taken[c[k]] = 1; }
       if (!best || score > best.score) best = { hr: i, cols: c, score: score, head: (rows[i] || []).map(txt) };
     }
     return best;
@@ -1433,6 +1572,113 @@ details.more[open] > summary { margin-bottom: 10px; }
     if (has(/sub\s*order/) && has(/gst\s*rate|taxable/) && !has(/settlement/)) return 'meesho-gst';
     if (has(/^handle$/) && has(/variant\s*sku/)) return 'shopify-products';
     return '';
+  }
+
+  /* ---------------- PakkaBill's own layout: any platform ----------------
+     The template on the Upload tab, for a platform PakkaBill has no reader for, sales outside any
+     platform, or many platforms in one file: one row per order payment. Platform names each row's
+     platform (empty: the file's name tells, or Other). Money columns are costs whatever their sign:
+     a column of mostly plus numbers in Refund, Commission, Shipping fee... is taken off, and one of
+     mostly minus numbers is already written as money out, so a fee given back on a return stays a
+     credit. Amount paid to you, when empty, is the row worked out; when filled, what the row does not
+     explain is its own line, so the total still ties to the money received. A row with no payment date
+     and no amount paid is an order not paid yet (it waits in Reconcile), and rows whose order ID starts
+     with EXAMPLE are the template's own examples, left out. */
+  var TPL = [
+    ['pl', 'Platform', /^(platform|marketplace|channel)(\s*name)?$/], ['id', 'Order ID', /^order\s*(id|no\.?|number)$/],
+    ['od', 'Order date', /^order\s*date$/], ['pd', 'Payment date', /^payment\s*date$/], ['sku', 'SKU', /^sku$/],
+    ['pn', 'Product name', /^product(\s*name)?$/], ['q', 'Quantity', /^(quantity|qty)$/], ['st', 'Status', /^(order\s*)?status$/],
+    ['g', 'GST rate %', /^gst\s*(rate)?\s*(%|\(%\))?$/], ['s', 'Sale amount (with GST)', /^sale\s*amount/], ['r', 'Refund to buyer', /^refund/],
+    ['c', 'Commission', /^commission/], ['sh', 'Shipping fee', /^shipping\s*fee/], ['sr', 'Return shipping fee', /^return\s*shipping/],
+    ['fe', 'Other fees', /^other\s*fees?/], ['gf', 'GST on fees', /^gst\s*on\s*fees?/], ['tc', 'TCS', /^tcs\b/], ['td', 'TDS', /^tds\b/],
+    ['f', 'Amount paid to you', /^amount\s*paid\s*to\s*you/]
+  ];
+  var TPL_MONEY = { s: { cat: 'sale', gst: 'sale' }, r: { cat: 'ret', gst: 'sale' }, c: { cat: 'comm', gst: 'none' }, sh: { cat: 'shipfwd', gst: 'none' },
+    sr: { cat: 'shipret', gst: 'none' }, fe: { cat: 'fees', gst: 'none' }, gf: { cat: 'fees', gst: 'pure' }, tc: { cat: 'tcs', gst: 'none' }, td: { cat: 'tds', gst: 'none' } };
+  var TPL_KEYS = ['s', 'r', 'c', 'sh', 'sr', 'fe', 'gf', 'tc', 'td'];
+  function tplLabel(k) { for (var i = 0; i < TPL.length; i++) if (TPL[i][0] === k) return TPL[i][1]; return k; }
+  // the layout the rows of one platform are read in: id, dates, product, then the money columns, then what was paid
+  var TPL_ROW = ['id', 'od', 'pd', 'sku', 'pn', 'q', 'st', 'g'].concat(TPL_KEYS).concat(['f']);
+  // Platforms a file's name often gives away ("Myntra_settlement_Sep.xlsx": Myntra)
+  var KNOWN = [['myntra', 'Myntra'], ['ajio', 'Ajio'], ['jiomart', 'JioMart'], ['nykaa', 'Nykaa'], ['snapdeal', 'Snapdeal'], ['glowroad', 'GlowRoad'], ['limeroad', 'LimeRoad'],
+    ['tatacliq', 'Tata CLiQ'], ['woocommerce', 'WooCommerce'], ['dukaan', 'Dukaan'], ['instamojo', 'Instamojo'], ['citymall', 'CityMall'], ['firstcry', 'FirstCry'],
+    ['pepperfry', 'Pepperfry'], ['shopsy', 'Shopsy'], ['blinkit', 'Blinkit'], ['zepto', 'Zepto'], ['bigbasket', 'BigBasket'], ['indiamart', 'IndiaMART'], ['ondc', 'ONDC'],
+    ['etsy', 'Etsy'], ['ebay', 'eBay'], ['wix', 'Wix'], ['instagram', 'Instagram'], ['whatsapp', 'WhatsApp']];
+  function platOfFile(fname) {
+    var low = h(fname).replace(/[^a-z]/g, ''), g = '';
+    KNOWN.forEach(function (k) { if (!g && low.indexOf(k[0]) >= 0) g = k[1]; });
+    return g;
+  }
+  function isTpl(cells) {
+    var has = function (re) { for (var k = 0; k < cells.length; k++) if (re.test(cells[k])) return true; return false; };
+    return has(/^order\s*(id|no\.?|number)$/) && has(/^payment\s*date$/) && has(/^amount\s*paid\s*to\s*you/);
+  }
+  function parseTpl(rows, hr, cfg, fname) {
+    var H = (rows[hr] || []).map(normH), c = {}, sg = {};
+    TPL.forEach(function (t) { c[t[0]] = findCol(H, [t[2]]); });
+    // each money column's sign from the seller's own rows: the examples' plus numbers must not turn a column of minus numbers into credits
+    var mine = rows.slice(0, hr + 1).concat(rows.slice(hr + 1).filter(function (r) { var v = txt((r || [])[c.id]); return v && !/^example\b/i.test(v) && !isTotalRow(v); }));
+    TPL_KEYS.forEach(function (k) { if (c[k] >= 0) sg[k] = k === 's' ? 1 : outSign(mine, hr, c[k]); });
+    // an empty Platform cell: the file's name tells when none of the seller's rows names one (else Other)
+    var named = false;
+    for (var i0 = hr + 1; i0 < mine.length && !named; i0++) if (txt((mine[i0] || [])[c.pl])) named = true;
+    var guess = named ? '' : platOfFile(fname), groups = {}, keys = [], names = {};
+    var out = { pay: [], ord: [], reg: {}, keys: keys, names: names, matched: 0, unpaid: 0, cancelled: 0, skipped: 0, examples: 0, pdFallback: 0 };
+    for (var i = hr + 1; i < rows.length; i++) {
+      var r = rows[i];
+      if (!r || !r.length) continue;
+      var id = txt(r[c.id]);
+      if (!id) continue;
+      if (/^example\b/i.test(id)) { out.examples++; continue; }
+      if (isTotalRow(id)) { out.skipped++; continue; }
+      var nm = txt(r[c.pl]) || guess || 'Other', sl = h(nm).replace(/[^a-z0-9]+/g, ''), key = sl === 'meesho' ? 'meesho' : platSlug(nm);
+      if (!groups[key]) { groups[key] = []; keys.push(key); if (key !== 'meesho') names[key] = PLATS[key] || nm; }
+      // the money of the row as it moves: the sale in, each other column out unless it is written as minus numbers
+      var m = {}, any = false, t = 0;
+      TPL_KEYS.forEach(function (k) {
+        var v = c[k] >= 0 ? cleanNum(r[c[k]]) : null;
+        if (v === null) return;
+        any = true; m[k] = sg[k] * paise(v);
+      });
+      if (m.s < 0) { m.r = (m.r || 0) + m.s; m.s = 0; } // a sale written as minus is a refund
+      TPL_KEYS.forEach(function (k) { if (m[k]) t += m[k]; });
+      var fv = c.f >= 0 ? cleanNum(r[c.f]) : null, cell = function (j) { return j >= 0 && r[j] != null ? r[j] : ''; };
+      if (fv === null && !txt(cell(c.pd))) {
+        // not paid yet: an order that waits in Reconcile
+        var st = txt(cell(c.st)), mo = key === 'meesho';
+        if (normSt(st) === 'CANCELLED') out.cancelled++; else out.unpaid++;
+        out.ord.push({ pl: mo ? undefined : key, id: (mo ? '' : key + ':') + id, oid: mo ? undefined : id, od: toDate(cell(c.od)), st: st, sku: txt(cell(c.sku)), pn: txt(cell(c.pn)), size: '',
+          q: Math.abs(cleanNum(cell(c.q)) || 0) || 1, price: Math.max(0, m.s || 0), state: '' });
+        continue;
+      }
+      if (fv === null && !any) { out.skipped++; continue; }
+      groups[key].push(TPL_ROW.map(function (k) {
+        if (k === 'f') return fv !== null ? fv : t / 100;
+        if (TPL_MONEY[k]) return m[k] != null ? m[k] / 100 : '';
+        return cell(c[k]);
+      }));
+    }
+    var head = TPL_ROW.map(tplLabel);
+    keys.forEach(function (key) {
+      if (!groups[key].length) return;
+      var P = { pl: key === 'meesho' ? '' : key, minDigits: 0, info: [], keep: [], pref: function (comps) { return comps.map(function () { return 1; }); } };
+      TPL_ROW.forEach(function (k, j) { if (TPL_MONEY[k]) P.keep.push(j); else P[k] = j; });
+      P.cls = function (lbl, j) { return TPL_MONEY[TPL_ROW[j]] || null; };
+      var p = parsePay([head].concat(groups[key]), 0, '', cfg, P);
+      out.pay = out.pay.concat(p.recs);
+      for (var k in p.reg) out.reg[k] = p.reg[k];
+      out.matched += p.cal.matched; out.pdFallback += p.pdFallback;
+    });
+    return out;
+  }
+  /* The template's headings and example rows: the Upload tab's download (Excel and CSV). The examples
+     show the ways to fill a row and are left out when the file is read (their order IDs start EXAMPLE). */
+  function tplExample() {
+    return [TPL.map(function (t) { return t[1]; }),
+      ['Myntra', 'EXAMPLE-1', '02-11-2026', '12-11-2026', 'KURTI-RED-M', 'Red cotton kurti', 1, 'Delivered', 5, 899, '', 135, 65, '', 10, 37.8, 4.28, 0.86, ''],
+      ['Ajio', 'EXAMPLE-2', '03-11-2026', '18-11-2026', 'KURTI-BLU-L', 'Blue rayon kurti', 1, 'Customer return', 5, 999, 999, '', 70, 70, '', 25.2, '', '', ''],
+      ['My website', 'EXAMPLE-3', '05-11-2026', '05-11-2026', 'SAREE-01', 'Silk saree', 1, 'Delivered', 5, 2499, '', '', 90, '', 50, '', '', '', 2359],
+      ['JioMart', 'EXAMPLE-4', '08-11-2026', '', 'DUP-11', 'Cotton dupatta', 1, 'Shipped', 5, 449, '', '', '', '', '', '', '', '', '']];
   }
 
   /* ---------------- one uploaded file (workbook or CSV) ---------------- */
@@ -1473,6 +1719,21 @@ details.more[open] > summary { margin-bottom: 10px; }
         for (var k in p.reg) f.reg[k] = p.reg[k];
         info.n = p.recs.length; info.matched = p.cal.matched; info.cols = p.cal.cols; info.skipped = p.skipped; info.pdFallback = p.pdFallback;
         payInfo(info, p.recs);
+      } else if (d.type === 'tpl') {
+        // PakkaBill's template: every platform in it, paid rows and orders not paid yet
+        var tp = parseTpl(rows, d.hr, cfg, name);
+        f.pay = f.pay.concat(tp.pay); f.ord = f.ord.concat(tp.ord);
+        for (var tk in tp.reg) f.reg[tk] = tp.reg[tk];
+        tp.keys.forEach(function (x) { pls[x] = 1; });
+        for (var tn in tp.names) names[tn] = tp.names[tn];
+        info.tpl = 1; info.plats = tp.keys.slice();
+        ['unpaid', 'cancelled', 'skipped', 'examples', 'pdFallback'].forEach(function (x) { if (tp[x]) info[x] = tp[x]; });
+        if (tp.pay.length) { info.type = 'pay'; info.plat = tp.keys[0]; info.n = tp.pay.length; info.matched = tp.matched; payInfo(info, tp.pay); }
+        else if (tp.ord.length) {
+          info.type = 'ord'; info.n = tp.ord.length;
+          info.from = tp.ord.reduce(function (a, x) { return !a || (x.od && x.od < a) ? x.od : a; }, '');
+          info.to = tp.ord.reduce(function (a, x) { return x.od > a ? x.od : a; }, '');
+        } else { info.type = 'skip'; info.hint = 'tpl-empty'; }
       } else if (d.type === 'fkx') {
         take(info, parseFkOther(rows, d.hr, sh.name));
       } else if (d.type === 'amzv2') {
@@ -1953,36 +2214,41 @@ details.more[open] > summary { margin-bottom: 10px; }
     var ORDNET = {};
     for (var oi = 0; oi < P.length; oi++) ORDNET[P[oi].id] = (ORDNET[P[oi].id] || 0) + P[oi].s + P[oi].r;
     function sk(sku, pn) { var k = sku || '(no SKU)'; return SK[k] || (SK[k] = { sku: k, pn: pn || '', sold: 0, units: 0, retU: 0, rto: 0, S: 0, R: 0, OUT: 0, COGS: 0, MC: 0, OCR: 0, TX: 0, pack: 0 }); }
+    // each platform's part of the same money, so the platforms add up to the whole (byPl below)
+    var BP = {};
+    function bp(x) { var k = plOf(x); return BP[k] || (BP[k] = { pl: k, S: 0, R: 0, OUT: 0, COGS: 0, CHN: 0, O: 0, T: 0, D: 0, OCR: 0, AD: 0, ADG: 0, REF: 0, ADJ: 0, XO: 0, pack: 0, F: 0, sales: 0, parcels: 0, retn: 0, rton: 0, kept: {} }); }
     for (var i = 0; i < P.length; i++) {
       var p = P[i], d = per.basis === 'order' ? (p.od || p.pd) : p.pd;
       if (!inP(d)) continue;
-      var s = sk(p.sku, p.pn);
+      var s = sk(p.sku, p.pn), b = bp(p);
       if (!s.pn && p.pn) s.pn = p.pn;
-      K.F += p.f; K.legs++;
+      K.F += p.f; K.legs++; b.F += p.f;
       var mc = 0, ocr = 0, tx = 0;
       for (var k in p.a) {
         var v = p.a[k], R = reg[k] || { cat: 'other', gst: 'none' };
         var col = COLS[k] || (COLS[k] = { v: 0, g: 0 });
         col.v += v;
         switch (R.cat) {
-          case 'sale': K.S += v; break;
-          case 'ret': K.R += v; break;
-          case 'tcs': K.T += v; tx += v; break;
-          case 'tds': K.D += v; tx += v; break;
-          case 'comp': K.CP += v; ocr += v; break;
-          case 'claims': K.CL += v; ocr += v; break;
-          case 'recovery': K.RC += v; ocr += v; break;
+          case 'sale': K.S += v; b.S += v; break;
+          case 'ret': K.R += v; b.R += v; break;
+          case 'tcs': K.T += v; tx += v; b.T += v; break;
+          case 'tds': K.D += v; tx += v; b.D += v; break;
+          case 'comp': K.CP += v; ocr += v; b.OCR += v; break;
+          case 'claims': K.CL += v; ocr += v; b.OCR += v; break;
+          case 'recovery': K.RC += v; ocr += v; b.OCR += v; break;
           default: {
             var g = REGD ? gstPart(v, R.gst) : 0, cc = CH[R.cat] ? R.cat : 'other';
-            CH[cc].v += v; CH[cc].g += g; col.g += g; mc += v - g;
+            CH[cc].v += v; CH[cc].g += g; col.g += g; mc += v - g; b.CHN += v - g;
           }
         }
       }
-      K.O += p.o; mc += p.o;
+      K.O += p.o; mc += p.o; b.O += p.o;
       if (Math.abs(p.o) > TOL) K.unexpl++;
       var out = REGD ? Math.round((p.s + p.r) * p.g / (100 + p.g)) : 0;
       K.OUT += out;
       var cg = L.fwd[i] - L.rst[i] + L.loss[i];
+      b.OUT += out; b.COGS += cg; b.pack += L.pack[i]; b.sales += L.sale[i]; b.parcels += L.parcel[i]; b.retn += L.retn[i]; b.rton += L.rto[i];
+      if (L.sale[i] > 0) b.kept[(p.sku || '(no SKU)') + '\u0000' + p.id] = p.id;
       K.fwd += L.fwd[i]; K.rst += L.rst[i]; K.loss += L.loss[i]; K.pack += L.pack[i];
       K.IG += L.gfwd[i] - L.grst[i] + L.gloss[i];
       K.fu += L.fu[i]; K.ru += L.ru[i]; K.lu += L.lu[i]; K.rlu += L.rlu[i]; K.rlv += L.rlv[i];
@@ -2002,19 +2268,21 @@ details.more[open] > summary { margin-bottom: 10px; }
     }
     IX.extra.forEach(function (e) {
       if (!inP(e.dt)) return;
-      var s2 = sk(e.sku, e.pn);
+      var s2 = sk(e.sku, e.pn), b2 = bp(IX.O[e.id]);
       K.pack += e.pack; K.loss += e.loss; K.IG += e.gloss || 0; K.lu += e.lu; K.parcels++; K.rton++; if (e.def) K.rdef++;
+      b2.pack += e.pack; b2.COGS += e.loss; b2.parcels++; b2.rton++;
       if (e.nc) NC[e.sku || '(no SKU)'] = (NC[e.sku || '(no SKU)'] || 0) + e.nc;
       s2.pack += e.pack; s2.COGS += e.loss; s2.rto++;
     });
-    M.ads.forEach(function (a) { if (inP(a.dt)) { K.AD += a.t; if (REGD) K.ADG += a.g; } });
-    M.ref.forEach(function (r) { if (inP(r.dt)) K.REF += r.t; });
+    M.ads.forEach(function (a) { if (inP(a.dt)) { var b3 = bp(a); K.AD += a.t; b3.AD += a.t; if (REGD) { K.ADG += a.g; b3.ADG += a.g; } } });
+    M.ref.forEach(function (r) { if (inP(r.dt)) { K.REF += r.t; bp(r).REF += r.t; } });
     K.ADJP = 0; K.ADJN = 0;
     M.adj.forEach(function (r) {
       if (!inP(r.dt)) return;
-      if (r.cat === 'tcs' || r.cat === 'tds') { if (r.cat === 'tcs') K.T += r.t; else K.D += r.t; XT += r.t; return; }
-      if (r.cat && CH[r.cat]) { var g2 = REGD ? gstPart(r.t, r.gst) : 0; CH[r.cat].v += r.t; CH[r.cat].g += g2; XC += r.t; XCG += g2; return; }
-      K.ADJ += r.t; if (r.t > 0) K.ADJP += r.t; else K.ADJN += r.t;
+      var b4 = bp(r);
+      if (r.cat === 'tcs' || r.cat === 'tds') { if (r.cat === 'tcs') { K.T += r.t; b4.T += r.t; } else { K.D += r.t; b4.D += r.t; } XT += r.t; b4.XO += r.t; return; }
+      if (r.cat && CH[r.cat]) { var g2 = REGD ? gstPart(r.t, r.gst) : 0; CH[r.cat].v += r.t; CH[r.cat].g += g2; XC += r.t; XCG += g2; b4.CHN += r.t - g2; b4.XO += r.t; return; }
+      K.ADJ += r.t; b4.ADJ += r.t; if (r.t > 0) K.ADJP += r.t; else K.ADJN += r.t;
     });
     if (XT || XC) { K.XT = XT; K.XC = XC; }
     var EXL = expFor(expenses, per.from, per.to), EXP = 0;
@@ -2040,6 +2308,21 @@ details.more[open] > summary { margin-bottom: 10px; }
     NP -= UNU + tcsLoss;
     addBack -= tcsLoss;
     var bridgeNP = payout + addBack - Math.max(0, K.OUT - ITC) - COGS - K.IG - OPEX;
+
+    /* Each platform's profit before the costs they share: its sales less GST, goods, its charges, ads,
+       credits and packaging, from the same rows as the statement. Expenses (rent, salaries...) and tax
+       credit the GST rules do not let count are the business's, not a platform's: they come off once,
+       below the platforms, so the platforms add up to the net profit to the paisa. */
+    var byPl = Object.keys(BP).map(function (k) {
+      var x = BP[k], ns = x.S + x.R, nr = ns - x.OUT, mcx = x.CHN + x.O, adsN = x.AD - x.ADG, cr = x.OCR + x.ADJ + x.REF, te = claim ? 0 : x.T + x.D, kept = 0;
+      for (var kk in x.kept) if (ORDNET[x.kept[kk]] > TOL) kept++;
+      var contrib = nr - x.COGS + mcx + te + cr + adsN - x.pack;
+      return { pl: k, name: platName(k, M.pnames), NS: ns, NR: nr, OUT: x.OUT, COGS: x.COGS, charges: mcx, ads: adsN, credits: cr, taxExp: te, pack: x.pack,
+        payout: x.F + x.AD + x.REF + x.ADJ + x.XO, contrib: contrib, margin: nr ? contrib / nr : 0, orders: x.sales, kept: kept,
+        back: x.parcels ? (x.retn + x.rton) / x.parcels : 0, perOrder: kept ? Math.round(contrib / kept) : 0 };
+    }).filter(function (x) { return x.NS || x.payout || x.contrib || x.orders; })
+      .sort(function (a, b) { return b.NS - a.NS || b.contrib - a.contrib || (a.pl < b.pl ? -1 : 1); });
+    var plSum = 0; byPl.forEach(function (x) { plSum += x.contrib; });
 
     var skus = Object.keys(SK).map(function (k) {
       var x = SK[k];
@@ -2145,8 +2428,8 @@ details.more[open] > summary { margin-bottom: 10px; }
       EXL: EXL, EXP: EXP, OPEX: OPEX, NP: NP, payout: payout, ITC: ITC, addBack: addBack, UNU: UNU, tcsLoss: tcsLoss,
       margin: NR ? NP / NR : 0, returnRate: K.parcels ? (K.retn + K.rton) / K.parcels : 0,
       lines: lines, bridge: bridge, gst: gst, skus: skus, unalloc: unalloc, missing: missing,
-      checks: { bridge: bridgeNP === NP, sku: skuSum + unalloc === NP, bridgeNP: bridgeNP, skuSum: skuSum },
-      pn: PN, pw: PW, pf: PF
+      checks: { bridge: bridgeNP === NP, sku: skuSum + unalloc === NP, bridgeNP: bridgeNP, skuSum: skuSum, plat: plSum - EXP - UNU - tcsLoss === NP, platSum: plSum },
+      byPl: byPl, pn: PN, pw: PW, pf: PF
     };
   }
 
@@ -3177,7 +3460,8 @@ details.more[open] > summary { margin-bottom: 10px; }
     calibrate: calibrate, ingest: ingest, merge: merge, index: index, dataMonths: dataMonths, periodFor: periodFor, expFor: expFor,
     compute: compute, monthly: monthly, reconcile: reconcile, returnsView: returnsView, categoryOf: categoryOf, catNames: catNames, readCats: readCats, niceCat: niceCat, payouts: payouts, health: health, accuracy: accuracy, priceCheck: priceCheck, priceDefaults: priceDefaults, claims: claims, ticketText: ticketText, taxCheck: taxCheck, hundred: hundred, recoveries: recoveries, recKind: recKind, returnsDeep: returnsDeep, accountHealth: accountHealth, HEALTH_BENCH: HEALTH_BENCH, normSize: normSize, sizeCmp: sizeCmp, groupSize: groupSize, dataSpan: dataSpan, insights: insights, onTheWay: onTheWay, demo: demo, uid: uid, buyRate: buyRate, gstRows: gstRows,
     PLATS: PLATS, MANY: MANY, platName: platName, plOf: plOf, platSlug: platSlug, sigOf: sigOf, guessMap: guessMap, hintOf: hintOf, slab: slab, colsOf: colsOf,
-    PROF_MEESHO: PROF_MEESHO, PROF_FK: PROF_FK, parseFkOther: parseFkOther, parseAmzV2: parseAmzV2, parseAmzRows: parseAmzRows, parseShopify: parseShopify, parseShopPay: parseShopPay, parseMapped: parseMapped, profOfMap: profOfMap
+    PROF_MEESHO: PROF_MEESHO, PROF_FK: PROF_FK, parseFkOther: parseFkOther, parseAmzV2: parseAmzV2, parseAmzRows: parseAmzRows, parseShopify: parseShopify, parseShopPay: parseShopPay, parseMapped: parseMapped, profOfMap: profOfMap,
+    classifyGen: classifyGen, normH: normH, TPL: TPL, TPL_KEYS: TPL_KEYS, KNOWN: KNOWN, platOfFile: platOfFile, isTpl: isTpl, parseTpl: parseTpl, tplExample: tplExample
   };
 });
 
@@ -3215,7 +3499,8 @@ details.more[open] > summary { margin-bottom: 10px; }
     // whole sentences whose word order changes in Hindi
     root.querySelectorAll('[data-i18n]').forEach(function (el) {
       var hh = window.HI18N.html && window.HI18N.html[el.getAttribute('data-i18n')];
-      if (hh) { el.innerHTML = hh; el.setAttribute('data-noi18n', ''); }
+      var hp = el.getAttribute('data-p'); // a platform's name, where the sentence has {p}
+      if (hh) { el.innerHTML = hp ? hh.split('{p}').join(esc(hp)) : hh; el.setAttribute('data-noi18n', ''); }
     });
     var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: function (n) {
       var el = n.parentNode;
@@ -3528,8 +3813,9 @@ details.more[open] > summary { margin-bottom: 10px; }
     if (brand) {
       if (!brand._en) brand._en = brand.innerHTML;
       brand.innerHTML = brand._en;
-      var pn = hasData() && S.R ? S.R.pn : 'Meesho', sub = brand.querySelector('span');
-      if (sub && pn && pn !== 'Meesho') sub.textContent = pn === E.MANY ? 'P&L and reconciliation, all platforms' : pn + ' P&L and reconciliation';
+      // before any file, every platform; then the platform shown
+      var pn = hasData() && S.R ? S.R.pn : '', sub = brand.querySelector('span');
+      if (sub && pn && pn !== E.MANY) sub.textContent = pn + ' P&L and reconciliation';
     }
     trDom($('#tabs-in')); trDom(brand);
     var act = $('#t-' + S.tab), strip = $('#tabs-in');
@@ -3538,6 +3824,16 @@ details.more[open] > summary { margin-bottom: 10px; }
       if (l < strip.scrollLeft) strip.scrollLeft = Math.max(0, l - 16);
       else if (r > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = r - strip.clientWidth + 16;
     }
+    if (strip && !strip._fade) { strip._fade = 1; strip.addEventListener('scroll', tabFade, { passive: true }); window.addEventListener('resize', tabFade); }
+    tabFade();
+  }
+  // tabs out of sight on a narrow screen: the strip fades at the side that scrolls
+  function tabFade() {
+    var s = $('#tabs-in');
+    if (!s) return;
+    var max = s.scrollWidth - s.clientWidth;
+    s.classList.toggle('fade-r', s.scrollLeft < max - 2);
+    s.classList.toggle('fade-l', s.scrollLeft > 2);
   }
   // the tabs whose numbers can be shown for one platform at a time
   var PLAT_TABS = { pl: 1, ret: 1, rc: 1, costs: 1, health: 1 };
@@ -3694,15 +3990,16 @@ details.more[open] > summary { margin-bottom: 10px; }
     'flipkart-orders': ' is Flipkart\u2019s orders report, which has no payments. For profit, download Settled transactions from Payments, Reports in Flipkart Seller Hub (an Excel file)',
     'amazon-mtr': ' is Amazon\u2019s tax report (MTR), which has no fees or payments. For profit, open Payments, All statements in Seller Central and choose Download Flat File V2',
     'meesho-gst': ' is Meesho\u2019s GST report, which has no payments. For profit, download the payment report from Payments in the Meesho Supplier Panel',
-    'shopify-products': ' is Shopify\u2019s products export. For profit, export your orders: Orders, Export, All orders, as a CSV file'
+    'shopify-products': ' is Shopify\u2019s products export. For profit, export your orders: Orders, Export, All orders, as a CSV file',
+    'tpl-empty': ' has no orders yet: only the template\u2019s headings and EXAMPLE rows, which are left out. Write one row per order below them, then add the file again'
   };
   /* A layout PakkaBill does not know (Myntra, Ajio, JioMart, a website...): the seller picks the columns
-     once, and the choice is kept in Settings for every file with the same headings. */
+     once, and the choice is kept in Settings for every file with the same headings. A preview reads the
+     file with the columns picked so far, so the seller sees what is counted before saying yes. */
   var MAP_FIELDS = [['id', 'Order number', 1], ['pd', 'Payment date', 1], ['f', 'Amount paid to you', 0], ['s', 'Sale amount', 0], ['r', 'Refund or return amount', 0],
     ['sku', 'SKU', 0], ['pn', 'Product name', 0], ['q', 'Quantity', 0], ['od', 'Order date', 0], ['st', 'Order status', 0], ['g', 'GST rate (%)', 0]];
-  var KNOWN = [['myntra', 'Myntra'], ['ajio', 'Ajio'], ['jiomart', 'JioMart'], ['nykaa', 'Nykaa'], ['snapdeal', 'Snapdeal'], ['glowroad', 'GlowRoad'], ['limeroad', 'LimeRoad'],
-    ['tatacliq', 'Tata CLiQ'], ['woocommerce', 'WooCommerce'], ['dukaan', 'Dukaan'], ['instamojo', 'Instamojo'], ['citymall', 'CityMall'], ['firstcry', 'FirstCry'],
-    ['pepperfry', 'Pepperfry'], ['shopsy', 'Shopsy'], ['blinkit', 'Blinkit'], ['zepto', 'Zepto'], ['bigbasket', 'BigBasket'], ['indiamart', 'IndiaMART'], ['ondc', 'ONDC']];
+  // the platform's charges: what is taken off the sale when the file has no amount paid
+  var MAP_FEES = [['c', 'Commission', 0], ['sh', 'Shipping fee', 0], ['sr', 'Return shipping fee', 0], ['fe', 'Other fees', 0], ['gf', 'GST on fees', 0], ['tc', 'TCS', 0], ['td', 'TDS', 0]];
   function pickColumns(fname, sheets) {
     var best = null;
     sheets.forEach(function (sh) {
@@ -3710,9 +4007,7 @@ details.more[open] > summary { margin-bottom: 10px; }
       if (g && (!best || g.score > best.g.score || (g.score === best.g.score && sh.rows.length > best.sh.rows.length))) best = { sh: sh, g: g };
     });
     if (!best || typeof HTMLDialogElement === 'undefined') return Promise.resolve(null);
-    var rows = best.sh.rows, g = best.g, head = (rows[g.hr] || []).map(E.txt), ex = rows[g.hr + 1] || [];
-    var low = String(fname).toLowerCase().replace(/[^a-z]/g, ''), guess = '';
-    KNOWN.forEach(function (k) { if (!guess && low.indexOf(k[0]) >= 0) guess = k[1]; });
+    var rows = best.sh.rows, g = best.g, head = (rows[g.hr] || []).map(E.txt), ex = rows[g.hr + 1] || [], sig = E.sigOf(rows[g.hr]);
     var opts = function (cur) {
       return '<option value="-1">' + tr('(none)') + '</option>' + head.map(function (x, j) {
         if (!x) return '';
@@ -3720,31 +4015,55 @@ details.more[open] > summary { margin-bottom: 10px; }
         return '<option value="' + j + '"' + (cur === j ? ' selected' : '') + '>' + esc(x) + (e ? ' (' + esc(e) + ')' : '') + '</option>';
       }).join('');
     };
+    var pick = function (m) { return '<label class="f">' + m[1] + (m[2] ? ' *' : '') + '<select class="inp" name="' + m[0] + '">' + opts(g.cols[m[0]] >= 0 ? g.cols[m[0]] : -1) + '</select></label>'; };
+    var fees = MAP_FEES.some(function (m) { return g.cols[m[0]] >= 0; });
     var d = document.createElement('dialog');
     d.className = 'cmap';
     d.setAttribute('aria-labelledby', 'cmap-h');
     d.innerHTML = '<form method="dialog" class="stack"><h2 id="cmap-h">Which columns are which?</h2>' +
       '<p class="small muted" style="margin:0">PakkaBill does not know this layout yet: <b data-noi18n>' + esc(fname) + '</b>. Pick the columns once; files with the same headings are then read by themselves.</p>' +
-      '<label class="f">Platform name<input class="inp" name="pname" maxlength="30" value="' + esc(guess) + '" placeholder="For example Myntra, Ajio or my website"></label>' +
-      '<div class="fgrid cmap-g">' + MAP_FIELDS.map(function (m) { return '<label class="f">' + m[1] + (m[2] ? ' *' : '') + '<select class="inp" name="' + m[0] + '">' + opts(g.cols[m[0]] >= 0 ? g.cols[m[0]] : -1) + '</select></label>'; }).join('') + '</div>' +
-      '<p class="small muted" style="margin:0">Pick the amount paid to you when the file has it: fees, TCS and TDS are then found in the other columns. Without it, the sale amount less refunds is taken as paid; add the platform\u2019s charges in Expenses.</p>' +
+      '<label class="f">Platform name<input class="inp" name="pname" maxlength="30" list="cmap-pl" autocomplete="off" value="' + esc(E.platOfFile(fname)) + '" placeholder="For example Myntra, Ajio or my website"></label>' +
+      '<datalist id="cmap-pl">' + E.KNOWN.map(function (k) { return '<option value="' + esc(k[1]) + '"></option>'; }).join('') + '<option value="My website"></option></datalist>' +
+      '<div class="fgrid cmap-g">' + MAP_FIELDS.map(pick).join('') + '</div>' +
+      '<details class="cmap-fees"' + (fees ? ' open' : '') + '><summary>Fees, TCS and TDS columns</summary><div class="fgrid cmap-g">' + MAP_FEES.map(pick).join('') + '</div></details>' +
+      '<p class="small muted" style="margin:0">Pick the amount paid to you when the file has it: fees, TCS and TDS are then found in the other columns. Without it, the amount paid is worked out: the sale less the refund and the fee, TCS and TDS columns you pick.</p>' +
+      '<div class="cmap-pv"><b class="small">What is read with these columns</b><div class="cmap-pv-b" aria-live="polite"></div></div>' +
       '<p class="cmap-err small" role="alert" hidden></p>' +
       '<div class="row"><button class="btn pri" value="ok">Read the file</button><button class="btn" value="cancel" formnovalidate>Not now</button></div></form>';
     document.body.appendChild(d);
     trDom(d);
     return new Promise(function (res) {
-      var form = d.querySelector('form'), out = null;
+      var form = d.querySelector('form'), out = null, tmr = 0;
+      var el = function (n) { return form.elements.namedItem(n); }; // not form[n]: form.id is the form's own id
+      function picked() {
+        var cols = {}, lab = {}, name = el('pname').value.trim();
+        MAP_FIELDS.concat(MAP_FEES).forEach(function (m) { cols[m[0]] = +el(m[0]).value; if (cols[m[0]] >= 0) lab[m[0]] = head[cols[m[0]]]; });
+        return { name: name, pl: E.platSlug(name), cols: cols, lab: lab, sig: sig };
+      }
+      // the file read as it would be with these columns (null: the needed ones are not picked yet)
+      function readWith(m) {
+        if (m.cols.id < 0 || m.cols.pd < 0 || (m.cols.f < 0 && m.cols.s < 0)) return null;
+        var maps = Object.assign({}, S.real.settings.maps || {}); // the other layouts already picked still read their sheets
+        maps[sig] = { name: m.name || 'Other', pl: E.platSlug(m.name || 'Other'), cols: m.cols, lab: m.lab };
+        try { return E.ingest(fname, 0, sheets, Object.assign({}, S.real.settings, { maps: maps })); } catch (e) { console.warn(e); return { pay: [], sheets: [] }; }
+      }
+      function preview() {
+        var b = d.querySelector('.cmap-pv-b');
+        b.innerHTML = A.V.mapPreview(readWith(picked())); trDom(b);
+      }
+      form.addEventListener('change', function () { clearTimeout(tmr); tmr = setTimeout(preview, 150); });
+      preview();
       form.addEventListener('submit', function (e) {
         if (!e.submitter || e.submitter.value !== 'ok') return;
-        var el = function (n) { return form.elements.namedItem(n); }; // not form[n]: form.id is the form's own id
-        var cols = {}, lab = {}, name = el('pname').value.trim();
-        MAP_FIELDS.forEach(function (m) { cols[m[0]] = +el(m[0]).value; if (cols[m[0]] >= 0) lab[m[0]] = head[cols[m[0]]]; });
-        var err = !name ? 'Enter the platform name.' : cols.id < 0 ? 'Pick the order number column.' : cols.pd < 0 ? 'Pick the payment date column.'
-          : cols.f < 0 && cols.s < 0 ? 'Pick the amount paid to you, or the sale amount.' : '';
+        clearTimeout(tmr);
+        var m = picked(), f = readWith(m);
+        var err = !m.name ? 'Enter the platform name.' : m.cols.id < 0 ? 'Pick the order number column.' : m.cols.pd < 0 ? 'Pick the payment date column.'
+          : m.cols.f < 0 && m.cols.s < 0 ? 'Pick the amount paid to you, or the sale amount.'
+          : !f || !f.pay.length ? 'No rows are read with these columns. Check the order number, the payment date and the amounts.' : '';
         if (err) { e.preventDefault(); var b = d.querySelector('.cmap-err'); b.textContent = tr(err); b.hidden = false; return; }
-        out = { name: name, pl: E.platSlug(name), cols: cols, lab: lab, sig: E.sigOf(rows[g.hr]) };
+        out = m;
       });
-      d.addEventListener('close', function () { d.remove(); res(out); });
+      d.addEventListener('close', function () { clearTimeout(tmr); d.remove(); res(out); });
       d.showModal();
     });
   }
@@ -3785,7 +4104,7 @@ details.more[open] > summary { margin-bottom: 10px; }
             f = E.ingest(it.name, size, sheets, target.settings);
           }
           if (!used()) {
-            msgs.push(it.name + (m ? ' has no rows with an order number, a date and an amount in the columns you picked' : ' was not read. PakkaBill reads the payment reports of Meesho, Amazon, Flipkart and Shopify, Meesho\u2019s orders CSV and catalogue files; for another platform, say which columns are which when you add it'));
+            msgs.push(it.name + (m ? ' has no rows with an order number, a date and an amount in the columns you picked' : ' was not read. PakkaBill reads the payment reports of Meesho, Amazon, Flipkart and Shopify, Meesho\u2019s orders CSV and catalogue files; for another platform, say which columns are which when you add it, or fill the PakkaBill template from the Upload tab'));
             continue;
           }
         }
@@ -3862,6 +4181,37 @@ details.more[open] > summary { margin-bottom: 10px; }
       setTimeout(done, 15000); document.head.appendChild(sc);
     });
     return fontsP;
+  }
+  /* PakkaBill's template for any platform: Excel, with a sheet on how to fill it, or CSV. Its example
+     rows (order IDs that start with EXAMPLE) show the ways to fill a row and are left out when read. */
+  async function tplDownload(kind, btn) {
+    var rows = E.tplExample();
+    if (btn) btn.disabled = true;
+    try {
+      if (kind === 'csv') {
+        var cell = function (v) { v = v == null ? '' : String(v); return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+        var csv = rows.map(function (r) { return r.map(cell).join(','); }).join('\r\n') + '\r\n';
+        await saveBlob('PakkaBill_template.csv', new Blob(['\ufeff' + csv], { type: 'text/csv' }));
+        return;
+      }
+      busy('Making the template');
+      await libs(['XLSX']);
+      var X = window.XLSX, wb = X.utils.book_new(), ws = X.utils.aoa_to_sheet(rows);
+      ws['!cols'] = rows[0].map(function (hd) { return { wch: Math.max(11, hd.length + 2) }; });
+      X.utils.book_append_sheet(wb, ws, 'Orders');
+      var help = [[tr('Column'), tr('What to write')]].concat(A.V.tplHelp().map(function (x) { return [x[0], tr(x[1])]; }));
+      help.push([], [tr('One row per order. Rows whose order ID starts with EXAMPLE are left out: write your own rows below them, or over them.')],
+        [tr('Write charges as plain numbers; minus numbers work too.')], [tr('Save the file and add it on the Upload tab of the PakkaBill P&L.')]);
+      var hs = X.utils.aoa_to_sheet(help);
+      hs['!cols'] = [{ wch: 24 }, { wch: 110 }];
+      X.utils.book_append_sheet(wb, hs, 'How to fill');
+      var out = X.write(wb, { bookType: 'xlsx', type: 'array' });
+      busy();
+      await saveBlob('PakkaBill_template.xlsx', new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    } catch (e) {
+      busy(); console.error(e);
+      toast('Could not make the template. Check your internet and try again.', 6000);
+    } finally { if (btn) btn.disabled = false; }
   }
   async function exportFile(kind, btn) {
     if (!hasData()) return;
@@ -4125,6 +4475,15 @@ details.more[open] > summary { margin-bottom: 10px; }
     xlsx: function (el) { A.markDl(); exportFile('xlsx', el); },
     pdf: function (el) { A.markDl(); exportFile('pdf', el); },
     pdfEasy: function (el) { A.markDl(); exportFile('easy', el); },
+    tplXlsx: function (el) { tplDownload('xlsx', el); },
+    tplCsv: function (el) { tplDownload('csv', el); },
+    // Upload: the steps to download the picked platform's report, without drawing the page again
+    platHow: function (el) {
+      S.ph = el.getAttribute('data-v');
+      document.querySelectorAll('.ptile').forEach(function (b) { b.setAttribute('aria-pressed', String(b === el)); });
+      var box = document.getElementById('ph-panel');
+      if (box) { box.innerHTML = A.V.phPanel(S.ph); trDom(box); }
+    },
     share: function () { A.shareSummary(); },
     lang: function (el) { setLang(el.getAttribute('data-v')); },
     unlock: function () { askAccess('pnl'); },
@@ -4868,6 +5227,38 @@ details.more[open] > summary { margin-bottom: 10px; }
       '<button data-act="plMode" data-v="full" aria-pressed="' + (cur === 'full') + '">Full details</button></div>' +
       '<button class="sv-link" data-act="tab" data-tab="guide">▶ How to use</button></div>';
   }
+  /* Each platform's profit before the costs they share (expenses, and tax credit that cannot count), best
+     seller first. The platforms less the shared costs make the net profit to the paisa (checks.plat);
+     the card is left out if that ever fails. Simple: a line per platform. Full: the table. */
+  function platCmp(simple) {
+    var R = S.R, L = R.byPl || [];
+    if (L.length < 2 || !R.checks || !R.checks.plat) return '';
+    var shared = R.EXP + R.UNU + R.tcsLoss, loss = R.NP < 0;
+    if (simple) {
+      var top = Math.max.apply(null, L.map(function (x) { return Math.abs(x.contrib); })) || 1;
+      return '<section class="sv-card"><h3 data-say>Profit by platform</h3><ul class="sv-plats">' + L.map(function (x) {
+        var neg = x.contrib < 0;
+        return '<li><div class="sv-pr"><span class="sv-pn" data-noi18n data-say>' + esc(x.name) + '</span><b class="sv-v ' + (neg ? 'neg' : 'pos') + '" data-say>' + (neg ? '\u2212 ' : '') + rs(Math.abs(x.contrib), true) + '</b></div>' +
+          '<div class="sv-bar" aria-hidden="true"><i class="' + (neg ? 'neg' : 'pos') + '" style="width:' + Math.max(2, Math.round(Math.abs(x.contrib) * 100 / top)) + '%"></i></div>' +
+          '<p class="sv-ps">' + rs(x.NS, true) + ' sales, ' + pl(x.orders, 'order') + '.' + (x.kept ? ' ' + (x.perOrder < 0 ? 'Loses ' + rs(-x.perOrder, true) : 'Earns ' + rs(x.perOrder, true)) + ' on each order kept.' : '') + '</p></li>';
+      }).join('') + '</ul><p class="sv-note">' + (shared ? 'Before rent and the other costs they share (' + rs(shared, true) + '). ' : '') +
+        'Together they make your ' + (loss ? 'loss' : 'profit') + ' of ' + rs(Math.abs(R.NP), true) + '.</p></section>';
+    }
+    var T = { ns: 0, out: 0, cogs: 0, ch: 0 }, K = R.K;
+    var rows = L.map(function (x) {
+      var ch = x.charges + x.ads + x.credits + x.taxExp - x.pack;
+      T.ns += x.NS; T.out += x.OUT; T.cogs += x.COGS; T.ch += ch;
+      return '<tr><td><b data-noi18n>' + esc(x.name) + '</b></td><td class="n">' + x.orders + '</td><td class="n">' + mny(x.NS) + '</td><td class="n">' + mny(-x.OUT) + '</td><td class="n">' + mny(-x.COGS) + '</td><td class="n">' + mny(ch) + '</td>' +
+        '<td class="n' + (x.contrib < 0 ? ' neg' : '') + '"><b>' + mny(x.contrib) + '</b></td><td class="n">' + (x.NR ? pct(x.margin) : '\u2013') + '</td><td class="n' + (x.perOrder < 0 ? ' neg' : '') + '">' + (x.kept ? mny(x.perOrder) : '\u2013') + '</td><td class="n">' + pct(x.back) + '</td></tr>';
+    }).join('');
+    var blank = '<td></td><td></td><td></td><td></td><td></td>';
+    if (R.EXP) rows += '<tr class="tot"><td>Expenses (rent, salaries and other, shared)</td>' + blank + '<td class="n">' + mny(-R.EXP) + '</td><td></td><td></td><td></td></tr>';
+    if (R.UNU || R.tcsLoss) rows += '<tr class="tot"><td>Tax credit not counted as profit</td>' + blank + '<td class="n">' + mny(-(R.UNU + R.tcsLoss)) + '</td><td></td><td></td><td></td></tr>';
+    rows += '<tr class="np"><td>Net profit</td><td class="n">' + K.sales + '</td><td class="n">' + mny(T.ns) + '</td><td class="n">' + mny(-T.out) + '</td><td class="n">' + mny(-T.cogs) + '</td><td class="n">' + mny(T.ch) + '</td>' +
+      '<td class="n' + (loss ? ' neg' : '') + '">' + mny(R.NP) + '</td><td class="n">' + (R.NR ? pct(R.margin) : '\u2013') + '</td><td class="n' + (loss ? ' neg' : '') + '">' + (K.del ? mny(Math.round(R.NP / K.del)) : '\u2013') + '</td><td class="n">' + pct(R.returnRate) + '</td></tr>';
+    return '<details class="sheet more" open><summary>Profit by platform</summary><div class="tw"><table class="t t-plat"><thead><tr><th>Platform</th><th class="n">Orders</th><th class="n">Net sales</th><th class="n">GST on sales</th><th class="n">Cost of goods</th><th class="n">Charges, ads and packaging</th><th class="n">Profit</th><th class="n">Margin</th><th class="n">Per kept order</th><th class="n">Returns and RTO</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<p class="small muted" style="margin:8px 0 0">Each platform\u2019s profit is its net sales less GST, the cost of the goods, its charges, ads and packaging, with its claims and credits. Expenses and tax credit that cannot count belong to the whole business: they come off once, below the platforms, so the platforms add up to the net profit. Margin is of net revenue (sales less returns and GST).</p></details>';
+  }
   function simpleHtml() {
     var R = S.R, K = R.K, per = S.per, loss = R.NP < 0, h = modeBar('simple') + demoBar();
     // period: All, then the months, newest first
@@ -4909,6 +5300,8 @@ details.more[open] > summary { margin-bottom: 10px; }
       h += '<section class="sv-card"><h3 data-say>How we worked it out</h3><ol class="sv-steps">' + steps + '</ol>' +
         (per.basis !== 'order' ? '<p class="sv-note">Your bank should show the same ' + rs(R.payout, true) + ' from ' + PF() + ' for these payment dates.</p>' : '') + '</section>';
     }
+
+    h += platCmp(true);
 
     // 3. orders
     var RV = S.RV, back = RV && RV.done ? Math.round((RV.G.rto.n + RV.G.ret.n) / RV.done * 100) : null;
@@ -4985,7 +5378,7 @@ details.more[open] > summary { margin-bottom: 10px; }
     // in the accuracy check above, with their buttons, so they are not repeated here
     if (A.full() && !S.demo) notes += claimTeaser();
     if (notes) h += '<div class="stack no-print">' + notes + '</div>';
-    h += goalHtml() + wayHtml();
+    h += platCmp(false) + goalHtml() + wayHtml();
     // a wrong TCS or TDS is shown to everyone: it is money the seller can get back
     if (!A.full()) return '<div class="stack">' + h + (taxOff() ? '<section class="sheet" id="gst-more">' + taxCheckHtml() + '</section>' : '') + lockHtml('pl') + '</div>';
 
@@ -5497,12 +5890,14 @@ details.more[open] > summary { margin-bottom: 10px; }
   };
 
   /* ---------------- Upload ---------------- */
-  function step(done, title, body) { return '<li' + (done ? ' class="done"' : '') + '><span class="st">' + title + (done ? '<span class="sr"> (done)</span>' : '') + '</span><p>' + body + '</p></li>'; }
+  function step(done, title, body) { return '<li' + (done ? ' class="done"' : '') + '><span class="st">' + title + (done ? '<span class="sr"> (done)</span>' : '') + '</span><div class="st-b">' + body + '</div></li>'; }
   function kb(n) { return n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
   function fileRow(f) {
     var what = { pay: 'settlement rows', ads: 'ads deductions', ref: 'referral payments', adj: 'compensation and recovery entries', ord: 'orders',
       fkx: ['payment outside orders', 'payments outside orders'], amzv2: ['settlement line', 'settlement lines'], amzr: ['transaction', 'transactions'], shop: ['order line', 'order lines'], shoppay: ['payment fee', 'payment fees'] };
-    var sh = f.sheets.map(function (s) {
+    // PakkaBill's template: its help sheet is not listed
+    var tpl = f.sheets.some(function (s) { return s.tpl; });
+    var sh = f.sheets.filter(function (s) { return !tpl || s.tpl || (s.type !== 'skip' && s.n); }).map(function (s) {
       if ((s.type === 'skip' || !s.n) && s.cats) return '<li>' + esc(s.name) + ': categories for ' + s.cats + ' SKU' + (s.cats === 1 ? '' : 's') + '</li>';
       if (s.type === 'skip' || !s.n) return '<li class="muted">' + esc(s.name) + ': not used</li>';
       var wt = what[s.type] || 'rows', t = '<span class="tick" aria-hidden="true">\u2713</span> ' + esc(s.name) + ': ' + s.n + ' ' + (typeof wt === 'string' ? wt : wt[s.n === 1 ? 0 : 1]);
@@ -5516,6 +5911,8 @@ details.more[open] > summary { margin-bottom: 10px; }
       if (s.transfers) more.push(pl(s.transfers, 'transfer') + ' to your bank ' + (s.transfers === 1 ? 'is' : 'are') + ' left out: ' + (s.transfers === 1 ? 'it is' : 'they are') + ' not income.');
       if (s.unpaid) more.push(pl(s.unpaid, 'unpaid order') + ' ' + (s.unpaid === 1 ? 'waits' : 'wait') + ' in Reconcile until paid.');
       if (s.cancelled) more.push(pl(s.cancelled, 'cancelled order') + ' ' + (s.cancelled === 1 ? 'is' : 'are') + ' not counted as sales.');
+      if (s.examples) more.push(pl(s.examples, 'example row') + ' of the template ' + (s.examples === 1 ? 'is' : 'are') + ' left out.');
+      if (s.tpl && s.skipped) more.push(pl(s.skipped, 'row') + ' with no amounts ' + (s.skipped === 1 ? 'is' : 'are') + ' left out.');
       return '<li>' + t + (more.length ? '<div class="small muted">' + more.join(' ') + '</div>' : '') + '</li>';
     }).join('');
     var plats = f.pls ? f.pls.map(function (k) { return E.platName(k, f.pnames); }) : (f.pay.length || f.ord.length || f.ads.length) ? ['Meesho'] : [];
@@ -5527,30 +5924,86 @@ details.more[open] > summary { margin-bottom: 10px; }
       (S.demo ? '' : '<button class="btn sm danger" data-act="rmFile" data-id="' + esc(f.id) + '" aria-label="Remove ' + esc(f.name) + '">Remove</button>') + '</div>' +
       '<ul class="sheets">' + sh + '</ul>' + dup + '</div>';
   }
-  // where each platform's payment report is, in its seller panel
-  function platHow(have) {
-    var P = [
-      ['meesho', 'Meesho', '<span data-i18n="up.pay">In the Meesho Supplier Panel, open <strong>Payments</strong> and download the payment report for the dates you want. It is an Excel file with sheets such as Order Payments and Ads Cost. Add every payment file you have; rows that repeat across files are counted once.</span>'],
-      ['amazon', 'Amazon', '<span data-i18n="up.amz">In Seller Central, open <strong>Payments</strong>, then <strong>All statements</strong>, and choose <strong>Download Flat File V2</strong> for each settlement (a .txt file). The Date Range Report (Reports, Payments) and the Transaction view CSV work too. Fees, refunds, TCS, TDS and ads are all read.</span>'],
-      ['flipkart', 'Flipkart', '<span data-i18n="up.fk">In Flipkart Seller Hub, open <strong>Payments</strong>, then <strong>Reports</strong>, and download <strong>Settled transactions</strong> for your dates (an Excel file). Every sheet is read: Orders, Ads, Storage, MP Fee Rebate, TDS and TCS recovery.</span>'],
-      ['shopify', 'Shopify', '<span data-i18n="up.shop">In Shopify, open <strong>Orders</strong>, choose <strong>Export</strong>, <strong>All orders</strong>, as a CSV file. With Shopify Payments, also export the payout transactions (Finances, Payouts) for the exact fees; otherwise set your gateway fee and courier cost in Settings.</span>'],
-      ['other', 'Any other platform', '<span data-i18n="up.other">Myntra, Ajio, JioMart, your own website: upload the settlement or payment report (Excel or CSV). PakkaBill asks once which columns hold the order number, the payment date and the amount paid, and remembers them.</span>']
-    ];
-    var any = Object.keys(have).length;
-    return '<div class="plat-how">' + P.map(function (x) {
-      var open = any ? have[x[0]] : x[0] === 'meesho';
-      return '<details' + (open ? ' open' : '') + '><summary>' + x[1] + (have[x[0]] ? ' <span class="tick" aria-hidden="true">\u2713</span>' : '') + '</summary><p>' + x[2] + '</p></details>';
-    }).join('') + '</div>';
+  /* Where each platform's payment report is: a tile per platform, and the picked one's steps below
+     them. A platform with no report (a shop, WhatsApp) or one PakkaBill does not know uses the template. */
+  var PH = [['meesho', 'Meesho'], ['amazon', 'Amazon'], ['flipkart', 'Flipkart'], ['shopify', 'Shopify'], ['myntra', 'Myntra'], ['ajio', 'Ajio'],
+    ['jiomart', 'JioMart'], ['nykaa', 'Nykaa'], ['snapdeal', 'Snapdeal'], ['web', 'Own website'], ['other', 'Any other']];
+  // the tile of a platform in the files: its own, Own website for a store's orders, else Any other
+  function phKey(k) {
+    for (var i = 0; i < PH.length - 2; i++) if (k === PH[i][0] || k.indexOf(PH[i][0]) === 0) return PH[i][0];
+    return /web|site|store|woocommerce|dukaan|instamojo|wix/.test(k) ? 'web' : 'other';
   }
+  function phPanel(k) {
+    var x = PH.filter(function (p) { return p[0] === k; })[0] || PH[0], b;
+    if (x[0] === 'meesho') b = '<span data-i18n="up.pay">In the Meesho Supplier Panel, open <strong>Payments</strong> and download the payment report for the dates you want. It is an Excel file with sheets such as Order Payments and Ads Cost. Add every payment file you have; rows that repeat across files are counted once.</span>';
+    else if (x[0] === 'amazon') b = '<span data-i18n="up.amz">In Seller Central, open <strong>Payments</strong>, then <strong>All statements</strong>, and choose <strong>Download Flat File V2</strong> for each settlement (a .txt file). The Date Range Report (Reports, Payments) and the Transaction view CSV work too. Fees, refunds, TCS, TDS and ads are all read.</span>';
+    else if (x[0] === 'flipkart') b = '<span data-i18n="up.fk">In Flipkart Seller Hub, open <strong>Payments</strong>, then <strong>Reports</strong>, and download <strong>Settled transactions</strong> for your dates (an Excel file). Every sheet is read: Orders, Ads, Storage, MP Fee Rebate, TDS and TCS recovery.</span>';
+    else if (x[0] === 'shopify') b = '<span data-i18n="up.shop">In Shopify, open <strong>Orders</strong>, choose <strong>Export</strong>, <strong>All orders</strong>, as a CSV file. With Shopify Payments, also export the payout transactions (Finances, Payouts) for the exact fees; otherwise set your gateway fee and courier cost in Settings.</span>';
+    else if (x[0] === 'web') b = '<span data-i18n="up.web">Export your orders from your store (WooCommerce, Dukaan, Instamojo, Wix or any other) as an Excel or CSV file and add it here; the first time, pick which columns are which. An orders export has no gateway or courier charges: pick their columns if the file has them, or put them in the PakkaBill template as Other fees.</span>';
+    else if (x[0] === 'other') b = '<span data-i18n="up.any">Sales in your shop, on WhatsApp or Instagram, or on a platform with no report: fill the <strong>PakkaBill template</strong> below, one row per order, and add it here. Any platform\u2019s own payment report works too: PakkaBill asks once which columns are which.</span>';
+    else b = '<span data-i18n="up.mkt" data-p="' + esc(x[1]) + '">In the ' + esc(x[1]) + ' seller panel, open <strong>Payments</strong> and download the payment or settlement report for your dates (Excel or CSV). The first time, PakkaBill asks which columns hold the order number, the payment date and the amount paid, and remembers them for the next file. No report? Use the PakkaBill template below.</span>';
+    return '<p>' + b + '</p>';
+  }
+  V.phPanel = phPanel;
+  function platHow(have) {
+    var keys = Object.keys(have), cur = S.ph || keys[0] || 'meesho';
+    return '<div class="ptiles" role="group" aria-label="Where you sell">' + PH.map(function (x) {
+      return '<button type="button" class="ptile" data-act="platHow" data-v="' + x[0] + '" aria-pressed="' + (x[0] === cur) + '" aria-controls="ph-panel">' + x[1] +
+        (have[x[0]] ? '<span class="tick" aria-hidden="true">\u2713</span><span class="sr"> (added)</span>' : '') + '</button>';
+    }).join('') + '</div><div class="ph-panel" id="ph-panel" aria-live="polite">' + phPanel(cur) + '</div>' + tplBox();
+  }
+  // PakkaBill's template: what goes in each column (the Upload tab and the template's own help sheet)
+  var TPL_HELP = {
+    pl: 'Where the order came from: Myntra, Ajio, My website, Shop, WhatsApp. Empty: the file\u2019s name tells (Myntra_orders.xlsx), else Other.',
+    id: 'The order number. Every row needs one.',
+    od: 'The day of the order (DD-MM-YYYY). Optional.',
+    pd: 'The day the money reached you. Leave it and the amount paid empty for an order not paid yet: it waits in Reconcile.',
+    sku: 'Your product code. Product costs are entered by SKU.',
+    pn: 'Optional.',
+    q: 'Pieces in the order. Empty: 1.',
+    st: 'Delivered, Customer return, RTO or Cancelled. Optional.',
+    g: 'GST on the product: 5, 12 or 18. Empty: the rate in Settings.',
+    s: 'What the buyer paid for the product, GST included.',
+    r: 'Money given back to the buyer on a return.',
+    c: 'The platform\u2019s commission.',
+    sh: 'Shipping or courier charge.',
+    sr: 'Charge for a return or RTO parcel.',
+    fe: 'Fixed fee, collection fee, payment gateway fee or any other charge.',
+    gf: 'GST charged on the fees (input credit when you are registered under GST).',
+    tc: 'TCS taken by the platform.',
+    td: 'TDS taken by the platform.',
+    f: 'What reached your bank for the order. Empty: the sale less the refund, fees, GST on fees, TCS and TDS.'
+  };
+  V.tplHelp = function () { return E.TPL.map(function (t) { return [t[1], TPL_HELP[t[0]] || '']; }); };
+  function tplBox() {
+    return '<div class="tpl"><b>PakkaBill template, for any platform</b>' +
+      '<p class="small">No report to download, or sales from a shop, WhatsApp or Instagram? Fill the template in Excel or Google Sheets, one row per order, and add it here. Many platforms can go in one file.</p>' +
+      '<div class="row"><button type="button" class="btn sm" data-act="tplXlsx">Download template (Excel)</button><button type="button" class="btn sm" data-act="tplCsv">Download as CSV</button></div>' +
+      '<details><summary>What goes in each column</summary><dl>' + V.tplHelp().map(function (x) { return '<dt data-noi18n>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd>'; }).join('') + '</dl>' +
+      '<p class="small">Write charges as plain numbers; minus numbers work too. Rows whose order ID starts with EXAMPLE are left out.</p></details></div>';
+  }
+  // The column picker's preview: the file read with the columns picked so far, so the seller sees what is counted
+  V.mapPreview = function (f) {
+    var pay = f ? f.pay : [], ids = {}, paid = 0, sale = 0, back = 0, d0 = '', d1 = '';
+    if (!pay.length) return '<p class="small muted" style="margin:0">' + (f ? 'No rows are read with these columns. Check the order number, the payment date and the amounts.' : 'Pick the order number, the payment date and an amount to see what is read.') + '</p>';
+    pay.forEach(function (x) { ids[x.id] = 1; paid += x.f; sale += x.s; back += x.r; if (x.pd && (!d0 || x.pd < d0)) d0 = x.pd; if (x.pd > d1) d1 = x.pd; });
+    var ok = 0, n = 0;
+    f.sheets.forEach(function (x) { if (x.type === 'pay') { ok += x.matched || 0; n += x.n || 0; } });
+    return '<p class="small" style="margin:0"><b>' + pl(pay.length, 'row') + ' of ' + pl(Object.keys(ids).length, 'order') + ', paid ' + fd(d0) + ' to ' + fd(d1) + '.</b></p>' +
+      kv([['Sales', rs(sale)], ['Refunds', rs(back)], ['Charges, TCS and TDS', rs(paid - sale - back)], ['Paid to you', rs(paid)]]) +
+      '<div class="tw"><table class="t"><thead><tr><th>Order</th><th>Payment date</th><th class="n">Sale</th><th class="n">Paid</th></tr></thead><tbody>' +
+      pay.slice(0, 3).map(function (x) { return '<tr><td data-noi18n>' + esc(x.oid || x.id) + '</td><td>' + fd(x.pd) + '</td><td class="n">' + rs(x.s) + '</td><td class="n">' + rs(x.f) + '</td></tr>'; }).join('') +
+      '</tbody></table></div>' + (n && ok < n ? '<p class="small muted" style="margin:0">' + ok + ' of ' + n + ' rows add up exactly to the amount paid; the rest is counted as other income or charges.</p>' : '');
+  };
   V.data = function () {
     var w = A.W(), files = w.files, skus = A.skuList();
     // what the files hold, whichever platform the P&L is showing
     var MA = S.plat ? E.merge(files, { cfg: A.cfg() }) : S.M, H = S.plat ? E.health(MA) : S.H, have = {};
-    (MA ? MA.plats : []).forEach(function (k) { have[E.PLATS[k] ? k : 'other'] = 1; });
+    (MA ? MA.plats : []).forEach(function (k) { have[phKey(k)] = 1; });
     var sold = skus.filter(function (x) { return x.units > 0; });
     var costDone = sold.length > 0 && sold.every(function (x) { return w.costs[x.sku] && w.costs[x.sku].c != null; });
     var h = (A.hasData() ? '' : hero(true)) + demoBar() + '<section class="sheet"><div class="sheet-h"><h2>Add your sales reports</h2></div><ol class="steps">' +
-      step(H.legs > 0, 'Payment report', '<span>Meesho, Amazon, Flipkart, Shopify or any other platform: add the payment reports of each one you sell on. Rows that repeat across files are counted once.</span>' + platHow(have)) +
+      step(H.legs > 0, 'Payment report', '<p>Meesho, Amazon, Flipkart, Shopify or any other platform: add the payment reports of each one you sell on. Rows that repeat across files are counted once. Tap where you sell to see where its report is.</p>' + platHow(have)) +
       step(H.ordRows > 0, 'Orders report (optional)', '<b>Meesho:</b> <span data-i18n="up.ord">From <strong>Orders</strong>, download the orders CSV. It adds orders that are not paid yet, so pending and overdue payments show up.</span>') +
       step(costDone, 'Product costs', 'Enter what one unit of each SKU costs you. <button class="btn link" data-act="tab" data-tab="costs">Open Costs</button>') +
       step(w.expenses.length > 0, 'Other expenses', 'Rent, packing help, internet, photoshoots. <button class="btn link" data-act="tab" data-tab="exp">Open Expenses</button>') +
@@ -5566,7 +6019,7 @@ details.more[open] > summary { margin-bottom: 10px; }
       if (MA && !onlyMeesho) pairs.push(['Platforms', MA.plats.map(function (k) { return E.platName(k, MA.pnames); }).join(', ')]);
       if (H.legs) pairs.push(['Payment dates', fd(H.pd0) + ' to ' + fd(H.pd1)], ['Settlement rows', H.legs + ' for ' + pl(H.orders, 'order')], [onlyMeesho ? 'Rows that add up to Final Settlement' : 'Rows that add up to the amount paid', mt + ' of ' + nt]);
       else pairs.push(['Payment report', 'not added yet']);
-      pairs.push(['Orders report', H.ordRows ? H.ordRows + ' orders, ' + fd(H.od0) + ' to ' + fd(H.od1) : 'not added']);
+      pairs.push(['Orders report', H.ordRows ? pl(H.ordRows, 'order') + ', ' + fd(H.od0) + ' to ' + fd(H.od1) : 'not added']);
       pairs.push(['Ads deductions', String(H.ads)]);
       if (H.ref || H.adj) pairs.push([onlyMeesho ? 'Referral and compensation entries' : 'Entries outside orders', String(H.ref + H.adj)]);
       if (H.dups) pairs.push(['Repeated rows skipped', String(H.dups)]);
@@ -5710,6 +6163,8 @@ details.more[open] > summary { margin-bottom: 10px; }
 
   /* ---------------- Settings ---------------- */
   // Shopify's costs that its export does not have, and the layouts picked for other platforms
+  var MAP_LABS = [['id', 'order number'], ['pd', 'date'], ['f', 'amount paid'], ['s', 'sale'], ['r', 'refund'], ['c', 'commission'], ['sh', 'shipping'], ['sr', 'return shipping'],
+    ['fe', 'other fees'], ['gf', 'GST on fees'], ['tc', 'TCS'], ['td', 'TDS']];
   function otherPlats(st) {
     var h = '', shop = (S.M && S.M.plats.indexOf('shopify') >= 0) || +st.gwPct || +st.shipOwn;
     if (shop) h += '<section class="sheet stack"><h2>Shopify costs</h2><p class="small muted" style="margin:0">Shopify\u2019s orders export has no payment gateway or courier charges. Enter them and they are taken from each order. Leave the gateway fee at 0 if you upload Shopify Payments payouts, which have the exact fees.</p><div class="fgrid">' +
@@ -5719,7 +6174,8 @@ details.more[open] > summary { margin-bottom: 10px; }
     if (keys.length) h += '<section class="sheet stack"><h2>Other platforms\u2019 columns</h2><p class="small muted" style="margin:0">The columns you picked for these files. Forget one to pick them again when you add the file.</p><ul class="sheets">' +
       keys.map(function (k) {
         var m = maps[k] || {}, l = m.lab || {};
-        return '<li><b>' + esc(m.name || 'Platform') + '</b>: <span class="small">' + [['id', 'order number'], ['pd', 'date'], ['f', 'amount paid'], ['s', 'sale']].filter(function (x) { return l[x[0]]; }).map(function (x) { return esc(x[1]) + ' \u201c' + esc(l[x[0]]) + '\u201d'; }).join(', ') + '</span> ' +
+        // each name on its own, so it turns to Hindi; the file's headings stay as they are
+        return '<li><b data-noi18n>' + esc(m.name || 'Platform') + '</b>: <span class="small">' + MAP_LABS.filter(function (x) { return l[x[0]]; }).map(function (x) { return '<span>' + esc(x[1]) + '</span> <span data-noi18n>\u201c' + esc(l[x[0]]) + '\u201d</span>'; }).join(', ') + '</span> ' +
           '<button class="btn sm" data-act="forgetMap" data-k="' + esc(k) + '">Forget</button></li>';
       }).join('') + '</ul></section>';
     return h;
@@ -5844,6 +6300,25 @@ details.more[open] > summary { margin-bottom: 10px; }
     P.push([t('TDS under section 194-O', ST.row), m(-K.D)]);
     P.push([t(R.claim ? 'Both are claimable, so they are added back to profit.' : 'Both are counted as an expense (Settings).', ST.note)]);
     X.utils.book_append_sheet(wb, sheet(P, [58, 18], { xSplit: 0, ySplit: 8 }), 'P&L');
+
+    /* By platform: each one's profit before the costs they share; less those, the net profit */
+    if ((R.byPl || []).length > 1 && R.checks.plat) {
+      var BY = [[t('Profit by platform', ST.title)], [t('Each platform before the costs they share, ' + E.fmtDate(span.from) + ' to ' + E.fmtDate(span.to) + ', counted by ' + basis + '.', ST.sub)], [],
+        heads(['Platform', 'Orders sold', 'Kept by buyers', 'Net sales', 'Output GST', 'Net revenue', 'Cost of goods', 'Charges', 'Ads', 'Claims and credits', 'TCS/TDS as expense', 'Packaging', 'Profit', 'Margin', 'Profit per kept order', 'Returns and RTO', 'Received'])];
+      var sum = { ns: 0, out: 0, nr: 0, cogs: 0, ch: 0, ads: 0, cr: 0, te: 0, pack: 0, pay: 0 };
+      R.byPl.forEach(function (x) {
+        sum.ns += x.NS; sum.out += x.OUT; sum.nr += x.NR; sum.cogs += x.COGS; sum.ch += x.charges; sum.ads += x.ads; sum.cr += x.credits; sum.te += x.taxExp; sum.pack += x.pack; sum.pay += x.payout;
+        BY.push([{ v: String(x.name), t: 's' }, n(x.orders), n(x.kept), m(x.NS), m(-x.OUT), m(x.NR), m(-x.COGS), m(x.charges), m(x.ads), m(x.credits), m(x.taxExp), m(-x.pack), m(x.contrib, ST.bold),
+          t(x.NR ? (x.margin * 100).toFixed(1) + '%' : ''), m(x.kept ? x.perOrder : 0), t((x.back * 100).toFixed(1) + '%'), m(x.payout)]);
+      });
+      var gap = function (k, s) { return new Array(k).fill(t('', s)); };
+      if (R.EXP) BY.push([t('Expenses (shared by the platforms)', ST.tot)].concat(gap(11, ST.tot)).concat([m(-R.EXP, ST.tot)]));
+      if (R.UNU || R.tcsLoss) BY.push([t('Tax credit not counted as profit', ST.tot)].concat(gap(11, ST.tot)).concat([m(-(R.UNU + R.tcsLoss), ST.tot)]));
+      BY.push([t('Net profit', ST.np), n(K.sales, ST.np), n(K.del, ST.np), m(sum.ns, ST.np), m(-sum.out, ST.np), m(sum.nr, ST.np), m(-sum.cogs, ST.np), m(sum.ch, ST.np), m(sum.ads, ST.np), m(sum.cr, ST.np), m(sum.te, ST.np), m(-sum.pack, ST.np),
+        m(R.NP, ST.np), t(R.NR ? (R.margin * 100).toFixed(1) + '%' : '', ST.np), m(K.del ? Math.round(R.NP / K.del) : 0, ST.np), t((R.returnRate * 100).toFixed(1) + '%', ST.np), m(sum.pay, ST.np)]);
+      BY.push([], [t('Expenses (rent, salaries...) and tax credit that cannot count belong to the whole business, so they come off once, below the platforms: the platforms then add up to the net profit. Received is what each platform paid for these dates; match it with its credits in your bank.', ST.note)]);
+      X.utils.book_append_sheet(wb, sheet(BY, [26, 10, 10, 14, 13, 14, 14, 13, 12, 13, 12, 12, 14, 9, 12, 11, 14], { xSplit: 1, ySplit: 4 }), 'By platform');
+    }
 
     /* Insights: the same sentences as the P&L tab */
     var INS = window.HA && window.HA.insightsPlain ? window.HA.insightsPlain() : [];
