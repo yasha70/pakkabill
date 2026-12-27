@@ -510,6 +510,14 @@ details.more[open] > summary { margin-bottom: 10px; }
 .clist .crow.miss { box-shadow: inset 3px 0 0 var(--margin); padding-left: 10px; }
 .clist .crow .info { grid-column: 1 / -1; min-width: 0; }
 .clist .crow .ccat, .clist .crow .cbuy { grid-column: 1 / -1; }
+.clist .crow .vbox { grid-column: 1 / -1; } .clist .crow .vbox.open { border: 1px solid var(--rule); border-radius: 8px; padding: 8px 10px; }
+.vlist { display: grid; gap: 4px; margin-top: 8px; }
+.vrow { display: grid; grid-template-columns: 52px minmax(120px, 170px) 1fr auto; grid-template-areas: "n p s d" ". h h h"; gap: 4px 10px; align-items: end; padding: 8px 0; border-bottom: 1px dashed var(--rule); }
+.vrow .vn { grid-area: n; align-self: center; font-size: 1.05rem; } .vrow .vp { grid-area: p; } .vrow .vsell { grid-area: s; align-self: center; line-height: 1.35; } .vrow .vd { grid-area: d; align-self: center; min-width: 38px; } .vrow .vhist { grid-area: h; }
+.vrow .vsell b { color: var(--ink); } .vmar { font-weight: 700; white-space: nowrap; } .vmar.pos { color: var(--pos); } .vmar.neg { color: var(--neg); } .vnudge { color: var(--margin); font-weight: 600; }
+table.t tr.vsku td { background: var(--paper); border-top: 2px solid var(--rule); } table.t td.vsz { padding-left: 22px; }
+.vadd { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; } .vadd .inp { flex: 1 1 140px; }
+@media (max-width: 560px) { .vrow { grid-template-columns: 44px 1fr auto; grid-template-areas: "n p d" "s s s" "h h h"; } }
 .fill-seg { flex-wrap: wrap; }
 .clist .crow .sku { font-weight: 700; word-break: break-all; }
 .clist .crow .sub { font-size: .84rem; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1647,6 +1655,71 @@ details.more[open] > summary { margin-bottom: 10px; }
     for (var k in costs) ci[k.trim().toUpperCase()] = costs[k];
     return function (sku) { var s = String(sku || ''); return costs[s] || ci[s.trim().toUpperCase()] || null; };
   }
+  /* ---------------- variant costs and price history ----------------
+     A cost entry is { c, p, n, k, b, h, v }. c is the purchase price per piece now. h is its history,
+     [{ d: 'YYYY-MM-DD' (from that day; '' = always), c }] sorted by d: an order is costed at the price that
+     applied on its ORDER date, so changing a price never rewrites months that are already closed. v holds
+     the sizes of the SKU, { 'XL': { c, h } }: a size with a price of its own uses it, any other size falls
+     back to the SKU's price. An entry without h is one flat price, exactly as before. */
+  function effCost(rec, date) {
+    if (!rec) return null;
+    var h = rec.h;
+    if (!h || !h.length) return rec.c == null || rec.c === '' ? null : +rec.c;
+    var pick = h[0];
+    if (date) for (var i = 0; i < h.length; i++) if (h[i].d <= date) pick = h[i];
+    if (!date) pick = h[h.length - 1];
+    return pick.c == null || pick.c === '' ? null : +pick.c;
+  }
+  // Set a price from a day on (default: from today). Earlier days keep the price they had.
+  function setCostAt(rec, v, date) {
+    var old = rec.c == null || rec.c === '' ? null : +rec.c, h = (rec.h || []).slice();
+    date = date || '';
+    if (!h.length && old != null) h = [{ d: '', c: old }];
+    if (!h.length && v == null) { rec.c = null; delete rec.h; return rec; }
+    h = h.filter(function (x) { return x.d !== date; });
+    h.push({ d: date, c: v });
+    h.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
+    rec.h = h; rec.c = h[h.length - 1].c;
+    if (h.length === 1 && h[0].d === date && h[0].c === null) { delete rec.h; rec.c = null; }
+    return rec;
+  }
+  function vKey(size) { return normSize(size); }
+  function hasPrice(rec) { return !!rec && (rec.c != null && rec.c !== '' || !!(rec.h && rec.h.some(function (x) { return x.c != null; }))); }
+  // The SKU has a price: its own, or one for any of its sizes
+  function hasCost(e) {
+    if (!e) return false;
+    if (hasPrice(e)) return true;
+    for (var k in (e.v || {})) if (hasPrice(e.v[k])) return true;
+    return false;
+  }
+  function hasVariants(e) { return !!e && !!e.v && Object.keys(e.v).length > 0; }
+  /* The size of an order: the Size column of the Orders report. When that report is missing, a size the
+     seller listed for this SKU is looked for at the end of the SKU or in the product name
+     (KURTI-RED-XL, "Kurti (XL)"), never a guessed one. */
+  function sizeOfOrder(x, e) {
+    var sz = x.ord && x.ord.size ? vKey(x.ord.size) : '';
+    if (sz) return sz;
+    if (!hasVariants(e)) return '';
+    var keys = Object.keys(e.v), sku = String(x.sku || '').toUpperCase(), pn = String(x.pn || '').toUpperCase(), i, k, K, re;
+    for (i = 0; i < keys.length; i++) {
+      k = keys[i]; K = k.toUpperCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      re = new RegExp('(^|[-_ /.])' + K + '$');
+      if (re.test(sku)) return k;
+    }
+    for (i = 0; i < keys.length; i++) {
+      k = keys[i]; K = k.toUpperCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      if (new RegExp('[(\\[]\\s*' + K + '\\s*[)\\]]|\\bSIZE\\s*[:\\-]?\\s*' + K + '(?![A-Z0-9])').test(pn)) return k;
+    }
+    return '';
+  }
+  // The purchase price for one piece of an order: the size's own price, else the SKU's, on the order date
+  function costOf(e, size, date) {
+    if (!e) return { c: null, src: 'none' };
+    var vr = size && e.v ? e.v[size] : null;
+    if (vr && hasPrice(vr)) { var vc = effCost(vr, date); if (vc != null) return { c: vc, src: 'size' }; }
+    var pc = effCost(e, date);
+    return { c: pc, src: pc == null ? 'none' : 'sku' };
+  }
   /* Combo size from the SKU: one piece per colour letter before the number. BPYG05 -> 4 pieces
      (the 05 is ignored). A colour written out in brackets is one more piece: PGWM(GREY)05 -> 5.
      When the bracket only spells out the letter just before it, it is not counted again:
@@ -1806,8 +1879,12 @@ details.more[open] > summary { margin-bottom: 10px; }
     list.forEach(function (x) {
       if (x.rank < 0) x.rank = 0;
       var e = cf(x.sku), pcs = piecesOf(x.sku, cfg, e, M);
+      // the size sold (Orders report), and the price that applied to it on the order date
+      x.vsz = sizeOfOrder(x, e);
+      var cs = costOf(e, x.vsz, x.od || '');
+      x.csrc = cs.src;
       // cost entered per piece, as paid; one sold unit of a combo SKU holds pcs pieces
-      var cost = e && e.c != null && e.c !== '' ? +e.c * pcs : null;
+      var cost = cs.c != null ? cs.c * pcs : null;
       // Bought with a GST bill: the GST in the price comes back as input credit (for a GST
       // registered seller), so the goods cost the price without GST and the GST is tracked apart.
       var br = buyRate(e, cfg), gc = 0;
@@ -1839,7 +1916,7 @@ details.more[open] > summary { margin-bottom: 10px; }
           if (x.cond === 'loss') { L.lu[a0] += qp; if (cost == null) L.nc[a0] += qp; }
           if (x.condDef) L.rdef[a0] = 1;
         } else if (x.od) {
-          extra.push({ id: x.id, dt: x.od, sku: x.sku, pn: x.pn, pack: pk, loss: loss, gloss: gloss, lu: x.cond === 'loss' ? qp : 0, nc: (x.cond === 'loss' && cost == null) ? qp : 0, def: !!x.condDef });
+          extra.push({ id: x.id, dt: x.od, sku: x.sku, pn: x.pn, sz: x.vsz || '', pack: pk, loss: loss, gloss: gloss, lu: x.cond === 'loss' ? qp : 0, nc: (x.cond === 'loss' && cost == null) ? qp : 0, def: !!x.condDef });
         }
       }
     });
@@ -1952,12 +2029,20 @@ details.more[open] > summary { margin-bottom: 10px; }
     // August and returned in September is not a delivered order in the August view either
     var ORDNET = {};
     for (var oi = 0; oi < P.length; oi++) ORDNET[P[oi].id] = (ORDNET[P[oi].id] || 0) + P[oi].s + P[oi].r;
+    /* Variants: the same sums as a SKU, one more level down (SKU + size). Every order lands in exactly one
+       variant of its SKU (no size = ''), so the variants of a SKU always add up to the SKU. */
+    var VK = {};
+    function vk(sku, pn, sz) {
+      var k = (sku || '(no SKU)') + '\u0001' + (sz || '');
+      return VK[k] || (VK[k] = { sku: sku || '(no SKU)', size: sz || '', pn: pn || '', sold: 0, units: 0, qty: 0, retU: 0, rto: 0, S: 0, R: 0, OUT: 0, COGS: 0, MC: 0, OCR: 0, TX: 0, pack: 0, fwd: 0, nc: 0, ord: {} });
+    }
     function sk(sku, pn) { var k = sku || '(no SKU)'; return SK[k] || (SK[k] = { sku: k, pn: pn || '', sold: 0, units: 0, retU: 0, rto: 0, S: 0, R: 0, OUT: 0, COGS: 0, MC: 0, OCR: 0, TX: 0, pack: 0 }); }
     for (var i = 0; i < P.length; i++) {
       var p = P[i], d = per.basis === 'order' ? (p.od || p.pd) : p.pd;
       if (!inP(d)) continue;
-      var s = sk(p.sku, p.pn);
+      var s = sk(p.sku, p.pn), xo0 = IX.O[p.id], vs = vk(p.sku, p.pn, xo0 ? xo0.vsz : '');
       if (!s.pn && p.pn) s.pn = p.pn;
+      if (!vs.pn && p.pn) vs.pn = p.pn;
       K.F += p.f; K.legs++;
       var mc = 0, ocr = 0, tx = 0;
       for (var k in p.a) {
@@ -1998,7 +2083,11 @@ details.more[open] > summary { margin-bottom: 10px; }
       s.S += p.s; s.R += p.r; s.OUT += out; s.COGS += cg; s.MC += mc; s.OCR += ocr; s.TX += tx; s.pack += L.pack[i];
       s.sold += L.sale[i]; s.units += L.fu[i]; s.retU += L.ru[i] + L.rlu[i]; s.rto += L.rto[i];
       // orders sold in this period that were delivered and kept (sale never reversed, in any file)
-      if (L.sale[i] > 0) { if (!s.ord) s.ord = {}; s.ord[p.id] = 1; }
+      if (L.sale[i] > 0) { if (!s.ord) s.ord = {}; s.ord[p.id] = 1; vs.ord[p.id] = 1; }
+      vs.S += p.s; vs.R += p.r; vs.OUT += out; vs.COGS += cg; vs.MC += mc; vs.OCR += ocr; vs.TX += tx; vs.pack += L.pack[i];
+      vs.sold += L.sale[i]; vs.units += L.fu[i]; vs.retU += L.ru[i] + L.rlu[i]; vs.rto += L.rto[i];
+      if (L.sale[i]) { vs.qty += (xo0 && xo0.q) || 1; vs.fwd += L.fwd[i]; }
+      vs.nc += L.nc[i];
     }
     IX.extra.forEach(function (e) {
       if (!inP(e.dt)) return;
@@ -2006,6 +2095,7 @@ details.more[open] > summary { margin-bottom: 10px; }
       K.pack += e.pack; K.loss += e.loss; K.IG += e.gloss || 0; K.lu += e.lu; K.parcels++; K.rton++; if (e.def) K.rdef++;
       if (e.nc) NC[e.sku || '(no SKU)'] = (NC[e.sku || '(no SKU)'] || 0) + e.nc;
       s2.pack += e.pack; s2.COGS += e.loss; s2.rto++;
+      var v2 = vk(e.sku, e.pn, e.sz); v2.pack += e.pack; v2.COGS += e.loss; v2.rto++; v2.nc += e.nc || 0;
     });
     M.ads.forEach(function (a) { if (inP(a.dt)) { K.AD += a.t; if (REGD) K.ADG += a.g; } });
     M.ref.forEach(function (r) { if (inP(r.dt)) K.REF += r.t; });
@@ -2063,6 +2153,22 @@ details.more[open] > summary { margin-bottom: 10px; }
       x.breakEven = x.sold && keep ? Math.max(0, Math.round(x.avgPrice - perSold / (keep * netShare))) : 0;
       return x;
     }).sort(function (a, b) { return b.NS - a.NS || (a.sku < b.sku ? -1 : 1); });
+    /* One row per SKU and size: quantity sold, what Meesho paid the buyer side (selling price) and what the
+       goods cost on the order dates, so margin = selling price - purchase price; profit is the SKU profit
+       rule applied to the size (after charges, returns and packaging), so it adds up to the SKU. */
+    var variants = Object.keys(VK).map(function (k) {
+      var x = VK[k];
+      x.NS = x.S + x.R; x.NR = x.NS - x.OUT;
+      x.contrib = x.NR - x.COGS + x.MC + x.OCR + (claim ? 0 : x.TX) - x.pack;
+      x.delivered = 0;
+      for (var oid in x.ord) if (ORDNET[oid] > TOL) x.delivered++;
+      delete x.ord;
+      x.price = x.qty ? Math.round(x.S / x.qty) : 0;      // selling price per unit, as the Meesho report shows it
+      x.buy = x.qty ? Math.round(x.fwd / x.qty) : 0;      // purchase cost per unit, at the price of each order's date
+      x.margin = x.price - x.buy;
+      x.marginTotal = x.S - x.fwd;
+      return x;
+    }).sort(function (a, b) { return a.sku === b.sku ? sizeCmp(a.size || '\uffff', b.size || '\uffff') : (a.sku < b.sku ? -1 : 1); });
     var unalloc = K.ADJ + K.REF + adsNet - EXP - UNU - tcsLoss + (XC - XCG) + (claim ? 0 : XT), skuSum = 0;
     skus.forEach(function (x) { skuSum += x.contrib; });
     K.del = 0; skus.forEach(function (x) { K.del += x.delivered; });
@@ -2144,7 +2250,7 @@ details.more[open] > summary { margin-bottom: 10px; }
       NS: NS, NR: NR, COGS: COGS, GP: GP, MCx: MCx, taxExp: taxExp, OCR: OCR, credits: credits, adsNet: adsNet,
       EXL: EXL, EXP: EXP, OPEX: OPEX, NP: NP, payout: payout, ITC: ITC, addBack: addBack, UNU: UNU, tcsLoss: tcsLoss,
       margin: NR ? NP / NR : 0, returnRate: K.parcels ? (K.retn + K.rton) / K.parcels : 0,
-      lines: lines, bridge: bridge, gst: gst, skus: skus, unalloc: unalloc, missing: missing,
+      lines: lines, bridge: bridge, gst: gst, skus: skus, variants: variants, unalloc: unalloc, missing: missing,
       checks: { bridge: bridgeNP === NP, sku: skuSum + unalloc === NP, bridgeNP: bridgeNP, skuSum: skuSum },
       pn: PN, pw: PW, pf: PF
     };
@@ -3030,12 +3136,12 @@ details.more[open] > summary { margin-bottom: 10px; }
   function demo() {
     var rnd = mulberry32(20260927);
     var SKUS = [
-      { sku: 'BPYG05', pn: 'Readymade Cotton Blouse Combo of 4 Black Pink Yellow Green', size: '38', p: 649, w: 4, ship: 78.00 },
+      { sku: 'BPYG05', pn: 'Readymade Cotton Blouse Combo of 4 Black Pink Yellow Green', size: '38', sizes: ['38', '36', '40', '38'], p: 649, w: 4, ship: 78.00 },
       { sku: 'RGB12', pn: 'Readymade Cotton Blouse Combo of 3 Red Green Blue', size: '36', p: 499, w: 4, ship: 70.21 },
-      { sku: 'MN08', pn: 'Readymade Blouse Combo of 2 Maroon Navy', size: '38', p: 369, w: 5, ship: 62.54 },
+      { sku: 'MN08', pn: 'Readymade Blouse Combo of 2 Maroon Navy', size: '38', sizes: ['38', '36'], p: 369, w: 5, ship: 62.54 },
       { sku: 'G21', pn: 'Art Silk Readymade Blouse Golden Zari', size: '40', p: 399, w: 3, ship: 62.54 },
       { sku: 'K34', pn: 'Padded Stretchable Readymade Blouse Black', size: '34', p: 349, w: 2, ship: 62.54 },
-      { sku: 'BG32', pn: 'Men Track Pants Combo of 2 Black Grey', size: 'L', p: 549, w: 4, ship: 78.00 },
+      { sku: 'BG32', pn: 'Men Track Pants Combo of 2 Black Grey', size: 'L', sizes: ['L', 'XL', 'L', 'XXL'], p: 549, w: 4, ship: 78.00 },
       { sku: 'BG34', pn: 'Men Track Pants Combo of 2 Black Grey', size: 'XL', p: 549, w: 3, ship: 78.00 },
       { sku: 'N30', pn: 'Men Solid Track Pant Navy', size: 'M', p: 329, w: 2, ship: 70.21 }
     ];
@@ -3083,7 +3189,7 @@ details.more[open] > summary { margin-bottom: 10px; }
       for (var k = 0; k < perDay; k++) {
         seqN++;
         var s = pickSku();
-        var o = { id: String(17550000000000 + seqN * 9173 + Math.floor(rnd() * 900)) + '_1', od: d, s: s };
+        var o = { id: String(17550000000000 + seqN * 9173 + Math.floor(rnd() * 900)) + '_1', od: d, s: s, size: s.sizes ? s.sizes[(seqN * 7 + (seqN >> 2)) % s.sizes.length] : s.size };
         var x = rnd(), fate = x < 0.04 ? 'cancel' : x < 0.16 ? 'rto' : x < 0.27 ? 'return' : x < 0.28 ? 'lost' : 'deliver';
         o.dd = fate === 'cancel' ? '' : addDays(d, 1);
         var dl = o.dd ? addDays(o.dd, 3 + Math.floor(rnd() * 4)) : '';
@@ -3130,7 +3236,7 @@ details.more[open] > summary { margin-bottom: 10px; }
           if (pdl <= CUT) leg(o, pdl, 'Lost', { 'Claims': r2(s.p * 0.8), reasons: { 'Claims Reason': 'Shipment lost in transit' } });
         }
         var disc = s.p - (rnd() < 0.3 ? 10 : 0);
-        orders.push([ordStatus, o.id, d, STATES[Math.floor(rnd() * STATES.length)], s.pn, s.sku, s.size, '1', f2(s.p), f2(disc), 'PKT' + String(9000000 + seqN)]);
+        orders.push([ordStatus, o.id, d, STATES[Math.floor(rnd() * STATES.length)], s.pn, s.sku, o.size, '1', f2(s.p), f2(disc), 'PKT' + String(9000000 + seqN)]);
       }
       d = addDays(d, 1);
     }
@@ -3157,6 +3263,13 @@ details.more[open] > summary { margin-bottom: 10px; }
         'BPYG05': { c: 9000, p: 1200 }, 'RGB12': { c: 9000, p: null }, 'MN08': { c: 9500, p: null }, 'G21': { c: 17500, p: null },
         'K34': { c: 15000, p: null }, 'BG32': { c: 12500, p: 1200 }, 'BG34': { c: 12500, p: 1200 }, 'N30': { c: 13000, p: 1200 }
       },
+      // purchase prices per size, for the sample's Costs tab (kept out of `costs`, which the audits work out by hand).
+      // BPYG05 size 40 got dearer on 10 Sep: orders before that day keep the old price.
+      sizeCosts: {
+        BPYG05: { '36': { c: 8500 }, '38': { c: 9000 }, '40': { c: 10000, h: [{ d: '', c: 9500 }, { d: '2026-09-10', c: 10000 }] } },
+        MN08: { '36': { c: 9000 }, '38': { c: 9500 } },
+        BG32: { L: { c: 12000 }, XL: { c: 12500 }, XXL: { c: 13500 } }
+      },
       pack: 900,
       expenses: [
         { id: 'x1', name: 'Rent', amt: 300000, when: 'monthly' },
@@ -3174,6 +3287,7 @@ details.more[open] > summary { margin-bottom: 10px; }
     txt: txt, h: h, cleanNum: cleanNum, paise: paise, toDate: toDate, lastDateIn: lastDateIn, addDays: addDays, diffDays: diffDays,
     monthStart: monthStart, monthEnd: monthEnd, nextMonth: nextMonth, fmtDate: fmtDate, fmtMonth: fmtMonth, money: money,
     skuLetters: skuLetters, nameCount: nameCount, packRule: packRule, piecesOf: piecesOf, normSt: normSt, classify: classify, detect: detect, parsePay: parsePay, parseAds: parseAds, parseAmt: parseAmt, parseOrd: parseOrd,
+    effCost: effCost, setCostAt: setCostAt, hasCost: hasCost, hasPrice: hasPrice, hasVariants: hasVariants, vKey: vKey, sizeOfOrder: sizeOfOrder, costOf: costOf, normSize: normSize, sizeCmp: sizeCmp,
     calibrate: calibrate, ingest: ingest, merge: merge, index: index, dataMonths: dataMonths, periodFor: periodFor, expFor: expFor,
     compute: compute, monthly: monthly, reconcile: reconcile, returnsView: returnsView, categoryOf: categoryOf, catNames: catNames, readCats: readCats, niceCat: niceCat, payouts: payouts, health: health, accuracy: accuracy, priceCheck: priceCheck, priceDefaults: priceDefaults, claims: claims, ticketText: ticketText, taxCheck: taxCheck, hundred: hundred, recoveries: recoveries, recKind: recKind, returnsDeep: returnsDeep, accountHealth: accountHealth, HEALTH_BENCH: HEALTH_BENCH, normSize: normSize, sizeCmp: sizeCmp, groupSize: groupSize, dataSpan: dataSpan, insights: insights, onTheWay: onTheWay, demo: demo, uid: uid, buyRate: buyRate, gstRows: gstRows,
     PLATS: PLATS, MANY: MANY, platName: platName, plOf: plOf, platSlug: platSlug, sigOf: sigOf, guessMap: guessMap, hintOf: hintOf, slab: slab, colsOf: colsOf,
@@ -3267,7 +3381,7 @@ details.more[open] > summary { margin-bottom: 10px; }
     sel: { mode: 'all', basis: 'pay', m: '', from: '', to: '' },
     plat: '', // the platform shown when files come from several ('' = all of them)
     rc: { b: 'all', q: '', n: 60 },
-    cf: { q: '', miss: false, cat: '', mode: 'same' },
+    cf: { q: '', miss: false, cat: '', mode: 'same', from: '', open: {} },
     db: null, uid: null, local: true
   };
   function W() { return S.demo || S.real; }
@@ -3280,7 +3394,7 @@ details.more[open] > summary { margin-bottom: 10px; }
 
   function toDoc(name, w) {
     if (name === 'settings') { var s = {}; for (var k in E.DEFAULTS) s[k] = w.settings[k]; return s; }
-    if (name === 'costs') return { list: Object.keys(w.costs).map(function (k) { var c = w.costs[k]; return { s: k, c: c.c == null ? null : c.c, p: c.p == null ? null : c.p, n: c.n == null ? null : c.n, k: c.k || null, b: c.b == null ? null : c.b }; }) };
+    if (name === 'costs') return { list: Object.keys(w.costs).map(function (k) { var c = w.costs[k], o = { s: k, c: c.c == null ? null : c.c, p: c.p == null ? null : c.p, n: c.n == null ? null : c.n, k: c.k || null, b: c.b == null ? null : c.b }; if (c.h && c.h.length) o.h = c.h; if (c.v && Object.keys(c.v).length) { o.v = {}; for (var z in c.v) { var vz = c.v[z]; o.v[z] = { c: vz.c == null ? null : vz.c }; if (vz.h && vz.h.length) o.v[z].h = vz.h; } } return o; }) };
     if (name === 'expenses') return { list: w.expenses.map(function (e) { return { id: e.id, name: e.name, amt: e.amt, when: e.when }; }) };
     return { list: Object.keys(w.marks).map(function (k) { return { i: k, c: w.marks[k] }; }) };
   }
@@ -3294,7 +3408,17 @@ details.more[open] > summary { margin-bottom: 10px; }
       w.settings = s;
     } else if (name === 'costs') {
       var c = {};
-      (d.list || []).forEach(function (r) { if (r && r.s) c[r.s] = { c: r.c == null ? null : +r.c, p: r.p == null ? null : +r.p, n: r.n == null ? null : +r.n, k: r.k ? String(r.k) : null, b: r.b == null ? null : +r.b }; });
+      function hist(a) { return Array.isArray(a) ? a.filter(function (x) { return x && typeof x.d === 'string'; }).map(function (x) { return { d: x.d, c: x.c == null ? null : +x.c }; }).sort(function (p, q) { return p.d < q.d ? -1 : p.d > q.d ? 1 : 0; }) : []; }
+      (d.list || []).forEach(function (r) {
+        if (!r || !r.s) return;
+        var e = { c: r.c == null ? null : +r.c, p: r.p == null ? null : +r.p, n: r.n == null ? null : +r.n, k: r.k ? String(r.k) : null, b: r.b == null ? null : +r.b }, h = hist(r.h);
+        if (h.length) e.h = h;
+        if (r.v && typeof r.v === 'object') {
+          e.v = {};
+          Object.keys(r.v).forEach(function (z) { var q = r.v[z] || {}, vh = hist(q.h), key = E.vKey(z); if (!key) return; e.v[key] = { c: q.c == null ? null : +q.c }; if (vh.length) e.v[key].h = vh; });
+        }
+        c[r.s] = e;
+      });
       w.costs = c;
     } else if (name === 'expenses') {
       w.expenses = (d.list || []).filter(function (e) { return e && e.id && e.when; }).map(function (e) { return { id: String(e.id), name: String(e.name || 'Expense'), amt: +e.amt || 0, when: String(e.when) }; });
@@ -3818,7 +3942,9 @@ details.more[open] > summary { margin-bottom: 10px; }
     var D = E.demo();
     var st = Object.assign({}, S.real.settings, { pack: D.pack, biz: S.real.settings.biz || 'Sample blouse store', gstReg: true, taxCredits: 'claim', returnDefault: 'ok', rtoDefault: 'ok' });
     var files = [E.ingest(D.payBook.name, 0, D.payBook.sheets, st), E.ingest(D.ordBook.name, 0, D.ordBook.sheets, st)];
-    S.demo = { files: files, settings: st, costs: JSON.parse(JSON.stringify(D.costs)), expenses: D.expenses.map(function (e) { return Object.assign({}, e); }), marks: {}, ts: {}, sample: true };
+    var dcosts = JSON.parse(JSON.stringify(D.costs));
+    for (var dk in (D.sizeCosts || {})) if (dcosts[dk]) dcosts[dk].v = JSON.parse(JSON.stringify(D.sizeCosts[dk]));
+    S.demo = { files: files, settings: st, costs: dcosts, expenses: D.expenses.map(function (e) { return Object.assign({}, e); }), marks: {}, ts: {}, sample: true };
     S.sel = { mode: 'all', basis: 'pay', m: '', from: '', to: '' };
     recompute(); setTab('pl');
     toast('Showing sample data. Nothing is saved.');
@@ -3892,7 +4018,7 @@ details.more[open] > summary { margin-bottom: 10px; }
       var buf = await file.arrayBuffer(), sheets = readBook(file.name, buf), n = 0, w = W(), autoCats = {};
       A.skuList().forEach(function (x) { autoCats[x.sku] = x.autoCat; });
       sheets.forEach(function (sh) {
-        var rows = sh.rows, hr = -1, cs = -1, cc = -1, cp = -1, cn = -1, ck = -1, cg = -1;
+        var rows = sh.rows, hr = -1, cs = -1, cc = -1, cp = -1, cn = -1, ck = -1, cg = -1, cz = -1;
         for (var i = 0; i < Math.min(rows.length, 15) && hr < 0; i++) {
           var H = (rows[i] || []).map(E.h);
           // the cost column: "cost" first, so our own sheet's "Buyer price" column is not taken for it
@@ -3904,11 +4030,21 @@ details.more[open] > summary { margin-bottom: 10px; }
             cn = H.findIndex(function (x) { return /piece|pcs|combo/.test(x) && !/cost|price|rate/.test(x); });
             ck = H.findIndex(function (x) { return /categor/.test(x); });
             cg = H.findIndex(function (x) { return /gst/.test(x); });
+            cz = H.findIndex(function (x) { return /^(size|variant)\b|\b(size|variant)$/.test(x) && !/cost|price|rate|piece|pcs/.test(x); });
           }
         }
         if (hr < 0) return;
         for (var r = hr + 1; r < rows.length; r++) {
           var sku = E.txt(rows[r][cs]); if (!sku) continue;
+          var zz = cz >= 0 ? E.vKey(E.txt(rows[r][cz])) : '';
+          if (zz) {
+            // a row with a size: the price of that size of the SKU, dated from today
+            var vc = toPaise(rows[r][cc]); if (vc === null) continue;
+            var ce = costEntry(sku); ce.v = ce.v || {};
+            var vrec = ce.v[zz] || (ce.v[zz] = { c: null });
+            if (vrec.c !== vc) E.setCostAt(vrec, vc, priceFrom());
+            w.costs[sku] = ce; n++; continue;
+          }
           var c = toPaise(rows[r][cc]), p = cp >= 0 ? toPaise(rows[r][cp]) : null, pc = cn >= 0 ? E.cleanNum(rows[r][cn]) : null;
           if (pc !== null && !(pc >= 1 && pc <= 50)) pc = null;
           var kk = ck >= 0 ? E.txt(rows[r][ck]) : '';
@@ -3919,7 +4055,10 @@ details.more[open] > summary { margin-bottom: 10px; }
           var nn = cur.n == null ? null : cur.n;
           if (pc !== null) nn = Math.round(pc) === E.piecesOf(sku, w.settings, null, S.M) ? null : Math.round(pc);
           var autoK = autoCats[sku] || A.fileCat(sku) || E.categoryOf(sku);
-          w.costs[sku] = { c: c !== null ? c : (cur.c == null ? null : cur.c), p: p !== null ? p : (cur.p == null ? null : cur.p), n: nn, k: kk ? (kk === autoK ? null : kk) : (cur.k || null), b: gb !== null ? gb : (cur.b == null ? null : cur.b) }; n++;
+          var ne = costEntry(sku);
+          ne.p = p !== null ? p : ne.p; ne.n = nn; ne.k = kk ? (kk === autoK ? null : kk) : (cur.k || null); ne.b = gb !== null ? gb : ne.b;
+          if (c !== null && c !== ne.c) E.setCostAt(ne, c, priceFrom());
+          w.costs[sku] = ne; n++;
         }
       });
       if (!n) { toast('No rows found. The sheet needs an SKU column and a Cost column.', 6000); return; }
@@ -3927,10 +4066,11 @@ details.more[open] > summary { margin-bottom: 10px; }
     } catch (e) { console.error(e); toast('Could not read that cost sheet.', 5000); }
   }
   function exportCosts() {
-    var rows = [['SKU', 'Product', 'Category', 'Buyer price per order (Rs)', 'Pieces in combo', 'Cost per piece (Rs)', 'Packaging per parcel (Rs, optional)', 'GST bill % (0 = no GST bill, blank = default)']];
+    var rows = [['SKU', 'Product', 'Category', 'Buyer price per order (Rs)', 'Pieces in combo', 'Cost per piece (Rs)', 'Packaging per parcel (Rs, optional)', 'GST bill % (0 = no GST bill, blank = default)', 'Size (blank on the main SKU row)']];
     A.skuList().forEach(function (x) {
       var c = W().costs[x.sku] || {};
-      rows.push([x.sku, x.pn, x.cat, x.price ? rupeeInput(x.price) : '', x.pcs, c.c == null ? '' : rupeeInput(c.c), c.p == null ? '' : rupeeInput(c.p), c.b == null ? '' : c.b]);
+      rows.push([x.sku, x.pn, x.cat, x.price ? rupeeInput(x.price) : '', x.pcs, c.c == null ? '' : rupeeInput(c.c), c.p == null ? '' : rupeeInput(c.p), c.b == null ? '' : c.b, '']);
+      Object.keys(c.v || {}).sort(E.sizeCmp).forEach(function (z) { rows.push([x.sku, x.pn, x.cat, '', '', c.v[z].c == null ? '' : rupeeInput(c.v[z].c), '', '', z]); });
     });
     var csv = rows.map(function (r) { return r.map(function (v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(','); }).join('\r\n');
     saveBlob('PakkaBill_costs.csv', new Blob(['\uFEFF' + csv], { type: 'text/csv' }));
@@ -3960,9 +4100,13 @@ details.more[open] > summary { margin-bottom: 10px; }
       if (!e.pn && x.pn) e.pn = x.pn;
     });
     Object.keys(w.costs).forEach(function (k) { if (!map[k]) map[k] = { sku: k, pn: '', orders: 0, units: 0 }; });
-    var price = {};
+    var price = {}, seen = {};
     (S.IX ? S.IX.list : []).forEach(function (x) {
       if (!x.sku) return;
+      if (x.vsz) {
+        var sg = (seen[x.sku] || (seen[x.sku] = {}))[x.vsz] || (seen[x.sku][x.vsz] = { qty: 0, sum: 0 });
+        if (x.sale >= 0) { sg.qty += x.q || 1; sg.sum += x.s || 0; }
+      }
       var v = x.s > 0 ? x.s / (x.q || 1) : x.ord && x.ord.price ? x.ord.price : 0; // buyer price per order, incl. GST
       if (v > 0) { var e = price[x.sku] || (price[x.sku] = { t: 0, n: 0 }); e.t += v; e.n++; }
     });
@@ -3971,6 +4115,7 @@ details.more[open] > summary { margin-bottom: 10px; }
       e.pcs = E.piecesOf(k, w.settings, w.costs[k], S.M); e.auto = E.piecesOf(k, w.settings, null, S.M);
       e.autoCat = A.fileCat(k) || E.categoryOf(e.pn || k); e.cat = (w.costs[k] && w.costs[k].k) || e.autoCat;
       e.price = price[k] ? Math.round(price[k].t / price[k].n) : 0;
+      e.sizes = seen[k] || {};
     });
     return Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) { return b.orders - a.orders || (a.sku < b.sku ? -1 : 1); });
   };
@@ -4017,7 +4162,8 @@ details.more[open] > summary { margin-bottom: 10px; }
     lastFill = { label: label, before: JSON.parse(JSON.stringify(w.costs)) };
     plan.forEach(function (x) {
       var cur = costEntry(x.sku);
-      ['c', 'p', 'n', 'k'].forEach(function (f) { if (x[f] !== undefined) cur[f] = x[f]; });
+      ['p', 'n', 'k'].forEach(function (f) { if (x[f] !== undefined) cur[f] = x[f]; });
+      if (x.c !== undefined && x.c !== cur.c) E.setCostAt(cur, x.c, priceFrom());
       w.costs[x.sku] = cur;
     });
     persist('costs'); refresh();
@@ -4052,8 +4198,45 @@ details.more[open] > summary { margin-bottom: 10px; }
 
   /* ---------------- actions ---------------- */
   function costEntry(sku) {
-    var cur = W().costs[sku] || {};
-    return { c: cur.c == null ? null : cur.c, p: cur.p == null ? null : cur.p, n: cur.n == null ? null : cur.n, k: cur.k || null, b: cur.b == null ? null : cur.b };
+    var cur = W().costs[sku] || {}, o = { c: cur.c == null ? null : cur.c, p: cur.p == null ? null : cur.p, n: cur.n == null ? null : cur.n, k: cur.k || null, b: cur.b == null ? null : cur.b };
+    if (cur.h) o.h = JSON.parse(JSON.stringify(cur.h));
+    if (cur.v) o.v = JSON.parse(JSON.stringify(cur.v));
+    return o;
+  }
+  // Prices are dated: the day a new price starts from (today unless the seller picked another day)
+  function todayIso() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function priceFrom() { return /^\d{4}-\d{2}-\d{2}$/.test(S.cf.from || '') ? S.cf.from : todayIso(); }
+  A.priceFrom = priceFrom;
+  function costBlank(c) { return c.c == null && c.p == null && c.n == null && c.b == null && !c.k && !c.h && !(c.v && Object.keys(c.v).length); }
+  // Price of one size of a SKU (size = '' is the SKU's own price)
+  function setVariantCost(sku, size, raw) {
+    var key = E.vKey(size); if (!key) { toast('Write the size first, like M, XL or 32'); return false; }
+    var empty = String(raw).trim() === '', v = empty ? null : toPaise(raw);
+    if (v !== null && v < 0) { toast('Cost cannot be negative'); return false; }
+    if (!empty && v === null) { toast('Enter a number, like 128 or 128.50'); return false; }
+    var cur = costEntry(sku); cur.v = cur.v || {};
+    var rec = cur.v[key] || (cur.v[key] = { c: null });
+    E.setCostAt(rec, v, priceFrom());
+    W().costs[sku] = cur;
+    persist('costs'); recompute(); renderChrome();
+    return true;
+  }
+  function addVariants(sku, sizes) {
+    var cur = costEntry(sku), n = 0; cur.v = cur.v || {};
+    sizes.forEach(function (z) { var k = E.vKey(z); if (k && !cur.v[k]) { cur.v[k] = { c: null }; n++; } });
+    if (!n) return 0;
+    W().costs[sku] = cur; persist('costs'); recompute(); renderChrome();
+    return n;
+  }
+  // Remove a size: only while it has no price history, so old months keep the price they were costed at
+  function dropVariant(sku, size) {
+    var cur = costEntry(sku), key = E.vKey(size);
+    if (!cur.v || !cur.v[key]) return false;
+    if (E.hasPrice(cur.v[key])) { toast('This size has a price history that old months use. Clear its price to stop using it from today.', 6000); return false; }
+    delete cur.v[key]; if (!Object.keys(cur.v).length) delete cur.v;
+    if (costBlank(cur)) delete W().costs[sku]; else W().costs[sku] = cur;
+    persist('costs'); recompute(); renderChrome();
+    return true;
   }
   function setCost(sku, field, raw) {
     var w = W(), empty = String(raw).trim() === '', v;
@@ -4069,16 +4252,18 @@ details.more[open] > summary { margin-bottom: 10px; }
       if (v !== null && v < 0) { toast('Cost cannot be negative'); return false; }
       if (!empty && v === null) { toast('Enter a number, like 128 or 128.50'); return false; }
     }
-    var cur = costEntry(sku); cur[field] = v;
-    if (cur.c == null && cur.p == null && cur.n == null && cur.b == null && !cur.k) delete w.costs[sku]; else w.costs[sku] = cur;
+    var cur = costEntry(sku);
+    if (field === 'c') E.setCostAt(cur, v, priceFrom()); else cur[field] = v;
+    if (costBlank(cur)) delete w.costs[sku]; else w.costs[sku] = cur;
     persist('costs'); recompute(); renderChrome();
     return true;
   }
+  function redrawCosts() { var box = $('#c-list'); if (box) { box.innerHTML = A.V.costRows(); trDom(box); if (A.V.costSummary) A.V.costSummary(); } }
   function refreshCostRow(el) {
     var row = el.closest('.crow'); if (!row) return;
     var sku = el.getAttribute('data-sku'), x = A.skuList().filter(function (s) { return s.sku === sku; })[0];
     if (x && A.V.costInfo) { var inf = row.querySelector('.info'); inf.innerHTML = A.V.costInfo(x); trDom(inf); }
-    var c = W().costs[sku]; row.classList.toggle('miss', !(c && c.c != null));
+    row.classList.toggle('miss', !E.hasCost(W().costs[sku]));
     if (A.V.costSummary) A.V.costSummary();
   }
   /* ---------------- price check state (not saved) ---------------- */
@@ -4202,7 +4387,7 @@ details.more[open] > summary { margin-bottom: 10px; }
     fillSame: function () {
       var gr = fillGroup(), c = toPaise($('#fl-c').value), onlyEmpty = $('#fl-e').checked, w = W();
       if (c === null || c < 0) { toast('Enter the cost per piece in rupees'); return; }
-      var plan = A.skuList().filter(function (x) { return groupMatch(x, gr.g, gr.q) && !(onlyEmpty && w.costs[x.sku] && w.costs[x.sku].c != null); })
+      var plan = A.skuList().filter(function (x) { return groupMatch(x, gr.g, gr.q) && !(onlyEmpty && E.hasCost(w.costs[x.sku])); })
         .map(function (x) { return { sku: x.sku, c: c }; });
       var n = fillCosts('same cost', plan);
       toast(n ? 'Cost set for ' + n + ' SKU' + (n > 1 ? 's' : '') : 'No SKU to fill in this group');
@@ -4211,7 +4396,7 @@ details.more[open] > summary { margin-bottom: 10px; }
       var gr = fillGroup(), pct = E.cleanNum($('#fl-pct').value), onlyEmpty = $('#fl-e').checked, w = W(), noPrice = 0, plan = [];
       if (pct === null || pct <= 0 || pct >= 100) { toast('Enter a percentage between 1 and 99'); return; }
       A.skuList().forEach(function (x) {
-        if (!groupMatch(x, gr.g, gr.q) || (onlyEmpty && w.costs[x.sku] && w.costs[x.sku].c != null)) return;
+        if (!groupMatch(x, gr.g, gr.q) || (onlyEmpty && E.hasCost(w.costs[x.sku]))) return;
         if (!x.price) { noPrice++; return; }
         plan.push({ sku: x.sku, c: Math.round(x.price * pct / 100 / (x.pcs || 1)) });
       });
@@ -4221,12 +4406,12 @@ details.more[open] > summary { margin-bottom: 10px; }
     fillSimilar: function () {
       var w = W(), list = A.skuList(), fam = {}, name = {}, plan = [];
       list.forEach(function (x) {
-        var c = w.costs[x.sku]; if (!c || c.c == null) return;
+        var c = w.costs[x.sku]; if (!c || c.c == null || E.hasVariants(c)) return;
         var f = familyOf(x.sku); (fam[f] = fam[f] || []).push(c.c);
         if (x.pn) { var k = x.pn.toLowerCase(); (name[k] = name[k] || []).push(c.c); }
       });
       list.forEach(function (x) {
-        var c = w.costs[x.sku]; if (c && c.c != null) return;
+        var c = w.costs[x.sku]; if (E.hasCost(c)) return;
         var from = (x.pn && name[x.pn.toLowerCase()]) || fam[familyOf(x.sku)];
         if (from && from.length) plan.push({ sku: x.sku, c: median(from) });
       });
@@ -4239,6 +4424,27 @@ details.more[open] > summary { margin-bottom: 10px; }
       var n = fillCosts('pasted list', r.rows);
       toast(n + ' cost' + (n > 1 ? 's' : '') + ' saved' + (r.bad ? '. ' + r.bad + ' line' + (r.bad > 1 ? 's' : '') + ' skipped (no cost)' : ''), 5000);
     },
+    vtoggle: function (el) { var k = el.getAttribute('data-sku'); S.cf.open[k] = !S.cf.open[k]; redrawCosts(); },
+    vadd: function (el) {
+      var row = el.closest('.crow'), inp = row && row.querySelector('input[data-vnew]'), k = el.getAttribute('data-sku'), z = inp ? E.vKey(inp.value) : '';
+      if (!z) { toast('Write the size first, like M, XL or 32'); return; }
+      if (!addVariants(k, [z])) toast('That size is already there');
+      S.cf.open[k] = true; redrawCosts();
+    },
+    vauto: function (el) {
+      var k = el.getAttribute('data-sku'), x = A.skuList().filter(function (s) { return s.sku === k; })[0];
+      var n = x ? addVariants(k, Object.keys(x.sizes || {})) : 0;
+      toast(n ? n + ' size' + (n > 1 ? 's' : '') + ' added. Type the purchase price of each.' : 'No new size in your orders', 4000);
+      S.cf.open[k] = true; redrawCosts();
+    },
+    vcopy: function (el) {
+      var k = el.getAttribute('data-sku'), c = costEntry(k), src = Object.keys(c.v || {}).sort(E.sizeCmp).filter(function (z) { return c.v[z].c != null; })[0], n = 0;
+      if (!src) return;
+      Object.keys(c.v).forEach(function (z) { if (c.v[z].c == null) { E.setCostAt(c.v[z], c.v[src].c, priceFrom()); n++; } });
+      W().costs[k] = c; persist('costs'); recompute(); renderChrome();
+      toast(rs(c.v[src].c, true) + ' set for ' + n + ' size' + (n > 1 ? 's' : '') + ' (copied from ' + src + ')', 4000); redrawCosts();
+    },
+    vdel: function (el) { if (dropVariant(el.getAttribute('data-sku'), el.getAttribute('data-size'))) redrawCosts(); },
     fillMode: function (el) { S.cf.mode = el.getAttribute('data-v'); render(); },
     fillUndo: function () {
       if (!lastFill) return;
@@ -4276,6 +4482,14 @@ details.more[open] > summary { margin-bottom: 10px; }
     from: function (el) { S.sel.from = el.value; if (S.sel.from && S.sel.to) refresh(); },
     to: function (el) { S.sel.to = el.value; if (S.sel.from && S.sel.to) refresh(); },
     cost: function (el) { if (setCost(el.getAttribute('data-sku'), 'c', el.value)) refreshCostRow(el); },
+    vcost: function (el) {
+      var k = el.getAttribute('data-sku'), z = el.getAttribute('data-size');
+      if (!setVariantCost(k, z, el.value)) return;
+      refreshCostRow(el);
+      var x = A.skuList().filter(function (s) { return s.sku === k; })[0], ln = el.closest('.vrow') && el.closest('.vrow').querySelector('.vsell');
+      if (x && ln) { ln.innerHTML = A.sizeLine(x, W().costs[k] || {}, z); trDom(ln); }
+    },
+    pfrom: function (el) { S.cf.from = el.value; var b = $('#c-list'); if (b) { b.innerHTML = A.V.costRows(); trDom(b); } },
     cpack: function (el) { if (setCost(el.getAttribute('data-sku'), 'p', el.value)) refreshCostRow(el); },
     cbuy: function (el) { if (setCost(el.getAttribute('data-sku'), 'b', el.value)) refreshCostRow(el); },
     cpcs: function (el) { if (setCost(el.getAttribute('data-sku'), 'n', el.value)) refreshCostRow(el); else { var c = W().costs[el.getAttribute('data-sku')]; el.value = c && c.n != null ? c.n : ''; } },
@@ -4357,6 +4571,7 @@ details.more[open] > summary { margin-bottom: 10px; }
     if (e.key === 'Enter' && e.target.matches && e.target.matches('#ex-n, #ex-a')) { e.preventDefault(); ACT.addExp(); }
     if (e.key === 'Enter' && e.target.matches && e.target.matches('#fl-q, #fl-c')) { e.preventDefault(); ACT.fillSame(); }
     if (e.key === 'Enter' && e.target.matches && e.target.matches('#fl-pct')) { e.preventDefault(); ACT.fillPct(); }
+    if (e.key === 'Enter' && e.target.matches && e.target.matches('input[data-vnew]')) { e.preventDefault(); var vb = e.target.closest('.vadd').querySelector('[data-act="vadd"]'); if (vb) vb.click(); return; }
     if (e.key === 'Enter' && e.target.matches && e.target.matches('.clist .inp')) { e.target.blur(); }
   });
   ['dragenter', 'dragover'].forEach(function (t) {
@@ -5036,6 +5251,8 @@ details.more[open] > summary { margin-bottom: 10px; }
       '<tr class="np"><td>Net profit</td><td class="n">' + K.sales + '</td><td class="n">' + K.fu + '</td><td></td><td class="n">' + K.del + '</td><td class="n">' + mny(R.NS) + '</td><td class="n' + (R.NP < 0 ? ' neg' : '') + '">' + mny(R.NP) + '</td><td class="n' + (R.NP < 0 ? ' neg' : '') + '">' + (K.del ? mny(Math.round(R.NP / K.del)) : '') + '</td><td></td><td></td></tr></tbody></table></div>' +
       '<p class="small muted" style="margin:8px 0 0">SKU profit is after cost of goods, ' + esc(PW()) + ' charges and packaging, before ads and other expenses. Per delivered order is that profit divided by the orders delivered and kept: returned and RTO orders are left out of the count, but the money lost on them stays in the profit. Price now is what buyers paid per order on average. Break-even price is the customer price where the SKU\u2019s profit per order would be zero, with the same returns, GST and charges; red means it is above today\u2019s price, so the SKU loses money.</p></details>';
 
+    h += variantHtml(R);
+
     if (S.MO.length > 1) {
       var mo = S.MO.map(function (m) {
         return '<tr><td>' + E.fmtMonth(m.m) + '</td><td class="n">' + mny(m.NS) + '</td><td class="n">' + mny(m.GP) + '</td><td class="n">' + mny(m.MCx) + '</td><td class="n' + (m.NP < 0 ? ' neg' : '') + '"><b>' + mny(m.NP) + '</b></td><td class="n">' + mny(m.payout) + '</td></tr>';
@@ -5548,7 +5765,7 @@ details.more[open] > summary { margin-bottom: 10px; }
     var MA = S.plat ? E.merge(files, { cfg: A.cfg() }) : S.M, H = S.plat ? E.health(MA) : S.H, have = {};
     (MA ? MA.plats : []).forEach(function (k) { have[E.PLATS[k] ? k : 'other'] = 1; });
     var sold = skus.filter(function (x) { return x.units > 0; });
-    var costDone = sold.length > 0 && sold.every(function (x) { return w.costs[x.sku] && w.costs[x.sku].c != null; });
+    var costDone = sold.length > 0 && sold.every(function (x) { return E.hasCost(w.costs[x.sku]); });
     var h = (A.hasData() ? '' : hero(true)) + demoBar() + '<section class="sheet"><div class="sheet-h"><h2>Add your sales reports</h2></div><ol class="steps">' +
       step(H.legs > 0, 'Payment report', '<span>Meesho, Amazon, Flipkart, Shopify or any other platform: add the payment reports of each one you sell on. Rows that repeat across files are counted once.</span>' + platHow(have)) +
       step(H.ordRows > 0, 'Orders report (optional)', '<b>Meesho:</b> <span data-i18n="up.ord">From <strong>Orders</strong>, download the orders CSV. It adds orders that are not paid yet, so pending and overdue payments show up.</span>') +
@@ -5578,7 +5795,7 @@ details.more[open] > summary { margin-bottom: 10px; }
 
   /* ---------------- Costs ---------------- */
   function costSummaryText() {
-    var w = A.W(), l = A.skuList(), have = l.filter(function (x) { return w.costs[x.sku] && w.costs[x.sku].c != null; }).length;
+    var w = A.W(), l = A.skuList(), have = l.filter(function (x) { return E.hasCost(w.costs[x.sku]); }).length;
     return have + ' of ' + l.length + ' have a cost';
   }
   V.costSummary = function () { var el = document.getElementById('c-sum'); if (el) el.textContent = A.tr(costSummaryText()); };
@@ -5592,22 +5809,90 @@ details.more[open] > summary { margin-bottom: 10px; }
     return '<span class="sku">' + esc(x.sku) + '</span>' + (x.pcs > 1 ? ' <span class="tag">pack of ' + x.pcs + '</span>' : '') +
       '<div class="sub">' + bits.map(function (b) { return '<span>' + b + '</span>'; }).join(', ') + (x.pn ? '. <span data-noi18n>' + esc(x.pn) + '</span>' : '') + '</div>';
   };
+  /* The sizes of one SKU: a purchase price per size. The selling price is never typed: it is what Meesho's
+     reports show the buyer paid for that size. */
+  function histText(rec) {
+    var h = (rec && rec.h) || [];
+    if (h.length < 2) return '';
+    return h.slice().reverse().map(function (x, i, a) {
+      var p = x.c == null ? 'no price' : rs(x.c, true);
+      return x.d ? p + ' from ' + E.fmtDate(x.d) : p + ' before ' + E.fmtDate(a[i - 1] ? a[i - 1].d : '');
+    }).join(', ');
+  }
+  /* Profit by size, under Profit by SKU: quantity, what buyers paid (from the Meesho files), what the goods cost
+     on each order's date, the margin between them, and the real profit after charges and returns. */
+  function variantHtml(R) {
+    /* Only SKUs sold in more than one size, or with sizes the seller listed: for a one-size SKU this table
+       would only repeat Profit by SKU. */
+    var by = {}, w = A.W().costs, shown = [];
+    (R.variants || []).forEach(function (v) { (by[v.sku] = by[v.sku] || []).push(v); });
+    R.skus.forEach(function (x) {
+      var vs = by[x.sku] || [], sized = vs.filter(function (v) { return v.size; });
+      if (sized.length > 1 || (sized.length && E.hasVariants(w[x.sku]))) shown.push({ x: x, vs: vs });
+    });
+    if (!shown.length) return '';
+    var body = '', notSized = 0, R0 = function (v) { return rs(v, true); };
+    shown.forEach(function (g) {
+      var x = g.x, q = 0, ct = 0;
+      g.vs.forEach(function (v) { q += v.qty; ct += v.contrib; });
+      body += '<tr class="vsku"><td title="' + esc(x.pn || '') + '" style="white-space:nowrap"><b>' + esc(x.sku) + '</b></td><td class="n"><b>' + q + '</b></td><td colspan="5"></td><td class="n' + (ct < 0 ? ' neg' : '') + '"><b>' + R0(ct) + '</b></td></tr>';
+      g.vs.forEach(function (v) {
+        if (!v.size) notSized += v.sold;
+        var miss = v.nc ? ' <span class="tag warn" title="Some pieces have no purchase price yet">no price</span>' : '', mp = v.price ? Math.round(v.margin * 100 / v.price) : 0;
+        body += '<tr><td class="vsz">' + (v.size ? esc(v.size) : '<span class="muted">Size not in the files</span>') + miss + '</td><td class="n">' + v.qty + '</td><td class="n">' + (v.qty ? R0(v.price) : '') + '</td><td class="n">' + (v.qty ? R0(v.buy) : '') + '</td>' +
+          '<td class="n' + (v.margin < 0 ? ' neg' : '') + '">' + (v.qty ? R0(v.margin) + ' <span class="small muted">' + mp + '%</span>' : '') + '</td><td class="n' + (v.marginTotal < 0 ? ' neg' : '') + '">' + (v.qty ? R0(v.marginTotal) : '') + '</td>' +
+          '<td class="n">' + (v.retU + v.rto) + '</td><td class="n' + (v.contrib < 0 ? ' neg' : '') + '"><b>' + R0(v.contrib) + '</b></td></tr>';
+      });
+    });
+    return '<details class="sheet more" id="var-more" open><summary>Profit by size (variant)</summary><div class="tw"><table class="t"><thead><tr><th>Size</th><th class="n">Sold</th><th class="n">Selling price</th><th class="n">Purchase price</th><th class="n">Margin each</th><th class="n">Margin total</th><th class="n">Returns and RTO</th><th class="n">Profit</th></tr></thead><tbody>' + body + '</tbody></table></div>' +
+      '<p class="small muted" style="margin:8px 0 0">Selling price is the average the buyer paid for one unit of that size, read from your Meesho files; you never type it. Purchase price is what you entered for the size, at the price that applied on each order\u2019s date. Margin = selling price \u2212 purchase price. Profit is after ' + esc(PW()) + ' charges, returns and packaging, the same rule as Profit by SKU, so the sizes of a SKU add up to its profit.' +
+      (notSized ? ' ' + notSized + ' order' + (notSized > 1 ? 's' : '') + ' had no size in your files (upload the Orders report to match them) and use the SKU\u2019s own price.' : '') + '</p></details>';
+  }
+  /* What one order of a size earns before Meesho's charges: the price the buyer paid (from the files) less
+     your purchase price for the pieces in it. Shown as soon as a price is typed. */
+  A.sizeLine = function (x, c, z) {
+    var r = (c.v || {})[z] || {}, sg = (x.sizes || {})[z];
+    if (!sg || !sg.qty) return '<span class="muted">No sales yet</span>';
+    var price = Math.round(sg.sum / sg.qty), base = '<b>' + sg.qty + '</b> sold at <b>' + rs(price, true) + '</b> <span class="muted">(from Meesho)</span>';
+    if (r.c == null) return base + ' <span class="vnudge">Enter your purchase price to see the margin</span>';
+    var cost = r.c * (x.pcs || 1), br = E.buyRate(c, A.W().settings);
+    if (br) cost = Math.round(cost * 100 / (100 + br));
+    var m = price - cost, pc = price ? Math.round(m * 100 / price) : 0;
+    return base + ' <span class="vmar ' + (m < 0 ? 'neg' : 'pos') + '">margin ' + rs(m, true) + ' (' + pc + '%)</span>';
+  };
+  V.sizeBox = function (x, c) {
+    var sk = esc(x.sku), open = !!S.cf.open[x.sku], keys = Object.keys(c.v || {}), seen = Object.keys(x.sizes || {}), fresh = seen.filter(function (z) { return !(c.v && c.v[z]); });
+    var head = '<button class="btn sm" type="button" data-act="vtoggle" data-sku="' + sk + '" aria-expanded="' + open + '">' + (keys.length ? 'Sizes (' + keys.length + ')' : 'Add sizes') + (open ? ' \u25b4' : ' \u25be') + '</button>';
+    if (!open) return '<div class="vbox">' + head + (keys.length ? '<span class="small muted"> ' + keys.filter(function (z) { return c.v[z].c != null; }).length + ' of ' + keys.length + ' have a price</span>' : '') + '</div>';
+    var rows = keys.sort(E.sizeCmp).map(function (z) {
+      var r = c.v[z], sz = esc(z), ht = histText(r);
+      return '<div class="vrow"><b class="vn">' + sz + '</b><label class="vp">Purchase price (\u20b9)<input class="inp money" data-ch="vcost" data-sku="' + sk + '" data-size="' + sz + '" inputmode="decimal" value="' + A.rupeeInput(r.c) + '" placeholder="' + (c.c != null ? A.rupeeInput(c.c) + ' (SKU price)' : 'Cost') + '"></label>' +
+        '<span class="small vsell">' + A.sizeLine(x, c, z) + '</span>' +
+        '<button class="btn sm vd" type="button" data-act="vdel" data-sku="' + sk + '" data-size="' + sz + '" aria-label="Remove size ' + sz + '">\u00d7</button>' +
+        (ht ? '<span class="small muted vhist">' + esc(ht) + '</span>' : '') + '</div>';
+    }).join('');
+    return '<div class="vbox open">' + head + '<div class="vlist">' + rows +
+      '<div class="vadd"><input class="inp" data-vnew data-sku="' + sk + '" placeholder="New size: S, M, XL, 32" aria-label="New size" maxlength="20"><button class="btn sm pri" type="button" data-act="vadd" data-sku="' + sk + '">Add size</button>' +
+      (keys.some(function (z) { return c.v[z].c != null; }) && keys.some(function (z) { return c.v[z].c == null; }) ? '<button class="btn sm" type="button" data-act="vcopy" data-sku="' + sk + '">Same price for empty sizes</button>' : '') +
+      (fresh.length ? '<button class="btn sm" type="button" data-act="vauto" data-sku="' + sk + '">Add from my orders: ' + esc(fresh.sort(E.sizeCmp).slice(0, 8).join(', ')) + (fresh.length > 8 ? '\u2026' : '') + '</button>' : '') + '</div>' +
+      '<p class="small muted" style="margin:6px 0 0">Type only what each size costs you. Selling prices come from your Meesho files. A new price counts from ' + esc(E.fmtDate(A.priceFrom())) + ' on; earlier orders keep the old price.</p></div></div>';
+  };
   V.costRows = function () {
     var w = A.W(), st = w.settings, q = S.cf.q.trim().toUpperCase();
     var list = A.skuList().filter(function (x) {
-      if (S.cf.miss && w.costs[x.sku] && w.costs[x.sku].c != null) return false;
+      if (S.cf.miss && E.hasCost(w.costs[x.sku])) return false;
       if (S.cf.cat && x.cat !== S.cf.cat) return false;
       return !q || x.sku.toUpperCase().indexOf(q) >= 0 || x.pn.toUpperCase().indexOf(q) >= 0;
     });
     if (!list.length) return '<p class="small muted" style="padding:10px 0">' + (A.hasData() ? 'No SKUs match.' : 'Upload a payment report to list your SKUs here.') + '</p>';
     return list.slice(0, 400).map(function (x) {
-      var c = w.costs[x.sku] || {}, miss = c.c == null, sk = esc(x.sku);
+      var c = w.costs[x.sku] || {}, miss = !E.hasCost(c), sk = esc(x.sku), hv = E.hasVariants(c);
       return '<div class="crow' + (miss ? ' miss' : '') + '"><div class="info">' + V.costInfo(x) + '</div>' +
-        '<label>Per piece (\u20b9)<input class="inp money" data-ch="cost" data-sku="' + sk + '" inputmode="decimal" value="' + A.rupeeInput(c.c) + '" placeholder="Cost"></label>' +
+        '<label>' + (hv ? 'Other sizes' : 'Per piece') + ' (\u20b9)<input class="inp money" data-ch="cost" data-sku="' + sk + '" inputmode="decimal" value="' + A.rupeeInput(c.c) + '" placeholder="' + (hv ? 'Optional' : 'Cost') + '"></label>' +
         '<label>Pieces<input class="inp money" data-ch="cpcs" data-sku="' + sk + '" inputmode="numeric" value="' + (c.n != null ? c.n : '') + '" placeholder="' + x.auto + '"></label>' +
         '<label>Packaging (\u20b9)<input class="inp money" data-ch="cpack" data-sku="' + sk + '" inputmode="decimal" value="' + A.rupeeInput(c.p) + '" placeholder="' + A.rupeeInput(st.pack || 0) + '"></label>' +
         '<label class="cbuy">GST bill<select class="inp" data-ch="cbuy" data-sku="' + sk + '">' + buyOptions(c.b, st) + '</select></label>' +
-        '<label class="ccat">Category<select class="inp" data-ch="ccat" data-sku="' + sk + '">' + catOptions(x.cat, x.autoCat) + '</select></label></div>';
+        '<label class="ccat">Category<select class="inp" data-ch="ccat" data-sku="' + sk + '">' + catOptions(x.cat, x.autoCat) + '</select></label>' + V.sizeBox(x, c) + '</div>';
     }).join('') + (list.length > 400 ? '<p class="small muted">Showing 400 of ' + list.length + '. Search to find the rest.</p>' : '');
   };
   var BUY = [[0, 'No GST bill'], [5, '5% GST bill'], [12, '12% GST bill'], [18, '18% GST bill'], [28, '28% GST bill']];
@@ -5663,6 +5948,8 @@ details.more[open] > summary { margin-bottom: 10px; }
       '<p class="small muted" style="margin:0">' + esc(packNote(st)) + ' For any SKU that is different, type the right count under Pieces.</p>' +
       '<div class="fgrid"><label class="f">Packaging per parcel (\u20b9)<input class="inp money" data-ch="pack" inputmode="decimal" value="' + A.rupeeInput(st.pack || 0) + '"></label></div>' +
       '<p class="small muted" style="margin:0">Poly bag, label and tape for one parcel. Counted once per shipped parcel, RTO parcels included.</p>' +
+      '<div class="fgrid"><label class="f">A new purchase price counts from<input class="inp" type="date" data-ch="pfrom" value="' + esc(S.cf.from || '') + '" max="2100-01-01"></label></div>' +
+      '<p class="small muted" style="margin:0">Leave it empty for today. Orders placed before that day keep the price they had, so changing a price never changes your old months. Pick an earlier day to fix a price you entered wrongly.</p>' +
       '<div class="fgrid"><label class="f">Goods you buy come with<select class="inp" data-ch="set" data-k="buyGst">' +
       BUY.map(function (o) { return '<option value="' + o[0] + '"' + ((+st.buyGst || 0) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label></div>' +
       '<p class="small muted" style="margin:0">' + (st.gstReg
@@ -5871,6 +6158,11 @@ details.more[open] > summary { margin-bottom: 10px; }
     SK.push([t('Not tied to a SKU (ads, referral, account credits, expenses)', ST.tot)].concat(new Array(16).fill(t('', ST.tot))).concat([m(R.unalloc, ST.tot)]));
     SK.push([t('Net profit', ST.np), t('', ST.np), t('', ST.np), n(K.sales, ST.np), n(K.fu, ST.np)].concat(new Array(12).fill(t('', ST.np))).concat([m(R.NP, ST.np), n(K.del, ST.np), m(K.del ? Math.round(R.NP / K.del) : 0, ST.np)]));
     X.utils.book_append_sheet(wb, sheet(SK, [16, 40, 9, 10, 10, 10, 10, 13, 13, 13, 12, 13, 13, 14, 13, 12, 11, 13, 13, 12, 12, 14, 15], { xSplit: 1, ySplit: 1 }), 'SKU wise');
+    if ((R.variants || []).some(function (v) { return v.size; })) {
+      var VR = [heads(['SKU', 'Size', 'Units sold', 'Selling price per unit', 'Purchase price per unit', 'Margin per unit', 'Margin total', 'Pieces returned', 'RTO parcels', 'Net sales', 'Profit'])];
+      R.variants.forEach(function (v) { if (v.size || R.variants.some(function (o) { return o.sku === v.sku && o.size; })) VR.push([t(v.sku), t(v.size || '(size not in files)'), n(v.qty), m(v.price), m(v.buy), m(v.margin), m(v.marginTotal), n(v.retU), n(v.rto), m(v.NS), m(v.contrib)]); });
+      X.utils.book_append_sheet(wb, sheet(VR, [16, 14, 10, 14, 14, 13, 14, 11, 10, 13, 13], { xSplit: 2, ySplit: 1 }), 'Size wise');
+    }
 
     /* Category wise */
     if (window.HA.categoryRows) {

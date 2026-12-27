@@ -341,6 +341,17 @@ size comes from the product name ("Combo of 2", "Pack of 5"), or from the letter
 the SKU (BPYG05 = 4 pieces) when the seller's names show their SKUs follow that rule. Downloads the P&L as
 Excel and PDF.
 
+Sizes under one SKU: on the Costs tab, "Add sizes" under a SKU lists its sizes (one tap adds the sizes found in
+the Orders report) and each size gets only a purchase price; its selling price is never typed, it is the
+average the buyer paid for that size in the Meesho files. Sizes are matched by SKU and the Orders report's
+Size column (or a listed size at the end of the SKU / in the product name). A size with no price of its own
+uses the SKU's price. Every price is dated: an order is costed at the price that applied on its order date, so
+changing a price never rewrites months already worked out (a price can also be set from an earlier day to
+correct a mistake). P&L, Full details, "Profit by size" shows per size the units sold, selling price,
+purchase price, margin (selling - purchase price) and the real profit after Meesho charges, returns and
+packaging; the sizes of a SKU always add up to the SKU. The Excel download has a "Size wise" sheet, and the
+cost sheet has a Size column. Tests: `node test/pnl-variants-audit.js`.
+
 The same tool reads the other platforms' payment reports, alone or next to Meesho's (all of them
 together, or one at a time with the platform chips above the P&L, Returns, Reconcile and Costs tabs):
 
