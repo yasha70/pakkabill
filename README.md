@@ -85,25 +85,31 @@ bar so bills stay one tap away on a phone. The logo opens Home.
 
 ## Home (the app's first screen)
 
-`#/dashboard` (`dash.js`, `window.pbHomeMount`) is where the website opens, for everyone, on a phone or
-a laptop: opening `/` with no page in the address always lands here. It is kept short on purpose:
+`#/dashboard` (`src/screens/HomeScreen.js`, styles in `src/styles/dashboard.css`) is where the website
+starts, for everyone, on a phone or a laptop (the plain address `/` is the website's home page, below).
 
-- a greeting ("Welcome to PakkaBill" and one line on what it does, for someone new);
-- the four main tools: Check my profit, New bill, Sort labels, Low shipping photo, and an
-  "All tools" link to the full list;
-- Your numbers, only when there are any: the Meesho profit Profit & Loss last showed for the seller's
-  own files (`pnl.html` saves it as `hisaab:last`, never for the sample data), billed this month and
-  money to collect;
-- Safe to use: four plain facts from the privacy policy (files stay on the device, no ads or selling
-  of data, profit matched to Meesho's payments, help in English and Hindi), the business name,
-  address, email and phone saved in the admin panel (Settings, Business details), and the policy links;
-- the account (Sign up / Log in on a phone; on a laptop the side menu already offers them), Help and
-  the app.
+- Quick actions: New bill, New estimate, Check profit, Sort labels, Product photos, GSTR-1 file.
+- Your numbers: billed this month, money to collect, GST charged, and the profit Profit & Loss last
+  showed for the seller's own files (`src/pnl/app.js` saves it as `hisaab:last`, never for the sample data).
+- Sales for the last six months, payments to collect (with Mark paid), and recent bills.
+- Get set up: four steps (shop details, first bill, profit, free account), until done or hidden.
+- At the foot, the business name and address from the admin panel (Settings, Business details) and the policies.
 
-The website's own home page (about PakkaBill, pricing, questions) is at `/home` and `#/home`, and
-"About PakkaBill" on Home opens it. The Android app has its own screens and does not use this page.
+The side menu on computers is `src/shell/Sidebar.js`; every screen it shows comes from
+`src/shell/navItems.js`. It folds to icons, and account, shop, plan and colours are in the menu at its foot.
+Ctrl K (Cmd K on a Mac) opens `src/shell/CommandMenu.js`: search bills, parties and screens.
+
+The website's own home page (about PakkaBill, pricing, questions) is at `/`, for everyone, logged in
+or not; the app starts at `/#/dashboard` (`/dashboard` leads there). Nobody is sent from one to the other.
+Every screen needs a login (`src/shell/LoginGate.js`): without one, its address opens the login page, and the screen asked
+for shows after logging in; closing the login page goes to `/`. Only Help & support stays open, for people who cannot log in.
+`/pnl.html` and `/labels.html` lead to the same login page. The Android app is separate and still opens without a login. The installed
+web app (added to the phone's screen) opens on the dashboard. "About PakkaBill" on Home opens it. The Android app has its own screens and does not use this page.
 
 ## Look and design
+
+Inside the app every page has one width, one plain heading, one kind of card and one accent colour: `src/styles/pages.css`
+(and `pnl.css`, `labels.css` for the two framed tools). Icons in the tools' HTML come from `src/lib/toolIcons.js`, not emoji.
 
 One look everywhere: an indigo-to-violet brand gradient (`--btn-grad`, `--brand-grad`, `#4f46e5` to
 `#6d28d9`) with a saffron accent (`--accent`, `#f08a24`), white cards that lift a little on a textured page
@@ -116,23 +122,22 @@ Type: headings use Figtree (`--font-display`, "PB Display"), with a small gradie
 body text and every amount stay in Hind (`--font-text`, `--font-head`), which also draws all Devanagari and
 the rupee sign (Figtree is loaded for Latin only). A few accent words on the home page use Instrument Serif
 italic ("PB Serif"); in Hindi they turn back into the heading font. Both fonts are self-hosted in `fonts/`
-(SIL Open Font License, texts next to them), preloaded by `index.html` and kept offline by `sw.js`.
+(SIL Open Font License, texts next to them), preloaded by the page and kept offline by `sw.js`.
 Figtree was picked over Plus Jakarta Sans, Manrope, Onest, Inter Tight, Hanken and Schibsted Grotesk and
 Bricolage Grotesque because its full stops and commas sit tight at headline sizes and it is the smallest.
 
-- `design/official.css`: the colours (light and dark), headings, cards, buttons, form fields, the
+- `src/styles/official.css`: the colours (light and dark), headings, cards, buttons, form fields, the
   desktop side menu (the tool list scrolls and fades at the bottom edge; on a laptop screen the
-  account and help cards under it are smaller so more tools show), the phone top bar and bottom bar. It is built into `index.html` (a
-  `<style id="pb-official">` straight after the main styles, so it wins over them).
-- `design/home-gate.html`, `design/home.css`, `design/home.html`: the home page (see below).
-- After editing any of these, run `python3 design/build.py`. It is the only build step.
+  account and help cards under it are smaller so more tools show), the phone top bar and bottom bar. It is loaded
+  after `src/styles/app.css`, so it wins over it (the order is set in `app/(app)/layout.js`).
+- `src/home/` and `src/styles/home.css`: the home page (see below).
 - `design/shots.cjs` makes the home page's pictures (`img/home-*.webp`, including four bill designs) and
   the share picture (`img/og.jpg`) from the app itself with its sample data: `npm run dev`, then
   `node design/shots.cjs`. Run it after a change to how the app looks. The hero's Profit & Loss card
   repeats the sample's numbers (₹1,15,741 sales, ₹17,951 kept, where every ₹100 went): if the sample
-  data changes, change them in `design/home.html` too.
-- The P&L and Labels tools (`pnl.html`, `labels.html`), the admin panel (`admin.html`) and the
-  information pages (`legal.css`) carry the same colours in their own `:root` blocks. The tool scripts
+  data changes, change them in `src/home/HomePage.js` too.
+- The P&L and Labels tools (`src/styles/pnl.css`, `labels.css`), the admin panel (`admin.css`) and the
+  information pages (`app/_info/info.css`) carry the same colours in their own `:root` blocks. The tool scripts
   (`pro.js`, `support.js`, `shops.js`...) use the colour variables, with the navy as the fallback.
 - White text sits on `--btn-bg` (dark enough in dark mode too), never on `--carbon`, which is the
   colour for links and selected things and turns light in dark mode.
@@ -140,7 +145,7 @@ Bricolage Grotesque because its full stops and commas sit tight at headline size
 ## Log in and sign up
 
 Log in, sign up and forgot password are a full page with its own address: `/login`, `/signup` and
-`/forgot-password` (`vercel.json` serves `index.html` for them; `pro.js` opens the page). On a laptop
+`/forgot-password` (`app/(app)/login` and its neighbours show the app; `pro.js` opens the page). On a laptop
 PakkaBill and what an account gives are on the left and the form on the right; on a phone the form
 fills the screen. Every Log in or Sign up button in the app and on the home page opens the same page
 without leaving the screen behind it; Close, Escape, the phone's back button or "Continue without an
@@ -152,41 +157,37 @@ a strength line, the 6-digit code boxes when OTP is on (paste and SMS autofill, 
 number, 2 Code" steps line), "Log in with a code", and clear messages with a button to the right next
 step (wrong tab, wrong password, no account, no internet: Try again). The field a message is about gets
 a red border until it is typed in again. Enter after the number moves to the password. A new password
-may not be the account's own mobile number (checked in the form and in `api/auth.js`).
+may not be the account's own mobile number (checked in the form and in `server/routes/auth.js`).
 
 ## Home page
 
-`index.html` starts with the website's home page (`#pb-home`, between the `<!--pb-home-->` markers; edit
-`design/home.html` and `design/home.css`, then run `python3 design/build.py`). Its order comes from
+The page starts with the website's home page (`#pb-home`: `src/home/HomePage.js`, what it does in
+`src/home/behaviour.js`, its look in `src/styles/home.css`). Its order comes from
 a study of 21 leading sites (Indian billing and seller tools such as myBillBook, Vyapar, Zoho Invoice,
 Khatabook, Swipe, ClearTax, Lisstify and GST Tool, and Stripe, Linear, Ramp, Notion and others):
-a slim announcement bar; a top bar with Log in and Sign up; the hero, with the product as its picture (a
-live-looking Profit & Loss card for the app's sample shop, ₹1,15,741 sales and ₹17,951 kept, in front of the
-phone screen) and ticks under the buttons; the reports PakkaBill reads; the problem and the answer (where
-every ₹100 of the sample's sales went, and "without / with PakkaBill"); the tools as a bento of small,
-real-looking parts (the sample's best SKU, the packing chart, a filled-in listing form, two real bills,
-the GSTR-1 tables), under a "Your selling week" rail that puts all nine tools in a seller's order (List & price,
-Pack & ship, See profit, Bill & file GST), as Flipkart Seller Hub and Lisstify do; "20 bill designs"
-with the real sample bill in Bill book, Sapphire, Utsav and Zari (`img/home-design-*.webp`); how it works
-(dark, with the app's "In short" screen); privacy, with who makes PakkaBill (the business name, address,
-email and phone saved in the admin panel, Settings → Business details); Free and Pro with prices and
-trial days read from `/api/config`; questions; a closing band (with the Android app's version, size and
-lowest Android version read from `download/app.json`); and a footer with the tools, company and legal links. On a phone a "Check my profit" bar stays at the bottom once the hero's buttons have scrolled
+a slim announcement bar; a top bar with Log in and Sign up; the hero, with one order of the app's sample shop
+printed as a bill (₹484.27 paid, ₹75.57 kept; `Hero.js`); the reports PakkaBill reads; the problem in large
+words that light up as you scroll (`Statement.js`); a profit calculator for 100 orders with six sliders
+(`Calculator.js`); a seller's working day, dark, with real app screens on a phone (`Day.js`, `img/day-*.webp`);
+the tools as a bento of small, real-looking parts; three ways of working compared, and the three steps
+(`Compare.js`); "20 bill designs" with the real sample bill in Bill book, Sapphire, Utsav and Zari
+(`img/home-design-*.webp`); privacy, with who makes PakkaBill (the business name, address, email and phone
+saved in the admin panel, Settings → Business details); Free and Pro with prices and trial days read from
+`/api/config`; questions; a closing band (with the Android app's version, size and lowest Android version
+read from `download/app.json`); and a footer with the tools, company and legal links. The look of the newer
+parts is in `src/styles/landing.css`. On a phone a "Check my profit" bar stays at the bottom once the hero's buttons have scrolled
 away, and parts fade up as they come into view (not when the device asks for less motion). Only true
 facts: sample numbers are marked as sample, and there are no invented user counts, ratings or reviews.
 Everything is in English and Hindi (the choice is
-saved as `hisaab:lang`, so the P&L and Labels tools open in the same language). It shows at `/home`
-(`/?home=1`) and `#/home`; the website itself opens on the app's Home screen (above). Share preview image: `img/og.jpg`
+saved as `hisaab:lang`, so the P&L and Labels tools open in the same language). It shows at `/`
+(`/home` and `#/home` lead there); the app's screens are at `/#/dashboard`, `/#/pnl` and so on. Share preview image: `img/og.jpg`
 (1200×630).
 
 Search: the page title leads with what sellers search for ("Meesho Profit Calculator, Labels & GST Bills |
 PakkaBill", under 60 characters), the description stays under 160, and the structured data (JSON-LD in
-`index.html`) has Organization, WebSite and SoftwareApplication, with no ratings until there are real ones.
-Lighthouse: SEO, accessibility and best practices 100 on `/` and `/home`. Phone speed (about 65) is held back
-by the app's code being inside `index.html` (about 960 KB of script before the page can finish); the home
-page itself is about 5% of the file. Google treats `/` as the page (`/home` redirects to `/?home=1` and the
-canonical is `/`), so the home page's text is not a search result of its own; that would need `/home` to be
-a rewrite with its own canonical.
+`src/shell/PakkaBillPage.js`) has Organization, WebSite and SoftwareApplication, with no ratings until there are real ones.
+Lighthouse: SEO, accessibility and best practices 100 on `/` and `/home`. Phone speed was about 65 when all the
+app's code sat inside one `index.html`; it has not been measured again since the move to Next.js. Google reads the home page's text at `/`.
 
 ## OTP sign-up (off until you turn it on in the admin panel)
 
@@ -195,7 +196,28 @@ with an SMS company's key. Plain steps: [docs/TURN-ON-OTP.md](docs/TURN-ON-OTP.m
 
 ## Deploying
 
-Static site, no build step. Vercel serves the repository root as-is.
+A Next.js project (`npm run dev`, `npm run build`, `npm start`), deployed on Vercel.
+
+- `app/(app)/`: the app's own page (`/`, `/login`, `/signup`, `/forgot-password`), which shows `src/shell/PakkaBillPage.js`.
+- `src/`: the app's React code: `screens/` (bills, parties, items, reports, shop), `bills/` (bill maths, designs, PDF,
+  print), `gstr1/` (reading marketplace reports and building the return; the Android app is built from it too,
+  through `gstr1/engine.js`), `store/` (what is saved on the device), `ui/`, `lib/`, `home/` and `styles/`. It was
+  recovered from the compiled app, so some variables inside functions still have one-letter names.
+- `app/`: other React pages (About, Contact, Terms, Privacy, Refunds, Delete account, Page not found); their
+  shared frame and the business details from the admin panel are in `app/_info/`.
+- `pages/api/`: the API routes. Each is a thin wrapper (time limit, upload size) around its handler in
+  `server/routes/`; shared server code is in `server/lib/`.
+- `proxy.js`: the browser check for visitors from outside India.
+- `public/`: files served as they are: pictures, fonts, the outside libraries the P&L and Labels pages load, the offline
+  worker, `lens/` (the extension) and the APK. Script names in this README without a folder are in `src/tools/`.
+- `src/tools/`: the app's other tools (photos, cropper, listing, Lens, account and plans, help, backup). Each is a
+  module that draws its own page and puts what the app calls on `window`; `index.js` loads them in order.
+- `src/pnl/`, `src/labels/`, `src/admin/`: the P&L, Labels and admin pages. The page's frame is React
+  (`PnlPage.js`...); what happens inside it is plain JavaScript. `app/tools/` serves the first two at their old
+  addresses, `/pnl.html` and `/labels.html`, because the app shows them in a frame.
+- The Android app's engines are built from `src/pnl/engine.js`, `src/labels/engine.js`, `src/gstr1/` and some of
+  `src/tools/`, so moving one means updating `android/` too.
+- `next.config.mjs`: addresses, redirects and headers (before: `vercel.json`, which now only holds the cron job).
 
 ## Installing on a phone
 
@@ -223,7 +245,7 @@ inside the app, for Meesho Lens and Auto listing, which work on Meesho's pages.
   (`android/core/.../bill/Gst.kt`) is the website's, line for line, and `BillTest` checks it against
   numbers from the website's own code. Bills are kept on the phone (`files/bills/bills.json`); a
   billing backup from the website restores into the app and the other way round.
-- Meesho P&L: worked out on the phone by the website's audited engine (`pnl.html`, run in Rhino),
+- Meesho P&L: worked out on the phone by the website's audited engine (`src/pnl/engine.js`, run in Rhino),
   with reconcile, product costs, expenses, Excel and PDF, the home-screen profit widget and a weekly
   reminder.
 - Every website tool (4.1), each run by the website's own engine so both always give the same
@@ -399,11 +421,11 @@ order pattern week by week and by day of the week; and suggestions, most useful 
 (products falling, best products to push, products rising, the safest price range, the best day) and to cut
 returns, exchanges and RTO (sizes and products that come back, states and products with high RTO, cancellations,
 with the money a month it saves). Rates are the Returns tab's. To give it to every seller, return `true` from
-`A.owner` in `pnl.html`.
+`A.owner` in `src/pnl/app.js`.
 
-- `pnl.html` the whole tool, shown inside PakkaBill in a frame (`pnl.html?embed=1`) with PakkaBill's
+- `src/pnl/` the whole tool (`engine.js` the numbers, `app.js`, `views.js`, `exports.js`, `guide.js`), shown inside PakkaBill in a frame (`pnl.html?embed=1`) with PakkaBill's
   colours, fonts and light/dark setting. Shop name and GSTIN start from Shop settings.
-- `pnl-libs.js` SheetJS (xlsx-js-style), jsPDF, jsPDF-AutoTable and JSZip, loaded only by `pnl.html`.
+- `pnl-libs.js` SheetJS (xlsx-js-style), jsPDF, jsPDF-AutoTable and JSZip, loaded only by the P&L page.
 - Uploaded reports stay on the device in the `hisaab` IndexedDB; costs, expenses, return marks and
   settings in localStorage under `hisaab.v1.`. Settings > Download backup moves them to another device.
 
@@ -517,14 +539,14 @@ Page: Full page, Label only 4×6 inch, Label only 4×4 inch (every page exactly 
 white area at the bottom of each label page cut off, as in the Label cropper; rotated pages too; manifest pages are
 not cut).
 
-- `labels.html` the whole tool; the engine (first script) runs in Node for `test/labels-audit.js`.
+- `src/labels/` the whole tool; `engine.js` runs in Node for `test/labels-audit.js`.
 - `labels-libs.js` PDF.js 3.11.174 (reads text, `isEvalSupported: false`) and pdf-lib 1.17.1 (builds the
   PDF); `pdf.worker.min.js` is PDF.js's worker. Files never leave the device.
-- `labels-pdf.js` the designed PDF pages (packing chart, first page of the sorted PDF) in the P&L PDF's
+- `src/labels/packingPdf.js` the designed PDF pages (packing chart, first page of the sorted PDF) in the P&L PDF's
   doodle style: indigo band with doodles, PakkaBill mark, size cards, size split bar, size-mix bars and a
   "PAKKA" stamp when the manifest matches Meesho's picklist. It uses PakkaBill's fonts from
   `pnl-pdf-fonts.js` through `pdf-fontkit.js` (fontkit 1.1.1, MIT). All three load only when a PDF is made;
-  without them the plain pages in `labels.html` are used.
+  without them the plain pages in `labels.js` are used.
 
 ## GST number lookup
 
@@ -535,7 +557,7 @@ name. A cancelled number is shown in red.
 
 - `gst.js` (browser) asks `GET /api/config?gstin=...` (part of the config endpoint, because the Hobby plan allows 12 functions). Offline, or with no lookup service, it still fills the
   state and shows the PAN's kind of business (company, proprietor...).
-- `api/_lib/gst.js` checks the number (pattern, state code, check digit), then ask the service
+- `server/lib/gst.js` checks the number (pattern, state code, check digit), then ask the service
   chosen in admin (Settings > GST number lookup): **Cashfree Verification** (client ID and secret) or any
   other GSTIN API (an https address with `{gstin}` in it and an optional header for its key). Environment
   variables do the same: `CASHFREE_CLIENT_ID` / `CASHFREE_CLIENT_SECRET` (`CASHFREE_SANDBOX=1`), or
@@ -557,7 +579,7 @@ name. A cancelled number is shown in red.
 - **Free trial:** every new account gets Pro free for `trialDays` (admin → Settings, default 7, 0 turns
   it off). The Plan page shows the days left.
 - **Renewals:** the last 3 days of Pro show a reminder in the app once a day, and a daily job
-  (`api/cron.js`, Vercel Cron at 09:00 IST) sends a phone notification 3 days before and on the day
+  (`server/routes/cron.js`, Vercel Cron at 09:00 IST) sends a phone notification 3 days before and on the day
   Pro ends. Set `CRON_SECRET` in Vercel to lock that endpoint to the scheduler.
 - **Paying:** after paying in the UPI app, "Paste" finds the 12-digit UTR in whatever was copied.
   Renewing adds the new time on top of what is left.
@@ -576,7 +598,7 @@ adding Pro, once per order. If the app closes right after paying, Razorpay's web
 (`/api/pay?razorpay=webhook`, events `payment.captured`, `order.paid` and `refund.processed`) or the next
 visit to the plan page catches up. A full refund made in the Razorpay dashboard takes back the Pro time
 that payment added (a part refund keeps Pro; use Remove Pro in admin if needed). With a UPI ID saved too, customers can still choose the UPI QR. Code:
-`api/_lib/razorpay.js`; tests: `node test/razorpay-audit.js`.
+`server/lib/razorpay.js`; tests: `node test/razorpay-audit.js`.
 
 Trying Razorpay locally with test keys: copy `.env.example` to `.env` (never committed or deployed), put in
 the `rzp_test_` Key ID and Secret, run `npm install` then `npm run dev` and open http://localhost:3000.
@@ -586,21 +608,22 @@ ID such as `success@razorpay` or a test card. Pro turns on, and Payments in `/ad
 `ADMIN_PASSWORD` in `.env` to log in). Keep test keys off the live site: with them anyone could get Pro
 by paying with a test card.
 
-- `api/` Vercel functions: `auth` (sign up, log in), `me`, `config`, `pay` (submit a UTR, Razorpay
+- `pages/api/` (handlers in `server/routes/`): `auth` (sign up, log in), `me`, `config`, `pay` (submit a UTR, Razorpay
   orders, confirmations and webhook, list my payments), `admin`.
 - `pro.js` plan checks, upgrade dialog, UPI payment screen and the Plan page inside the app.
-- `admin.html` admin panel at `/admin`: earnings chart, customers (last seen, CSV export), payments to
+- `src/admin/` admin panel at `/admin`: earnings chart, customers (last seen, CSV export), payments to
   approve, Pro-ending reminders over WhatsApp, prices and UPI ID.
 - Offers tab: publish messages shown as a card in the app and on the Plan page, to everyone, free
   users, Pro users, people not logged in, or chosen numbers, with optional start/end dates, a button
   (Pro plans or a link) and free Pro days customers claim once. Coupon codes (% or ₹ off, use limit,
   end date) and gifting Pro days to a group.
-- `api/news.js` messages for the viewer and claiming free days.
+- `server/routes/news.js` messages for the viewer and claiming free days.
 
 ### Setting it up on Vercel
 
-1. Storage: Vercel project > Storage > Create > Upstash for Redis, connected to this project
-   (adds `KV_REST_API_URL` and `KV_REST_API_TOKEN`).
+1. Storage: a Postgres database (Neon). Save its connection string (the pooled one) as `DB_URL`; the tables
+   are made by themselves, in the schema `pakkabill` (`server/lib/postgres.js`). Coming from the older Upstash
+   Redis storage: `node scripts/redis-to-postgres.mjs` copies everything over (see the top of that file).
 2. Environment variable `ADMIN_PASSWORD` (8+ characters) for `/admin`. Redeploy.
 3. In `/admin` > Settings, save your Razorpay keys (Test keys first) and/or your UPI ID and the name
    customers should see.
@@ -623,7 +646,7 @@ parties, items, numbering, GST summary and backup files never mix. The app asks 
 
 ## Cloud backup and sync
 
-`sync.js` + `api/sync.js` (`api/_lib/sync.js`). When a customer is logged in and backup is part of
+`sync.js` + `server/routes/sync.js` (`server/lib/sync.js`). When a customer is logged in and backup is part of
 their plan, each shop is gzip-compressed on the device and uploaded in 500 KB parts whenever it
 changes (checked every 30 s, when the app is hidden, and before switching shops).
 
@@ -686,8 +709,8 @@ account; guests give a mobile number and the device keeps a private key per tick
 browser, screen, plan). Replies from support show as a dot on the Tools button, the Help menu link
 and the Tools card until read. The Plan page links to a payment ticket.
 
-- `api/support.js`: create, list, get, reply, image, unread (rate limited).
-- `api/_lib/support.js`: storage in Redis: `ticket:{id}` (conversation), `ticketimg:{id}:{n}`
+- `server/routes/support.js`: create, list, get, reply, image, unread (rate limited).
+- `server/lib/support.js`: storage in Redis: `ticket:{id}` (conversation), `ticketimg:{id}:{n}`
   (screenshots), sorted sets `tickets` and `tickets:u:{phone}`, numbers from `ticket:seq` (PB-1001…).
 - Admin panel, **Support** tab: filter and search, conversation with screenshots, customer's app
   details, WhatsApp and call buttons, quick replies, status (Open, In progress, Waiting for customer,
@@ -697,10 +720,10 @@ and the Tools card until read. The Plan page links to a payment ticket.
 ### Chat assistant
 
 The top of the Help page is a chat with the PakkaBill assistant (`#/support?chat=1`,
-`api/_lib/chat.js`). Customers ask in their own words, in English or Hinglish (voice input in
+`server/lib/chat.js`). Customers ask in their own words, in English or Hinglish (voice input in
 Chrome), and get an answer in seconds with one-tap buttons and follow-up suggestions:
 
-- **How to use**: `api/_lib/guide.js` has 54 how-to articles written from the app's real screens
+- **How to use**: `server/lib/guide.js` has 54 how-to articles written from the app's real screens
   (making bills, estimates, WhatsApp, PDF, printing, items, parties, shop details, logo, designs,
   UPI and bank, numbering, GST rules, GST summary, GSTR-1 JSON, backup, install, every Meesho tool:
   P&L, Labels & packing, Label cropper, Low shipping image, Auto listing, Meesho listing and Lens,
@@ -755,7 +778,7 @@ has waited (red after 2 hours).
 
 ### Automatic answers (PakkaBill assistant)
 
-Every new ticket is investigated straight away (`api/_lib/assist.js`) and usually answered in a few
+Every new ticket is investigated straight away (`server/lib/assist.js`) and usually answered in a few
 seconds, with one-tap fixes under the answer (Update PakkaBill now, Refresh my plan, Open Plan page,
 Shop, GST summary, Parties, Items, Meesho tools). What it checks:
 
@@ -787,7 +810,7 @@ use the exact built-in answer.
 
 Customers can turn on notifications on the Help page (and after submitting a UTR): support replies,
 "ticket resolved" and "payment approved / not approved" then reach the phone even when PakkaBill is
-closed (Web Push, `api/_lib/push.js`, handled in `sw.js`). The admin can turn on alerts for new
+closed (Web Push, `server/lib/push.js`, handled in `sw.js`). The admin can turn on alerts for new
 payments and tickets that need a person from the Support tab. The signing keys are created
 automatically and kept in Redis (`push:vapid`); set `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY` to use
 your own. On iPhone, notifications work once PakkaBill is added to the Home Screen.

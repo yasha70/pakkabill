@@ -1,0 +1,123 @@
+/* Every page inside the app, made alike: one width, one heading, one kind of card, one accent.
+   Loads after dashboard.css. Rules for parts whose own CSS is added later by a script (support.js,
+   pro.js, account.js...) start with :root so they win. */
+@media screen {
+.gate { display: contents; }
+.gate[hidden] { display: none; }
+.tool-ico { flex: none; }
+
+/* ---------- one width and one heading ---------- */
+:root :is(.pcr, .pls, .pal, .pba, .pbg, .pbs-page, .pbp-page) { max-width: none; }
+.page-sub { max-width: 88ch; font-size: 15px; text-wrap: pretty; line-height: 1.5; }
+.page-head { margin-bottom: 20px; }
+
+/* ---------- one kind of card and card heading ---------- */
+:root :is(.pba-card, .pbg-card, .pcr .pcr-card, .pby-card) { border: 1px solid var(--rule); border-radius: var(--r-card); background: var(--paper); box-shadow: var(--shadow-sheet); padding: 20px; }
+:root :is(.pba-card h2, .pbg-card h2, .pba-card summary b, .pba-danger summary, .pcr h2, .form-sec__title) { margin: 0 0 12px; font: 800 17.5px/1.25 var(--font-display); letter-spacing: -.02em; }
+:root :is(.pba-card summary b, .pba-danger summary) { margin: 0; }
+:root .pba-card summary { cursor: pointer; }
+:root :is(.pba-btn, .pbg-btn, .pbs-btn, .pcr-btn, .pls-btn, .pal-btn, .pbp-btn) { border-radius: var(--r-ctl); font-weight: 600; box-shadow: none; }
+
+/* ---------- empty pages: what goes here and the one thing to do ---------- */
+.paper:has(> .pb-empty:only-child) { display: grid; place-items: center; min-height: min(420px, 56vh); }
+.pb-empty { align-items: center; max-width: 520px; padding: 36px 24px; text-align: center; }
+.pb-empty__actions { justify-content: center; }
+.pb-empty p { text-wrap: pretty; }
+.pb-empty__actions .pb-btn { max-width: 100%; height: auto; min-height: 44px; white-space: normal; }
+
+/* ---------- file boxes ---------- */
+:root :is(.pcr-drop, .pls-drop, .pal-drop) { border: 1.5px dashed color-mix(in srgb, var(--carbon) 42%, var(--rule)); border-radius: 14px; background: var(--carbon-tint); padding: 32px 16px; }
+:root :is(.pcr-drop, .pls-drop, .pal-drop):is(:hover, .is-over, :focus-within) { border-color: var(--carbon); background: var(--carbon-soft); }
+:root :is(.pcr-drop, .pls-drop, .pal-drop) .tool-ico { color: var(--carbon); }
+:root :is(.pcr-drop, .pls-drop, .pal-drop) span { color: var(--ink-2); }
+
+/* ---------- label cropper: the tool, and how to use it beside it ---------- */
+@media (width >= 1180px) { .pcr:has(.pcr-how) { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 0 20px; align-items: start; } .pcr:has(.pcr-how) .page-head { grid-column: 1 / -1; } }
+.pcr .pcr-how { margin: 0; padding-left: 20px; display: grid; gap: 10px; color: var(--ink-2); font-size: 14.5px; }
+
+/* ---------- product photos ---------- */
+:root .pls-tabs { max-width: 440px; border-radius: 12px; background: var(--desk-2); }
+
+/* ---------- auto listing: boxes wide enough to read ---------- */
+:root .pal-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 12px 14px; }
+
+/* ---------- bill form ---------- */
+.form-sheet { border: 1px solid var(--rule); border-radius: var(--r-card); }
+
+/* ---------- my account: you and your shops, then the account's own matters ---------- */
+.pba-col { display: grid; gap: 16px; align-content: start; min-width: 0; }
+:root .pba { gap: 16px; }
+@media (width >= 1100px) { :root .pba { grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr); align-items: start; } }
+:root .pba-av { width: 52px; height: 52px; border-radius: 14px; background: var(--btn-bg); }
+:root .pba-tiles { gap: 0; border: 1px solid var(--rule); border-radius: 12px; overflow: hidden; }
+:root .pba-tile { border: 0; border-radius: 0; padding: 14px 16px; box-shadow: 0 0 0 .5px var(--rule); }
+:root .pba-tile b { font-variant-numeric: tabular-nums; }
+:root .pba-shopc.is-on { border-color: var(--rule); background: var(--carbon-tint); }
+:root .pba-shop div { background: none; padding: 4px 0; color: var(--ink-2); }
+:root .pba-shop b { color: var(--ink); font-variant-numeric: tabular-nums; }
+:root .pba-tag, :root .pbs-tag { border: 0; padding: 3px 9px; background: var(--carbon-soft); color: var(--carbon); font-weight: 600; }
+:root .pba-pill.is-free { background: var(--desk-2); color: var(--ink-2); }
+:root .pba-pill.is-trial { background: var(--carbon-soft); color: var(--carbon); }
+:root .pba-pill.is-pro, :root .pbg-ok { background: var(--green-soft); color: var(--green); }
+:root .pba-pill.is-soon { background: var(--accent-soft); color: var(--amber); }
+:root :is(.pba-st.ok, .pba-ok) { color: var(--green); }
+:root .pba-st.wait { color: var(--amber); }
+:root :is(.pba-st.bad, .pba-err, .pba-danger summary) { color: var(--red); }
+:root .pba-danger { border-color: var(--rule); }
+:root .pba [data-pba-sync] :is(.pby-card, .pbs-fine:first-child) { padding: 0; border: 0; background: none; box-shadow: none; }
+:root .pba [data-pba-sync] .form-sec__title { display: none; }
+
+/* ---------- shops and cloud backup, side by side ---------- */
+@media (width >= 1100px) { :root .pbs-page { grid-template-columns: minmax(0, 1.25fr) minmax(340px, 1fr); gap: 0 20px; align-items: start; } :root .pbs-page > .page-head { grid-column: 1 / -1; } }
+:root .pbs-sec { padding: 20px; border: 1px solid var(--rule); border-radius: var(--r-card); background: var(--paper); box-shadow: var(--shadow-sheet); }
+:root .pbs-shop { border: 1px solid var(--rule); border-radius: 12px; box-shadow: none; }
+:root .pbs-shop.is-on { border-color: transparent; background: var(--carbon-tint); }
+:root .pbs-form { padding: 18px 0 0; border: 0; border-top: 1px solid var(--rule); border-radius: 0; box-shadow: none; }
+:root .pby-list { margin: 12px 0; padding: 0; list-style: none; }
+
+/* ---------- plan ---------- */
+@media (width >= 1100px) { :root .pbp-page { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(0, 1.5fr); gap: 20px; align-items: start; } }
+:root .pbp-page .pbp-card { margin: 0; padding: 22px; border-radius: var(--r-card); }
+:root .pbp-page .pbp-status { margin: 0 0 14px; padding: 0; border: 0; background: none; }
+:root .pbp-page .pbp-status b { display: block; margin-bottom: 4px; font: 800 20px/1.25 var(--font-display); letter-spacing: -.02em; }
+:root .pbp-page .pbp-status.is-soon b { color: var(--amber); }
+@media (width >= 700px) { :root .pbp-page .pbp-perks { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; } }
+
+/* ---------- get the app: one card for each kind of device ---------- */
+:root .pbg { gap: 16px; }
+@media (width >= 900px) { :root .pbg { grid-template-columns: 1fr 1fr; } :root .pbg > :is(.is-main, .is-wide, .pbg-ok) { grid-column: 1 / -1; } }
+:root .pbg-card h2 .tool-ico { color: var(--carbon); }
+:root .pbg-card.is-main { display: grid; gap: 16px 40px; }
+@media (width >= 900px) { :root .pbg-card.is-main:has(.pbg-steps) { grid-template-columns: 1fr 1.2fr; align-items: center; } }
+:root .pbg-app { display: flex; gap: 16px; align-items: center; margin-bottom: 14px; }
+:root .pbg-app img { width: 60px; height: 60px; border-radius: 15px; }
+:root .pbg-app h2 { margin: 0 0 3px; font-size: 20px; }
+:root .pbg-app p { margin: 0; }
+:root .pbg-steps { display: grid; gap: 10px; margin: 0; list-style: decimal; font-size: 14.5px; }
+:root .pbg-steps li { margin: 0; padding-left: 4px; }
+
+/* ---------- GSTR-1: in the app's own colours ---------- */
+:root .g1v-bar { padding: 14px 18px; border: 1px solid var(--rule); border-radius: var(--r-card); background: var(--paper); color: var(--ink); }
+:root .g1v-bar h2 { font: 800 17.5px/1.25 var(--font-display); letter-spacing: -.02em; color: var(--ink); }
+:root .g1v-bar small { font-size: 14px; color: var(--ink-2); }
+:root .g1v-badge { display: flex; flex-wrap: wrap; gap: 2px 18px; padding: 0; border: 0; background: none; color: var(--ink-2); font-size: 14px; }
+:root .g1v-badge b { color: var(--ink); }
+:root .g1v-badge br { display: none; }
+
+/* ---------- Lens ---------- */
+:root .lns-empty { text-align: center; padding: 34px 22px; }
+:root .lns-sec.lns-empty p { margin-inline: auto; }
+:root .lns-h3 { font: 700 15px/1.3 var(--font-head); letter-spacing: 0; text-transform: none; color: var(--ink); }
+
+/* ---------- help ---------- */
+:root :is(.sup-fbb, .sup-speak) { display: inline-grid; place-items: center; color: var(--ink-2); }
+
+/* ---------- the login page ---------- */
+:root .pbauth__card .pbp-keep { margin-bottom: 0; }
+
+/* phones: the first card starts sooner */
+@media (width < 640px) {
+  .page-head { margin-bottom: 14px; }
+  :root :is(.pba-card, .pbg-card, .pcr .pcr-card, .pby-card, .pbs-sec) { padding: 16px; }
+}
+}

@@ -12,7 +12,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
 
 /*
- * GST billing data, with the same names as the website's billing (index.html), so a backup made on
+ * GST billing data, with the same names as the website's billing (src/bills/model.js), so a backup made on
  * the website opens in the app and the other way round.
  */
 

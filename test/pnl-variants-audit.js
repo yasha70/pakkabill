@@ -1,4 +1,4 @@
-// Audit of variant (size) costs in the Meesho P&L engine, read from pnl.html like test/pnl-audit.js.
+// Audit of variant (size) costs in the Meesho P&L engine, read from src/pnl/engine.js like test/pnl-audit.js.
 // Run: node test/pnl-variants-audit.js   (exits 1 on any failure)
 //
 // 1. A SKU with sizes: each size is costed at its own price, a size with no price uses the SKU's.
@@ -10,10 +10,10 @@
 const fs = require('fs');
 const path = require('path');
 
-const html = fs.readFileSync(path.join(__dirname, '..', 'pnl.html'), 'utf8');
-const start = html.indexOf('/* Hisaab engine');
+const code = fs.readFileSync(path.join(__dirname, '..', 'src', 'pnl', 'engine.js'), 'utf8');
+const start = code.indexOf('/* Hisaab engine');
 const mod = { exports: {} };
-new Function('module', 'self', html.slice(start, html.indexOf('</script>', start)))(mod, undefined);
+new Function('module', 'self', code.slice(start))(mod, undefined);
 const E = mod.exports;
 
 let fails = 0, checks = 0;

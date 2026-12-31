@@ -1,4 +1,4 @@
-// Audit of the P&L engine (pnl.html) on other platforms' reports: Flipkart's settled transactions,
+// Audit of the P&L engine (src/pnl/engine.js) on other platforms' reports: Flipkart's settled transactions,
 // Amazon's settlement flat file (V2), transaction view and date range report, Shopify's orders export
 // and Shopify Payments payouts, and any other platform read with columns the seller picked.
 // Run: node test/pnl-platforms-audit.js   (exits 1 on any failure)
@@ -10,10 +10,10 @@
 const fs = require('fs');
 const path = require('path');
 
-const html = fs.readFileSync(path.join(__dirname, '..', 'pnl.html'), 'utf8');
-const start = html.indexOf('/* Hisaab engine');
+const code = fs.readFileSync(path.join(__dirname, '..', 'src', 'pnl', 'engine.js'), 'utf8');
+const start = code.indexOf('/* Hisaab engine');
 const mod = { exports: {} };
-new Function('module', 'self', html.slice(start, html.indexOf('</script>', start)))(mod, undefined);
+new Function('module', 'self', code.slice(start))(mod, undefined);
 const E = mod.exports;
 
 let fails = 0, checks = 0;
@@ -422,7 +422,7 @@ const MY_ROWS = [
 /* ------------------------------------------------------------ Hindi for the other platforms */
 {
   global.window = {};
-  require(path.join(__dirname, '..', 'pnl-hi.js'));
+  require(path.join(__dirname, '..', 'src', 'pnl', 'hindi.js'));
   const H = global.window.HI18N;
   H.names(['Myntra']);
   const hi = (x) => H.tr(x);

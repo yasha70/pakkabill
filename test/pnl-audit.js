@@ -1,5 +1,5 @@
 // Accuracy audit of the Meesho P&L engine (the same code the website and the app run, read from
-// pnl.html). Run: node test/pnl-audit.js   (exits 1 on any failure)
+// src/pnl/engine.js). Run: node test/pnl-audit.js   (exits 1 on any failure)
 //
 // 1. Oracle: money worked out straight from the raw Meesho rows (Final Settlement, sale, return,
 //    TCS, TDS, ads, referral, compensation) must equal the engine's numbers, however the file is
@@ -15,10 +15,10 @@
 const fs = require('fs');
 const path = require('path');
 
-const html = fs.readFileSync(path.join(__dirname, '..', 'pnl.html'), 'utf8');
-const start = html.indexOf('/* Hisaab engine');
+const code = fs.readFileSync(path.join(__dirname, '..', 'src', 'pnl', 'engine.js'), 'utf8');
+const start = code.indexOf('/* Hisaab engine');
 const mod = { exports: {} };
-new Function('module', 'self', html.slice(start, html.indexOf('</script>', start)))(mod, undefined);
+new Function('module', 'self', code.slice(start))(mod, undefined);
 const E = mod.exports;
 
 let fails = 0, checks = 0;
@@ -676,6 +676,36 @@ for (const cfg of settings) {
   // too few orders: no score
   const HT = E.accountHealth({ list: mk(5, (i) => ({ od: day(i), st: 'DELIVERED', sku: 'A' })) }, { G: {} }, { tot: { done: 5, delivered: 5, rto: 0, lost: 0, ret: 0, exch: 0, rtoRate: 0, retRate: 0, exchRate: 0, backRate: 0 } }, {});
   eq(HT.score, null, 'health: no score on 5 orders');
+}
+
+/* ------------------------------------------------------------ ads profit by product */
+{
+  const sum = (a, f) => a.reduce((x, y) => x + f(y), 0);
+  for (const cfg of [{}, { gstReg: false }]) for (const sel of [{ mode: 'all', basis: 'pay' }, { mode: 'month', m: '2026-09', basis: 'pay' }]) {
+    const r = run([D.payBook, D.ordBook], { cfg, sel, costs: D.costs }), at = JSON.stringify([cfg, sel]);
+    const none = E.adsView(r.M, r.cfg, r.per, r.R);
+    ok(none.campaigns.length > 1, 'ads: campaigns are listed ' + at);
+    eq(none.total, -r.R.adsNet, 'ads: campaigns add up to the ads line ' + at);
+    eq([none.rows.length, none.untied - none.total].join(), '0,0', 'ads: nothing is given to a product until it is matched ' + at);
+    const [a, b, c] = none.campaigns, skus = r.R.skus.map((x) => x.sku);
+    const adMap = { [a.key]: [skus[0]], [b.key]: [skus[1], skus[2], skus[1]], [c.key]: ['GONE-1'] };
+    const v = E.adsView(r.M, Object.assign({}, r.cfg, { adMap }), r.per, r.R);
+    eq(sum(v.rows, (x) => x.ads) + v.untied, v.total, 'ads: products + not matched = all ads, to the paisa ' + at);
+    eq(v.tied, a.cost + b.cost + c.cost, 'ads: matched cost ' + at);
+    const row = (s) => v.rows.find((x) => x.sku === s), sk = (s) => r.R.skus.find((x) => x.sku === s);
+    eq(row(skus[0]).after, sk(skus[0]).contrib - a.cost, 'ads: one product takes its whole campaign ' + at);
+    ok(Math.abs(row(skus[1]).ads - b.cost * sk(skus[1]).NS / (sk(skus[1]).NS + sk(skus[2]).NS)) <= 1, 'ads: two products share by net sales, a product listed twice counts once ' + at);
+    eq([row('GONE-1').ads - c.cost, row('GONE-1').perAd, row('GONE-1').state].join(), '0,,off', 'ads: a product with no sales in the period keeps its ads cost ' + at);
+    const x = row(skus[0]);
+    ok(x.need === null || (x.need * x.before / x.del >= x.ads && (x.need - 1) * x.before / x.del < x.ads), 'ads: orders the ads must bring ' + at);
+  }
+  // states, and two platforms with the same campaign name stay apart
+  const per = { from: '2026-01-01', to: '2026-01-31' }, sk = (sku, contrib, delivered) => ({ sku, contrib, delivered, NS: 1000 });
+  const M = { ads: [{ cid: 'C', dt: '2026-01-05', t: -118, g: -18 }, { pl: 'amazon', cid: 'C', dt: '2026-01-05', t: -300, g: 0 }, { cid: 'C', dt: '2026-02-01', t: -999, g: 0 }] };
+  const v = E.adsView(M, { adMap: { [E.adKey(M.ads[0])]: ['A'], [E.adKey(M.ads[1])]: ['B'] } }, per, { REGD: true, skus: [sk('A', 500, 5), sk('B', 200, 2)] });
+  eq(JSON.stringify(v.rows.map((x) => [x.sku, x.ads, x.after, x.need, x.state])), JSON.stringify([['B', 300, -100, 3, 'loss'], ['A', 100, 400, 1, 'ok']]), 'ads: GST taken out, other month left out, platforms apart, states');
+  // another settings object without a map (saved before this) still works
+  eq(E.adsView(M, {}, per, { REGD: true, skus: [] }).untied, 400, 'ads: settings without a map');
 }
 
 console.log(`${checks - fails} of ${checks} checks passed`);

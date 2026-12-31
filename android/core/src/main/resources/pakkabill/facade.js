@@ -1,5 +1,5 @@
 /* PakkaBill native app: the bridge between the Kotlin app and the P&L engine (HE, taken
-   unchanged from pnl.html at build time, so the app and the website always calculate the same).
+   unchanged from src/pnl at build time, so the app and the website always calculate the same).
    Everything goes in and out as JSON text. Money is integer paise. ES5 only (runs in Rhino). */
 var PB = (function () {
   'use strict';

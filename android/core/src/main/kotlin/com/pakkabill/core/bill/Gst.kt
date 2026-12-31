@@ -30,7 +30,7 @@ data class GstinCheck(val state: String, val message: String, val stateCode: Str
 }
 
 /**
- * GST rules for bills, line for line the same as the website's billing (index.html): rounding,
+ * GST rules for bills, line for line the same as the website's billing (src/bills/model.js): rounding,
  * CGST/SGST or IGST by place of supply, prices that include GST (calcV 2: CGST equal to SGST and the
  * total exactly the price typed), the garment 5% / 18% slab, bill numbers by financial year.
  */

@@ -168,7 +168,7 @@ fun SetTab(ui: PnlUi, lang: String, theme: String, go: Go, acts: SetActs) {
 
 /**
  * Shopify's costs that its orders export does not have, and the columns picked for other platforms'
- * layouts (pnl.html otherPlats). Shown once the files or the settings have them.
+ * layouts (src/pnl otherPlats). Shown once the files or the settings have them.
  */
 @Composable
 private fun OtherPlats(ui: PnlUi, acts: SetActs) {

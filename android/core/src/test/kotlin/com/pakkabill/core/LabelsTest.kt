@@ -70,7 +70,7 @@ class LabelsTest {
         assertEquals(0, e.view(LabelOpts(), "").labels)
     }
 
-    /** Blouse sizes as L / XL / XXL for the labels, and one size only in the PDF (labels.html labelSize, picked). */
+    /** Blouse sizes as L / XL / XXL for the labels, and one size only in the PDF (src/labels labelSize, picked). */
     @Test fun blouseSizesAndOneSizeOnly() {
         val e = LabelsEngine()
         e.addFile(

@@ -46,21 +46,21 @@ val json = KJson { ignoreUnknownKeys = true; isLenient = true; explicitNulls = f
     /** every platform in the files, Meesho first */
     val plats: List<Plat> = emptyList(),
 ) {
-    /** Several platforms together (pnl.html ONE() is false). */
+    /** Several platforms together (src/pnl ONE() is false). */
     val many: Boolean get() = pn == ALL
-    /** In sentences: "received from Amazon", "from your platforms" (pnl.html PF). */
+    /** In sentences: "received from Amazon", "from your platforms" (src/pnl PF). */
     val who: String get() = if (many) "your platforms" else pn
-    /** [who] at the start of a sentence (pnl.html PFc). */
+    /** [who] at the start of a sentence (src/pnl PFc). */
     val whoCap: String get() = who.replaceFirstChar { it.uppercase() }
-    /** "Amazon’s", "your platforms’" (pnl.html PFs). */
+    /** "Amazon’s", "your platforms’" (src/pnl PFs). */
     val whos: String get() = if (many) "your platforms’" else "$pn’s"
-    /** In headings and columns: "Amazon charges", "Platform charges" (pnl.html PW). */
+    /** In headings and columns: "Amazon charges", "Platform charges" (src/pnl PW). */
     val pw: String get() = if (many) "Platform" else pn
     /** Only Meesho's files: every sentence reads as it always did, and the Meesho-only parts apply. */
     val meesho: Boolean get() = pn == "Meesho"
 
     /**
-     * Text first written for Meesho, for the platform of these numbers (pnl.html platText): "Meesho
+     * Text first written for Meesho, for the platform of these numbers (src/pnl platText): "Meesho
      * charges" becomes "Amazon charges" or "Platform charges", "received from Meesho" becomes "received
      * from Amazon" or "from your platforms". With Meesho's numbers every word stays as it was.
      */
@@ -96,7 +96,7 @@ val json = KJson { ignoreUnknownKeys = true; isLenient = true; explicitNulls = f
     }
 
     companion object {
-        /** the engine's name for several platforms together (pnl.html MANY) */
+        /** the engine's name for several platforms together (src/pnl MANY) */
         const val ALL = "All platforms"
     }
 }

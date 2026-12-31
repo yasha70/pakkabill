@@ -2,7 +2,7 @@
 // portal rule on a clean file and on files broken one rule at a time, the safe clean-up (never an
 // amount), and comparing two files. Run: node test/gstr1-audit.js   (exits 1 on any failure)
 'use strict';
-const G = require('../gstr1check.js');
+const G = require('../src/tools/gstr1check.js');
 
 let fails = 0, checks = 0;
 function ok(cond, what, detail) { checks++; if (!cond) { fails++; console.log('FAIL  ' + what + (detail ? '  ' + detail : '')); } }

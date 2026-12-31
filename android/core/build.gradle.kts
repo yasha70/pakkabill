@@ -1,6 +1,6 @@
 // PakkaBill core: plain Kotlin (no Android) so it is tested on any computer. Reads Meesho files
 // (Excel, CSV, ZIP), runs the Meesho P&L engine and talks to the PakkaBill server.
-// The P&L engine is taken from ../../pnl.html at build time: the app and the website always use
+// The P&L engine is taken from ../../src/pnl at build time: the app and the website always use
 // the same audited calculations.
 plugins {
     alias(libs.plugins.kotlin.jvm)
@@ -24,29 +24,28 @@ dependencies {
 }
 
 val extractEngine = tasks.register("extractEngine") {
-    val html = rootProject.file("../pnl.html")
-    val hindi = rootProject.file("../pnl-hi.js")
+    val engineSrc = rootProject.file("../src/pnl/engine.js")
+    val guideSrc = rootProject.file("../src/pnl/guide.js")
+    val hindi = rootProject.file("../src/pnl/hindi.js")
     val doodles = rootProject.file("core/doodles")
     val out = layout.buildDirectory.dir("generated/engine")
-    inputs.files(html, hindi)
+    inputs.files(engineSrc, guideSrc, hindi)
     inputs.dir(doodles)
     outputs.dir(out)
     doLast {
-        val text = html.readText()
         val dir = out.get().dir("pakkabill").asFile
         dir.mkdirs()
         // the P&L engine
-        val start = text.indexOf("/* Hisaab engine")
-        require(start >= 0) { "Meesho P&L engine not found in pnl.html" }
-        dir.resolve("engine.js").writeText(text.substring(start, text.indexOf("</script>", start)))
+        engineSrc.copyTo(dir.resolve("engine.js"), overwrite = true)
         // the "How to use" guide: steps, pictures and option meanings, in English and Hindi
+        val text = guideSrc.readText()
         val g0 = text.indexOf("  var C = 'fill=\"none\"")
         val g1 = text.indexOf("  function speak(", g0)
-        require(g0 >= 0 && g1 > g0) { "How to use guide not found in pnl.html" }
+        require(g0 >= 0 && g1 > g0) { "How to use guide not found in src/pnl/guide.js" }
         dir.resolve("guide.js").writeText(
             "var GUIDE = (function () {\n" + text.substring(g0, g1) + "\n  return { art: ART, steps: STEPS, terms: TERMS, ui: UI };\n})();\n",
         )
-        // the app's background doodles (light and dark tiles). They used to be read from pnl.html;
+        // the app's background doodles (light and dark tiles). They used to be read from src/pnl;
         // the website has no wallpaper any more, so the app keeps its own copies in core/doodles.
         listOf("doodle-light.svg", "doodle-dark.svg").forEach { doodles.resolve(it).copyTo(dir.resolve(it), overwrite = true) }
         // the Hindi words of the website, so the app switches language the same way
@@ -73,10 +72,14 @@ val buildEngines = tasks.register<Exec>("buildEngines") {
     workingDir = engines
     inputs.file(engines.resolve("build.mjs"))
     inputs.files(
-        listOf("labels.html", "gstr1check.js", "gstr1view.js", "gstr1map.js", "index.html", "lowship.js", "lens/core.js", "lens/listcore.js", "listing.js",
+        listOf("src/labels/engine.js", "src/tools/gstr1check.js", "src/tools/gstr1view.js", "src/tools/gstr1map.js", "src/tools/lowship.js", "public/lens/core.js", "public/lens/listcore.js", "src/tools/listing.js",
             "test/labels-audit.js", "test/labels-platforms-audit.js", "test/gstr1-audit.js", "test/gstr1view-audit.js", "test/gstr1map-audit.js",
             "test/autolist-audit.js").map { site.resolve(it) },
     )
+    // the GSTR-1 builder and what it uses
+    inputs.dir(site.resolve("src/gstr1"))
+    inputs.dir(site.resolve("src/lib"))
+    inputs.dir(site.resolve("src/bills"))
     outputs.dir(enginesOut)
     outputs.dir(auditsOut)
     val e = enginesOut.get().asFile.absolutePath

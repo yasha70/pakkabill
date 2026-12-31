@@ -6,7 +6,7 @@ import org.mozilla.javascript.Scriptable
 import org.mozilla.javascript.ScriptableObject
 
 /**
- * Runs the P&L engine from the PakkaBill website (engine.js, copied from pnl.html when the
+ * Runs the P&L engine from the PakkaBill website (engine.js, copied from src/pnl when the
  * app is built) in Rhino, a JavaScript engine written in Java: no browser or WebView is involved,
  * and every number is calculated exactly as on the website. Rhino runs in interpreted mode,
  * which works on Android. Calls must come from one thread at a time (the app uses one worker).

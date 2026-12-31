@@ -26,7 +26,7 @@ class EnginesTest {
             function require(m) {
               if (m === 'fs') return { readFileSync: function (p) { return String(__read(p)); } };
               if (m === 'path') return { join: function () { return Array.prototype.join.call(arguments, '/'); } };
-              var mods = { '../gstr1check.js': 'PBG1', '../gstr1view.js': 'PBG1V', '../gstr1map.js': 'PBG1M', '../lens/listcore.js': 'PBListCore', '../lowship.js': 'PBShip' };
+              var mods = { '../src/tools/gstr1check.js': 'PBG1', '../src/tools/gstr1view.js': 'PBG1V', '../src/tools/gstr1map.js': 'PBG1M', '../public/lens/listcore.js': 'PBListCore', '../src/tools/lowship.js': 'PBShip' };
               if (mods[m]) return this[mods[m]] || eval(mods[m]);
               throw new Error('no module ' + m);
             }

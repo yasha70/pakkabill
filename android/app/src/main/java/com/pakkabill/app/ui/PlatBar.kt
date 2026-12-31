@@ -29,7 +29,7 @@ import com.pakkabill.core.Sel
 
 /**
  * "All platforms" and each platform in the seller's files, above the P&L, Reconcile and Costs
- * (pnl.html platBar): one platform's numbers alone, or all of them together. Only when the files
+ * (src/pnl platBar): one platform's numbers alone, or all of them together. Only when the files
  * have two platforms or more.
  */
 fun LazyListScope.platBar(ui: PnlUi, go: Go) {

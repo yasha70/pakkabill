@@ -1,7 +1,7 @@
 // OTP by SMS (api/_lib/otp.js): off until a provider is set, the request each provider gets, and the
 // code checks (wrong code, tries, used once, purpose). Run: node test/otp-audit.js
 process.env.PB_DEV_MEMORY_DB = '1';
-const otp = require('../api/_lib/otp');
+const otp = require('../server/lib/otp');
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL', m); } };
 const ENV = ['OTP_PROVIDER', 'FAST2SMS_API_KEY', 'MSG91_AUTH_KEY', 'MSG91_TEMPLATE_ID', 'TWOFACTOR_API_KEY', 'TWOFACTOR_TEMPLATE', 'GUPSHUP_API_KEY', 'GUPSHUP_TEMPLATE_ID', 'GUPSHUP_SOURCE', 'GUPSHUP_APP_NAME'];
@@ -53,7 +53,7 @@ const lastCode = () => { const u = sent[sent.length - 1].url; return (/variables
   // ---- the whole flow through /api/auth: sign-up, forgot password, verify an older account, delete ----
   global.fetch = async (url, opts = {}) => { sent.push({ url: String(url), opts }); return { ok: true, status: 200, text: async () => '{"return":true}' }; };
   set({ OTP_PROVIDER: 'fast2sms', FAST2SMS_API_KEY: 'F2S' });
-  const auth = require('../api/auth');
+  const auth = require('../server/routes/auth');
   let ipN = 0;
   const call = (body, token) => new Promise((resolve) => {
     const res = { statusCode: 0, headers: {}, setHeader(k, v) { this.headers[k] = v; }, end(t) { resolve({ status: this.statusCode, ...JSON.parse(t) }); } };
@@ -89,7 +89,7 @@ const lastCode = () => { const u = sent[sent.length - 1].url; return (/variables
   r = await call({ action: 'login', phone: P, password: 'secret1' }); ok(r.status === 401, 'the old password does not');
   r = await call({ action: 'profile', skip: true }, t1); ok(r.status === 401, 'other devices are logged out after a reset');
   // an older account (made with OTP off) verifies its number from My account
-  const core = require('../api/_lib/core');
+  const core = require('../server/lib/core');
   const Q = '9000000002';
   await core.saveUser({ phone: Q, pass: await core.hashPassword('oldpass1'), createdAt: Date.now(), paidUntil: 0 });
   r = await call({ action: 'login', phone: Q, password: 'oldpass1' }); ok(r.token && !r.user.verified, 'older account is not verified');
@@ -101,19 +101,19 @@ const lastCode = () => { const u = sent[sent.length - 1].url; return (/variables
   r = await call({ action: 'verify', otp: lastCode() }, tq); ok(r.user && r.user.verified, 'older account verified: ' + r.error);
   r = await call({ action: 'otpSend', purpose: 'verify' }, tq); ok(r.status === 400, 'no second verify for a verified number');
   // delete the account with an OTP instead of the password
-  await require('../api/_lib/db').cmd(['DEL', `rl:otp:ph:${P}`]); // 3 SMS per number in 10 minutes were used above
+  await require('../server/lib/db').cmd(['DEL', `rl:otp:ph:${P}`]); // 3 SMS per number in 10 minutes were used above
   r = await call({ action: 'delete', otp: '123456' }, t2); ok(r.status >= 400, 'delete with an OTP that was never sent is refused');
   r = await call({ action: 'otpSend', purpose: 'delete' }, t2);
   r = await call({ action: 'delete', otp: lastCode() }, t2); ok(r.deleted, 'account deleted with OTP: ' + r.error);
   r = await call({ action: 'login', phone: P, password: 'newpass1' }); ok(r.status === 401, 'deleted account cannot log in');
   // ---- the admin panel switch (Settings > OTP by SMS) ----
-  const db = require('../api/_lib/db');
+  const db = require('../server/lib/db');
   const setAdmin = async (o) => { await db.setJSON('settings', { ...(await core.getSettings(true)), otp: o }); core.forgetSettings(); };
   set({});
   await setAdmin({ on: true, provider: 'msg91', apiKey: 'AK' }); ok(!(await otp.enabled()), 'admin: MSG91 without a template stays off');
   await setAdmin({ on: true, provider: '2factor', apiKey: 'TFK', templateId: 'PB' }); ok(await otp.enabled(), 'admin: on with a company and key');
   sent = [];
-  await require('../api/_lib/db').cmd(['DEL', 'rl:otp:ph:9000000003']);
+  await require('../server/lib/db').cmd(['DEL', 'rl:otp:ph:9000000003']);
   await otp.send('9000000003', 'signup', '4.4.4.4');
   ok(/^https:\/\/2factor\.in\/API\/V1\/TFK\/SMS\/9000000003\/\d{6}\/PB$/.test(sent[0] && sent[0].url), 'admin: SMS goes through the admin\'s company and key');
   set({ OTP_PROVIDER: 'fast2sms', FAST2SMS_API_KEY: 'F2S' });
@@ -132,7 +132,7 @@ const lastCode = () => { const u = sent[sent.length - 1].url; return (/variables
   await setAdmin({ on: true, provider: 'gupshup', apiKey: 'GSK', templateId: 'tpl-uuid', source: '98765 43210', appName: 'PakkaBillApp' });
   ok(await otp.enabled() && (await otp.channel()) === 'whatsapp', 'gupshup: on, sent on WhatsApp');
   sent = [];
-  await require('../api/_lib/db').cmd(['DEL', 'rl:otp:ph:9000000005']);
+  await require('../server/lib/db').cmd(['DEL', 'rl:otp:ph:9000000005']);
   await otp.send('9000000005', 'signup', '5.5.5.5');
   const g = sent[0], gb = new URLSearchParams(g.opts.body), gt = JSON.parse(gb.get('template') || '{}');
   ok(g.url === 'https://api.gupshup.io/wa/api/v1/template/msg' && g.opts.method === 'POST' && g.opts.headers.apikey === 'GSK' && /x-www-form-urlencoded/.test(g.opts.headers['Content-Type']), 'gupshup: endpoint and API key');
@@ -140,7 +140,7 @@ const lastCode = () => { const u = sent[sent.length - 1].url; return (/variables
   ok(gt.id === 'tpl-uuid' && Array.isArray(gt.params) && /^\d{6}$/.test(gt.params[0]), 'gupshup: template id and the code as {{1}}');
   await otp.check('9000000005', 'signup', gt.params[0]).then(() => ok(true, ''), (e) => ok(false, 'gupshup code refused: ' + e.message));
   global.fetch = async () => ({ ok: true, status: 200, text: async () => '{"status":"error","message":"Template Not Found"}' });
-  await require('../api/_lib/db').cmd(['DEL', 'rl:otp:ph:9000000006']);
+  await require('../server/lib/db').cmd(['DEL', 'rl:otp:ph:9000000006']);
   await otp.send('9000000006', 'login', '5.5.5.6').then(() => ok(false, 'gupshup error reported as sent'), (e) => ok(e.status === 502 && /WhatsApp/.test(e.message), 'gupshup: an error reply is reported'));
   global.fetch = async (url, opts = {}) => { sent.push({ url: String(url), opts }); return { ok: true, status: 202, text: async () => '{"status":"submitted","messageId":"x"}' }; };
   await otp.test('9000000004', { provider: 'gupshup', apiKey: 'GSK' }).then(() => ok(false, 'gupshup test without fields'), (e) => ok(/four Gupshup boxes/.test(e.message), 'gupshup test asks for all fields'));
@@ -149,7 +149,7 @@ const lastCode = () => { const u = sent[sent.length - 1].url; return (/variables
   // delivery reports: message id kept, Gupshup's callback (v2 and Meta format) updates it, wrong token refused
   global.fetch = async (url, opts = {}) => { sent.push({ url: String(url), opts }); return { ok: true, status: 202, text: async () => '{"status":"submitted","messageId":"gs-111"}' }; };
   await setAdmin({ on: true, provider: 'gupshup', apiKey: 'GSK', templateId: 'tpl-uuid', source: '919876543210', appName: 'PB' });
-  await require('../api/_lib/db').cmd(['DEL', 'rl:otp:ph:9000000007']);
+  await require('../server/lib/db').cmd(['DEL', 'rl:otp:ph:9000000007']);
   await otp.send('9000000007', 'login', '7.7.7.7');
   ok((await otp.waStatus('gs-111')).status === 'submitted', 'gupshup: message id kept');
   const path = await otp.hookPath(), tok = new URLSearchParams(path.split('?')[1]).get('gupshup');
@@ -161,7 +161,7 @@ const lastCode = () => { const u = sent[sent.length - 1].url; return (/variables
   const fm = await otp.waStatus('gs-111');
   ok(fm.status === 'failed' && fm.code === 1005 && /params/.test(fm.reason), 'gupshup hook v2: failed with the reason');
   global.fetch = async () => ({ ok: true, status: 202, text: async () => '{"status":"submitted","messageId":"gs-222"}' });
-  await require('../api/_lib/db').cmd(['DEL', 'rl:otp:ph:9000000007']);
+  await require('../server/lib/db').cmd(['DEL', 'rl:otp:ph:9000000007']);
   await otp.send('9000000007', 'login', '7.7.7.7');
   await hook(tok, { entry: [{ changes: [{ value: { statuses: [{ gs_id: 'gs-222', status: 'delivered' }] } }] }] });
   await hook(tok, { entry: [{ changes: [{ value: { statuses: [{ gs_id: 'gs-222', status: 'sent' }] } }] }] });

@@ -166,7 +166,7 @@ object ChartPdf {
             y += rh * 0.7f
         }
 
-        /** SKU | Size | Pcs, with a tick box: when a table would be too narrow (labels.html drawPick). */
+        /** SKU | Size | Pcs, with a tick box: when a table would be too narrow (src/labels drawPick). */
         fun list(c: Chart, title: String?, sub: String?) {
             need(rh * 4)
             if (title != null) { cv.drawText(fitText(title, paint(fs + 2, true), tw), m, y + fs + 2, paint(fs + 2, true)); y += rh * 0.95f }

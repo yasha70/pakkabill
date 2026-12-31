@@ -6,9 +6,9 @@
 process.env.PB_DEV_MEMORY_DB = '1';
 ['RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET'].forEach((k) => delete process.env[k]);
 const crypto = require('crypto');
-const db = require('../api/_lib/db');
-const core = require('../api/_lib/core');
-const rzp = require('../api/_lib/razorpay');
+const db = require('../server/lib/db');
+const core = require('../server/lib/core');
+const rzp = require('../server/lib/razorpay');
 
 let fails = 0, checks = 0;
 function ok(cond, what, detail) { checks++; if (!cond) { fails++; console.log('FAIL  ' + what + (detail ? '  ' + detail : '')); } }
@@ -155,7 +155,7 @@ const userNow = (phone) => core.getUser(phone);
   ok(r.ignored && bPaid - (await userNow(B.phone)).paidUntil === 30 * core.DAY, 'the same refund again takes nothing more');
   r = await rzp.settle(cfg, await db.getJSON(`order:${o4.id}`), p4, rzpFetch);
   ok(!r.first && (await db.getJSON(`order:${o4.id}`)).state === 'REFUNDED' && bPaid - (await userNow(B.phone)).paidUntil === 30 * core.DAY, 'a refunded payment checked again stays refunded and adds nothing');
-  await throws(require('../api/_lib/orders').approve(o4.id), 'admin approve on a refunded payment is refused', (e) => e.status === 400 && /refunded/.test(e.message));
+  await throws(require('../server/lib/orders').approve(o4.id), 'admin approve on a refunded payment is refused', (e) => e.status === 400 && /refunded/.test(e.message));
   // give B the month back for the checks below
   await core.saveUser({ ...(await userNow(B.phone)), paidUntil: bPaid });
 
@@ -189,7 +189,7 @@ const userNow = (phone) => core.getUser(phone);
 
   /* 8. the endpoint */
   global.fetch = rzpFetch;
-  const handler = require('../api/pay');
+  const handler = require('../server/routes/pay');
   const call = (method, url, body, token) => new Promise((resolve) => {
     const res = { statusCode: 0, headers: {}, setHeader(k, v) { this.headers[k] = v; }, end(b) { resolve({ status: this.statusCode, body: JSON.parse(b) }); } };
     handler({ method, url, body, headers: { authorization: token ? 'Bearer ' + token : '', 'x-forwarded-for': '1.2.3.4' }, socket: {} }, res);
@@ -236,10 +236,10 @@ const userNow = (phone) => core.getUser(phone);
   eq([a.status, /runs for years/.test(a.body.error)], [400, true], 'Pro for years ahead: nothing to buy');
 
   /* 9. config and admin */
-  const cfgHandler = require('../api/config');
+  const cfgHandler = require('../server/routes/config');
   const conf = await new Promise((resolve) => cfgHandler({ method: 'GET', url: '/api/config', headers: {}, socket: {} }, { statusCode: 0, setHeader() {}, end(b) { resolve(JSON.parse(b)); } }));
   eq([conf.enabled, conf.razorpay, JSON.stringify(conf).includes(SECRET)], [true, KEY, false], 'public config: Razorpay on, Key ID only');
-  const admin = require('../api/admin');
+  const admin = require('../server/routes/admin');
   const at = core.token(); await db.cmd(['SET', `asess:${core.sha256(at)}`, '1']);
   const adm = (b) => new Promise((resolve) => admin({ method: 'POST', body: b, headers: { authorization: 'Bearer ' + at }, socket: {} }, { statusCode: 0, setHeader() {}, end(x) { resolve({ status: this.statusCode, body: JSON.parse(x) }); } }));
   const base = { monthly: 99, yearly: 999, freeBills: 15, enforce: true, upiId: '', payeeName: '', trialDays: 0 };

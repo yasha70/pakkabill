@@ -356,12 +356,12 @@ adb shell am start -W -n $PKG/.MainActivity > /dev/null; sleep 6
 bigshop "new"
 
 # the same scrolling with the app the website offers now, when it is older than this one
-OLD=$(grep -o '"versionCode": *[0-9]*' download/app.json | grep -o '[0-9]*$')
+OLD=$(grep -o '"versionCode": *[0-9]*' public/download/app.json | grep -o '[0-9]*$')
 NEW=$(grep -o 'versionCode = [0-9]*' android/app/build.gradle.kts | grep -o '[0-9]*$')
 if [ -n "$OLD" ] && [ -n "$NEW" ] && [ "$OLD" -lt "$NEW" ]; then
   echo "== the website's app (versionCode $OLD) for comparison" >> "$R"
   adb uninstall $PKG
-  adb install -r download/PakkaBill.apk 2>&1 | tail -1 >> "$R"
+  adb install -r public/download/PakkaBill.apk 2>&1 | tail -1 >> "$R"
   adb shell am start -W -n $PKG/.MainActivity; sleep 8
   # the same steps as the release build above (the website's app opens on Home too)
   tap "Check my profit"; sleep 2

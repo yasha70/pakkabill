@@ -12,7 +12,7 @@ const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
 global.window = global;
-require('../lowship.js');
+require('../src/tools/lowship.js');
 const E = global.PBShip;
 
 let fails = 0, checks = 0;
