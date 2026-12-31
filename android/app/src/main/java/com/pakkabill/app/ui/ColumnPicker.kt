@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import com.pakkabill.core.ColAsk
 
-/** The columns "Which columns are which?" asks for, in the website's order (pnl.html MAP_FIELDS): key, label, needed. */
+/** The columns "Which columns are which?" asks for, in the website's order (src/pnl MAP_FIELDS): key, label, needed. */
 private val FIELDS = listOf(
     Triple("id", "Order number", true), Triple("pd", "Payment date", true), Triple("f", "Amount paid to you", false),
     Triple("s", "Sale amount", false), Triple("r", "Refund or return amount", false), Triple("sku", "SKU", false),
@@ -27,7 +27,7 @@ private val FIELDS = listOf(
     Triple("st", "Order status", false), Triple("g", "GST rate (%)", false),
 )
 
-/** Platforms a file's name often gives away (pnl.html KNOWN). */
+/** Platforms a file's name often gives away (src/pnl KNOWN). */
 private val NAMES = listOf(
     "myntra" to "Myntra", "ajio" to "Ajio", "jiomart" to "JioMart", "nykaa" to "Nykaa", "snapdeal" to "Snapdeal", "glowroad" to "GlowRoad",
     "limeroad" to "LimeRoad", "tatacliq" to "Tata CLiQ", "woocommerce" to "WooCommerce", "dukaan" to "Dukaan", "instamojo" to "Instamojo",
@@ -42,7 +42,7 @@ fun platformFromFileName(file: String): String {
 }
 
 /**
- * "Which columns are which?" (pnl.html pickColumns): a report of a layout PakkaBill does not know yet
+ * "Which columns are which?" (src/pnl pickColumns): a report of a layout PakkaBill does not know yet
  * (Myntra, Ajio, JioMart, the seller's own website...). The seller names the platform and picks the
  * columns once; files with the same headings are then read by themselves. [onRead] gives what is
  * wrong with the answer (the dialog stays open) or null; [onSkip] leaves the file out.

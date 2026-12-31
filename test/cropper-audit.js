@@ -4,7 +4,7 @@
 // Run: node test/cropper-audit.js   (exits 1 on any failure)
 'use strict';
 global.window = global;
-require('../cropper.js');
+require('../src/tools/cropper.js');
 const E = global.PBCrop;
 
 let fails = 0, checks = 0;

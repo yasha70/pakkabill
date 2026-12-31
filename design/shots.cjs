@@ -113,7 +113,7 @@ async function designs(b) {
 // drawn in the site's own page, so it uses PakkaBill's fonts; run after pnl() (it shows home-pnl.webp)
 async function og(b) {
   const ctx = await b.newContext({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1, colorScheme: 'light' }); const p = await ctx.newPage();
-  await p.goto(SITE + '/?home=1', { waitUntil: 'load' }); await p.waitForTimeout(800);
+  await p.goto(SITE + '/', { waitUntil: 'load' }); await p.waitForTimeout(800);
   await p.evaluate(() => {
     const d = document.createElement('div'); d.id = 'og';
     d.innerHTML = `<style>

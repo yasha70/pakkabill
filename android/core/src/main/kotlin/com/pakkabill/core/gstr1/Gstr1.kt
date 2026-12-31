@@ -12,7 +12,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 
-/* GSTR-1 JSON: the website's own GSTR-1 code (index.html, gstr1check.js, gstr1view.js) run in Rhino. */
+/* GSTR-1 JSON: the website's own GSTR-1 code (src/gstr1, gstr1check.js, gstr1view.js) run in Rhino. */
 
 /** Table 13 counts changed by hand for one document series. */
 @Serializable data class DocCount(val count: Int? = null, val cancel: Int? = null)
@@ -225,14 +225,14 @@ class Gstr1Engine(private val js: ToolsJs = ToolsJs()) {
     companion object {
         val J = Json { ignoreUnknownKeys = true; encodeDefaults = true; explicitNulls = false; coerceInputValues = true; isLenient = true }
 
-        /** Each platform's name as the page shows it (index.html o7; a test keeps the two the same). */
+        /** Each platform's name as the page shows it (src/gstr1 o7; a test keeps the two the same). */
         val NAMES = mapOf(
             "meesho" to "Meesho", "amazon" to "Amazon", "flipkart" to "Flipkart", "myntra" to "Myntra", "ajio" to "AJIO", "jiomart" to "JioMart",
             "snapdeal" to "Snapdeal", "nykaa" to "Nykaa", "tatacliq" to "Tata CLiQ", "firstcry" to "FirstCry", "otherm" to "Other marketplace",
             "website" to "Own website or shop", "portal" to "GST portal TCS", "carry" to "Carried from last return",
         )
 
-        /** The marketplaces that get an operator GSTIN field (index.html cC, with Meesho as the app always had). */
+        /** The marketplaces that get an operator GSTIN field (src/gstr1 cC, with Meesho as the app always had). */
         val OPERATORS = listOf("meesho", "amazon", "flipkart", "myntra", "ajio", "jiomart", "snapdeal", "nykaa", "tatacliq", "firstcry", "otherm")
 
         fun nameOf(source: String) = NAMES[source] ?: source.replaceFirstChar { it.uppercase() }

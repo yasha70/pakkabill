@@ -6,9 +6,9 @@
 process.env.PB_DEV_MEMORY_DB = '1';
 const fs = require('fs');
 const path = require('path');
-const guide = require('../api/_lib/guide');
-const assist = require('../api/_lib/assist');
-const chat = require('../api/_lib/chat');
+const guide = require('../server/lib/guide');
+const assist = require('../server/lib/assist');
+const chat = require('../server/lib/chat');
 
 let fails = 0, checks = 0;
 function ok(cond, what, detail) { checks++; if (!cond) { fails++; console.log('FAIL  ' + what + (detail ? '  ' + detail : '')); } }
@@ -49,7 +49,7 @@ for (const [q, id] of QA.filter(([, id]) => ['labels', 'crop', 'lowship', 'autol
 }
 
 // The suggestions the Help page offers (per page, and the popular ones) all get a real answer when tapped
-const supSrc = fs.readFileSync(path.join(__dirname, '..', 'support.js'), 'utf8');
+const supSrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'tools', 'support.js'), 'utf8');
 const pageHelp = supSrc.slice(supSrc.indexOf('var PAGE_HELP = ['), supSrc.indexOf('];', supSrc.indexOf('var PAGE_HELP = [')));
 const tapped = [...pageHelp.matchAll(/\[(\/[^,]+\/), '[^']+', \[([^\]]+)\]\]/g)].flatMap((m) => [...m[2].matchAll(/'((?:[^'\\]|\\.)+)'/g)].map((x) => x[1].replace(/\\'/g, "'")));
 ok(tapped.length > 30, 'page suggestions read from support.js', String(tapped.length));
@@ -75,14 +75,14 @@ for (const [s, tx, p, c, kb] of [
 }
 
 // Every page in the app's menu has an article
-const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const shell = fs.readFileSync(path.join(__dirname, '..', 'src', 'shell', 'navItems.js'), 'utf8');
 const ROUTE_ARTICLE = { pnl: 'pnl', labels: 'labels', lowship: 'lowship', autolist: 'autolist', listing: 'listing', lens: 'lens', crop: 'crop', gstr1: 'gstr1_json', reports: 'gst_summary', shops: 'shops', items: 'items', parties: 'parties', shop: 'shop' };
-const menu = [...new Set([...html.matchAll(/\{path:"\/([a-z0-9-]+)",label:"/g)].map((m) => m[1]))];
+const menu = [...new Set([...shell.matchAll(/path: '\/([a-z0-9-]+)',\s*label: '/g)].map((m) => m[1]))];
 for (const r of menu) if (ROUTE_ARTICLE[r]) ok(!!guide.byId(ROUTE_ARTICLE[r]), `menu page #/${r} has a help article`);
-ok(menu.includes('labels') && menu.includes('crop'), 'menu pages read from index.html', menu.join(','));
+ok(menu.includes('labels') && menu.includes('crop'), 'menu pages read from src/shell/navItems.js', menu.join(','));
 
 // Every button an article offers is one the app knows (server list and support.js labels and pages)
-const sup = fs.readFileSync(path.join(__dirname, '..', 'support.js'), 'utf8');
+const sup = fs.readFileSync(path.join(__dirname, '..', 'src', 'tools', 'support.js'), 'utf8');
 const block = (name) => { const s = sup.indexOf('var ' + name + ' = {'); return sup.slice(s, sup.indexOf('};', s)); };
 const labels = block('ACTIONS'), pages = block('PAGES');
 for (const a of guide.ARTICLES) {

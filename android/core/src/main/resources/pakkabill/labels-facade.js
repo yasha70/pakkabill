@@ -1,5 +1,5 @@
 /* PakkaBill native app: Labels & packing chart. The engine (PBL) is the website's own, taken from
-   labels.html when the app is built. The helpers here are the website page's (labels.html: classify,
+   src/labels when the app is built. The helpers here are the website page's (src/labels: classify,
    manInfo, chartSource, chartFor, couriersOf, parcelsOf, mappedText, chartDoc, chartCsv, chartText,
    isOtherPlat, anyOther, meeshoLabs), with the page's state passed in. Meesho, Flipkart and Amazon
    labels (an Amazon label's invoice pages go with it) and other couriers' labels that show the SKU.
@@ -10,12 +10,12 @@ var PBLabels = (function () {
   var S = { files: [] };
   var RANGE = { L: '26-30', XL: '32-34', XXL: '36-40' };
 
-  // labels.html readFile: one page's pdf.js-style text items -> what the page is
+  // src/labels readFile: one page's pdf.js-style text items -> what the page is
   function readPage(fid, pi, pg) {
     var ls = L.lines(L.words(pg.items || [])), mk = L.pageKind(ls), lab = mk ? { ok: false, why: 'man' } : L.parseLabel(ls);
     return { fid: fid, pi: pi, lab: lab, lines: ls, view: pg.view, rot: pg.rot || 0, mk: mk, man: !!mk, plat: mk ? 'meesho' : L.platOf(ls) };
   }
-  // labels.html classify: label / manifest / unread, page by page (an Amazon invoice page goes with its label)
+  // src/labels classify: label / manifest / unread, page by page (an Amazon invoice page goes with its label)
   function classify(f) {
     L.pairInvoices(f.pages);
     var anyLabel = f.pages.some(function (p) { return p.lab.ok; }), anyMan = f.pages.some(function (p) { return p.man; });
@@ -125,7 +125,7 @@ var PBLabels = (function () {
   }
   function fmtDateEn(d) { var M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']; return d.getDate() + ' ' + M[d.getMonth()] + ' ' + d.getFullYear(); }
 
-  // labels.html chartDoc: what the designed packing chart pages show
+  // src/labels chartDoc: what the designed packing chart pages show
   function chartDoc(o, src, forLabels, chk) {
     var man = src.man, bl = src.blouse != null ? src.blouse : blouseOn(o, src.items), all = chartFor(o, src, 'all'), cs = couriersOf(src.items), pc = !forLabels && src.from === 'man' ? L.pickCheck(man) : null;
     var pct = function (v) { return all.grand ? Math.round(1000 * v / all.grand) / 10 + '%' : '0%'; };
@@ -158,7 +158,7 @@ var PBLabels = (function () {
     rows.push(['GRAND TOTAL'].concat(ch.cols.map(function (c) { return ch.totals[c] || 0; }), [ch.grand]));
     return rows;
   }
-  // labels.html chartText: the chart for WhatsApp
+  // src/labels chartText: the chart for WhatsApp
   function chartText(o, src, title, total, date) {
     var ch = chartFor(o, src, o.chartCourier), man = src.man, cur = o.chartCourier !== 'all' && couriersOf(src.items).count[o.chartCourier] ? o.chartCourier : '';
     var cell = function (cells, tot) { return ch.cols.filter(function (c) { return cells[c]; }).map(function (c) { return c + ' ' + cells[c]; }).join(' · ') + ' = *' + tot + '*'; };
@@ -207,7 +207,7 @@ var PBLabels = (function () {
     };
   }
 
-  // What the sorted PDF holds, in print order (labels.html build)
+  // What the sorted PDF holds, in print order (src/labels build)
   function plan(o, today) {
     var allLabs = ordered(o), only = onlySize(o, allLabs), labs = picked(o, allLabs), man = manPages();
     // one size only: just those labels (pages that could not be read have no size, so they stay out)
@@ -225,7 +225,7 @@ var PBLabels = (function () {
     }
     return out;
   }
-  // The packing chart on its own (labels.html chartPdf): all parcels, then one table per courier
+  // The packing chart on its own (src/labels chartPdf): all parcels, then one table per courier
   function chartOnly(o) {
     var src = chartSource();
     return src ? chartDoc(o, src, false, null) : null;

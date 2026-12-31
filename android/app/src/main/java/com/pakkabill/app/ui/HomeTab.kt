@@ -65,7 +65,7 @@ private val TRUST = listOf(
 )
 
 /**
- * Home, the screen the app opens on (the website's #/dashboard, dash.js): a greeting, the four main
+ * Home, the screen the app opens on (the website's #/dashboard): a greeting, the four main
  * tools with every other tool one tap away, this month's numbers when there are any, why PakkaBill is
  * safe to use, and the account. Kept short on purpose.
  */

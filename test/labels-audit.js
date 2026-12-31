@@ -5,7 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const html = fs.readFileSync(path.join(__dirname, '..', 'labels.html'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '..', 'src', 'labels', 'engine.js'), 'utf8');
 const start = html.indexOf('/* PakkaBill label engine');
 const root = {};
 new Function('window', html.slice(start, html.indexOf('</script>', start)))(root);
@@ -328,6 +328,14 @@ eq(['26', '28', '30', '31', '32', '34', '35', '36', '38', '40', 'L', '2XL', 'Fre
     [32, 36, 38, 7, 6, 7.5, 100, 30, 2.5, 32, null, null, null, null, null], 'the number in a size');
   eq(L.setSizes(null), [{ size: 'L', from: 26, to: 30 }, { size: 'XL', from: 32, to: 34 }, { size: 'XXL', from: 36, to: 40 }], 'back to PakkaBill groups');
   eq(['UK 7', '5-6 Years', '28', '42'].map((z) => L.blouseSize(z)), [null, null, 'L', null], 'PakkaBill groups: only blouse inches');
+}
+
+/* the buyer's first name, for "Thank you, Neha!" */
+{
+  const name = (who, x) => read([it('Customer Address', 28, 805, 9), it('COD: Check the payable amount on the app', 230, 805), it(who, 28, 792), it(x || 'Delhivery', 260, 792, 12), it('12 MG Road, Jaipur', 28, 781)].concat(HEAD, row(622, 'K-1', 'M', 1, 'Red', '260000000000001_1'), INV)).buyer;
+  eq(read(top('Valmo', 'VL0081234567').concat(HEAD, row(622, 'K-1', 'M', 1, 'Red', '260000000000001_1'), INV)).buyer, 'Ramesh', 'buyer: first name on a Meesho label');
+  eq(['neha SHARMA', 'Mrs. Anjali Yadav', 'S K Gupta', 'Md Arif', 'अंजलि यादव', 'House No 12', 'R'].map((s) => name(s)), ['Neha', 'Anjali', 'Gupta', 'Arif', '', '', ''], 'buyer: titles and initials skipped, anything that is not plainly a name is left out');
+  eq(read([it('SKU: TSHIRT-9', 28, 600), it('Size: XXL', 28, 588), it('Qty: 3', 28, 576)]).buyer, '', 'buyer: no address on the label');
 }
 
 console.log(`${checks - fails}/${checks} label checks passed`);

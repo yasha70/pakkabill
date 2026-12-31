@@ -3,10 +3,10 @@
 // website's own files, made ES5 with Babel (the app runs JavaScript in Rhino, which does not read
 // every newer form), and written to <out>/pakkabill/tools/. Run by Gradle (:core:buildEngines).
 //
-//   labels.js    PBL         labels.html   reading Meesho labels and the manifest, sorting, packing chart
+//   labels.js    PBL         labels/engine.js  reading Meesho labels and the manifest, sorting, packing chart
 //   g1check.js   PBG1        gstr1check.js GSTR-1 JSON checks, Excel workbook writer, document series
 //   g1view.js    PBG1V       gstr1view.js  GSTR-1 statement, TCS report, summary, offline-tool workbook
-//   g1build.js   PBG1B       index.html    GSTR-1: reading marketplace reports and building the return
+//   g1build.js   PBG1B       src/gstr1/    GSTR-1: reading marketplace reports and building the return
 //   g1map.js     PBG1M       gstr1map.js   GSTR-1: any other platform's sales report, read by its columns
 //   lowship.js   PBShip      lowship.js    low shipping image versions
 //   lenscore.js  PBLensCore  lens/core.js  Meesho Lens estimates
@@ -15,24 +15,21 @@
 //   autolist.js  PBAutoListPage  autolist.js  Auto listing starter templates
 //   xmldom.js    DOMParser   @xmldom/xmldom (npm), the XML the listing engine reads and writes
 //
-// The GSTR-1 builder lives inside the website's bundle (index.html). It is found by name, and every
-// helper it uses is collected from the bundle with Babel's scope analysis, so nothing is copied by hand.
+// The GSTR-1 builder is the website's own modules; src/gstr1/engine.js lists what the app gets.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from '@babel/parser';
-import babelTraverse from '@babel/traverse';
 import { transformSync } from '@babel/core';
-import { buildSync } from 'esbuild';
+import { build, buildSync } from 'esbuild';
 
-const traverse = babelTraverse.default || babelTraverse;
 const here = path.dirname(fileURLToPath(import.meta.url));
 const site = path.resolve(here, '..', '..');
 const args = process.argv.slice(2);
 const flag = (k) => { const i = args.indexOf(k); return i >= 0 ? args.splice(i, 2)[1] : null; };
 const testsDir = flag('--tests');
 const outDir = path.resolve(args[0] || path.join(here, '..', 'core', 'build', 'generated', 'engines'), 'pakkabill', 'tools');
-const read = (f) => fs.readFileSync(path.join(site, f), 'utf8');
+const read = (f) => fs.readFileSync(path.join(site, /^(test|src)\//.test(f) ? f : 'public/' + f), 'utf8');
 
 function es5(code, name) {
   return transformSync(code, {
@@ -50,146 +47,34 @@ function cut(src, marker, close, file) {
 }
 
 const plain = [
-  ['labels.js', 'labels.html', (s) => {
-    const a = s.indexOf('/* PakkaBill label engine');
-    if (a < 0) throw new Error('labels.html: label engine not found');
-    return s.slice(a, s.indexOf('</script>', a));
-  }],
-  ['g1check.js', 'gstr1check.js', (s) => cut(s, 'module.exports = root.PBG1;', '})();', 'gstr1check.js')],
-  ['g1view.js', 'gstr1view.js', (s) => cut(s, 'module.exports = root.PBG1V;', '})();', 'gstr1view.js')],
-  ['g1map.js', 'gstr1map.js', (s) => cut(s, 'module.exports = root.PBG1M;', '})();', 'gstr1map.js')],
-  ['lowship.js', 'lowship.js', (s) => cut(s, 'root.PBShip = engine;', '})();', 'lowship.js')],
+  ['labels.js', 'src/labels/engine.js', (s) => s],
+  ['g1check.js', 'src/tools/gstr1check.js', (s) => cut(s, 'module.exports = root.PBG1;', '})();', 'gstr1check.js')],
+  ['g1view.js', 'src/tools/gstr1view.js', (s) => cut(s, 'module.exports = root.PBG1V;', '})();', 'gstr1view.js')],
+  ['g1map.js', 'src/tools/gstr1map.js', (s) => cut(s, 'module.exports = root.PBG1M;', '})();', 'gstr1map.js')],
+  ['lowship.js', 'src/tools/lowship.js', (s) => cut(s, 'root.PBShip = engine;', '})();', 'lowship.js')],
   ['lenscore.js', 'lens/core.js', (s) => s],
   ['listcore.js', 'lens/listcore.js', (s) => s],
 ];
 
-/* ---------------- the GSTR-1 builder from the website's bundle ---------------- */
+/* ---------------- the GSTR-1 builder (src/gstr1) ---------------- */
 
-// Helpers of the bundle that are not plain code: given here instead. Rows come in as arrays already
-// (the app reads the spreadsheets itself), so sheet_to_json and the sheet fix are not needed.
-const SHIMS = {
-  o8: 'function o8(sheet) { return sheet; }',
-  pbFixRef: 'function pbFixRef(sheet) { return sheet; }',
-};
+// Rows come in as arrays already (the app reads the spreadsheets itself), so the website's Excel reader
+// and its sheet fix are not needed: parseBook gets these two instead of src/gstr1/readReport.js.
+const ROWS_AS_THEY_ARE = 'export const sheetRows = (sheet) => sheet; export const fixSheetRange = (sheet) => sheet;';
 
-function gstr1Builder() {
-  const html = read('index.html');
-  // the app's bundle: the first <script id="pb-app"> (the same text also sits inside the bundle as a string)
-  const tag = html.search(/<script[^>]*\bid="pb-app"[^>]*>/);
-  const s1 = html.indexOf('>', tag) + 1, s2 = html.indexOf('</script>', s1);
-  const code = html.slice(s1, s2);
-  if (tag < 0 || code.indexOf('function cF(){') < 0) throw new Error('index.html: GSTR-1 page (function cF) not found in the app bundle');
-  const ast = parse(code, { sourceType: 'script', errorRecovery: false, allowReturnOutsideFunction: true });
-
-  let parsePath = null, buildPath = null, carryRows = null, cmPath = null, pagePath = null, readersPath = null;
-  traverse(ast, {
-    FunctionDeclaration(p) {
-      const n = p.node.id && p.node.id.name;
-      if (n === 'cm') cmPath = p;
-      if (n === 'cp') {
-        // async function cp(file) { ... return function (book, file) { ...reports... }(book, info) }, or
-        // let pbR = function (book, file) { ... }(book, info) when the page then offers its column picker
-        // for files that are none of the known reports (the app keeps the known reports only)
-        p.traverse({
-          ReturnStatement(r) {
-            const a = r.node.argument;
-            if (r.getFunctionParent() === p && a && a.type === 'CallExpression' && a.callee.type === 'FunctionExpression') parsePath = r.get('argument.callee');
-          },
-          VariableDeclarator(v) {
-            const i = v.node.init;
-            if (v.node.id.name === 'pbR' && v.getFunctionParent() === p && i && i.type === 'CallExpression' && i.callee.type === 'FunctionExpression') parsePath = v.get('init.callee');
-          },
-          // the page's readers it hands to the column picker (h: { date, state, gstin, rate, top }): the app's
-          // column reader (gstr1map.js) uses the same ones
-          ObjectExpression(o) {
-            const ks = o.node.properties.map((x) => x.key && (x.key.name || x.key.value));
-            if (['date', 'state', 'gstin', 'rate', 'top'].every((k) => ks.includes(k))) readersPath = o;
-          },
-        });
-      }
-      if (n === 'cF') {
-        pagePath = p;
-        p.traverse({
-          VariableDeclarator(v) {
-            const i = v.node.init;
-            if (v.node.id.name === 'Z' && i && i.type === 'CallExpression' && i.callee.type === 'FunctionExpression') buildPath = v.get('init.callee');
-          },
-        });
-      }
-    },
-    VariableDeclarator(p) { if (p.node.id.name === 'pbCarryRows') carryRows = p; },
-  });
-  if (!parsePath || !buildPath || !cmPath || !carryRows) throw new Error('index.html: GSTR-1 parts not found ' + [!!parsePath, !!buildPath, !!cmPath, !!carryRows]);
-
-  // every declaration of the bundle that the wanted code needs, by name
-  const need = new Map(); // name -> {start, text}
-  const globals = new Set();
-  function visit(path, owner) {
-    path.traverse({
-      ReferencedIdentifier(r) {
-        const name = r.node.name;
-        const b = r.scope.getBinding(name);
-        if (!b) { globals.add(name); return; }
-        // declared inside the wanted code itself (its own variables and parameters)
-        if (b.path === owner || b.path.findParent((x) => x === owner)) return;
-        add(name, b);
+async function gstr1Builder() {
+  const r = await build({
+    stdin: { contents: read('src/gstr1/engine.js'), resolveDir: path.join(site, 'src', 'gstr1'), sourcefile: 'engine.js', loader: 'js' },
+    bundle: true, format: 'iife', globalName: 'PBG1B', write: false, platform: 'neutral', target: 'es2018', charset: 'utf8', logLevel: 'silent',
+    plugins: [{
+      name: 'rows-as-they-are',
+      setup(b) {
+        b.onResolve({ filter: /^\.\/readReport$/ }, () => ({ path: 'readReport', namespace: 'rows' }));
+        b.onLoad({ filter: /.*/, namespace: 'rows' }, () => ({ contents: ROWS_AS_THEY_ARE, loader: 'js' }));
       },
-    });
-  }
-  function add(name, b) {
-    if (need.has(name)) return;
-    if (SHIMS[name]) { need.set(name, { start: -1, text: SHIMS[name] }); return; }
-    const bp = b.path;
-    if (bp.isFunctionDeclaration()) {
-      need.set(name, { start: bp.node.start, text: code.slice(bp.node.start, bp.node.end) });
-      visit(bp, bp);
-    } else if (bp.isVariableDeclarator()) {
-      const id = bp.node.id, init = bp.node.init;
-      const text = 'var ' + code.slice(id.start, id.end) + (init ? ' = ' + code.slice(init.start, init.end) : '') + ';';
-      need.set(name, { start: bp.node.start, text });
-      if (init) visit(bp.get('init'), bp);
-    } else {
-      throw new Error(`GSTR-1: helper "${name}" is a ${b.kind} (${bp.type}); add a shim for it in build.mjs`);
-    }
-  }
-  for (const p of [parsePath, buildPath]) visit(p, p);
-  add('cm', cmPath.scope.parent.getBinding('cm'));
-  add('pbCarryRows', carryRows.scope.getBinding('pbCarryRows'));
-  // what the GSTR-1 page itself uses around the builder: operator names and PANs, GSTIN checks, months
-  for (const n of ['cg', 'cB', 'cv', 'cb', 'cy', 'cC', 'o7', 'pbEcoPan', 'pbOpPan', 'pbDocSrc', 'pbGstin', 'eL', 'eH', 'e1', 'e2', 'eY']) {
-    const b = pagePath.scope.getBinding(n);
-    if (!b) throw new Error(`GSTR-1: "${n}" not found next to the GSTR-1 page`);
-    add(n, b);
-  }
-  // the readers for files read by their columns, by the names the page gives them
-  const readers = [];
-  if (readersPath) {
-    for (const pr of readersPath.node.properties) {
-      const k = pr.key.name || pr.key.value;
-      if (pr.value.type !== 'Identifier') continue;
-      const b = readersPath.scope.getBinding(pr.value.name);
-      if (!b) throw new Error(`GSTR-1: reader "${k}" (${pr.value.name}) not found`);
-      add(pr.value.name, b);
-      readers.push(`${k}: ${pr.value.name}`);
-    }
-  }
-
-  const deps = [...need.entries()].sort((a, b) => a[1].start - b[1].start).map(([, v]) => v.text);
-  const parseSrc = code.slice(parsePath.node.start, parsePath.node.end);
-  const buildSrc = code.slice(buildPath.node.start, buildPath.node.end);
-  const out = [
-    '// GSTR-1 from the website (index.html), collected by android/engines/build.mjs. Do not edit here.',
-    'var PBG1B = (function () {',
-    deps.join('\n'),
-    'var parseBook = ' + parseSrc + ';',
-    'var build = ' + buildSrc + ';',
-    'return { parseBook: parseBook, build: build, series: cm, carryRows: pbCarryRows, kinds: cv, kindNames: cb, kindFiles: cy, docNames: cg,',
-    '  marketplaces: cC, docSources: pbDocSrc, ops: o7, opPan: pbEcoPan, opPanMore: pbOpPan, opGstin: pbGstin, gstinCheck: eL, gstinClean: eH,',
-    '  monthLabel: e1, addMonths: e2, today: eY, states: eQ, stateOf: ci, money: eR,',
-    '  readers: ' + (readers.length ? '{ ' + readers.join(', ') + ' }' : 'null') + ' };',
-    '})();',
-  ].join('\n');
-  return { code: out, globals: [...globals].sort(), helpers: [...need.keys()] };
+    }],
+  });
+  return '// GSTR-1 from the website (src/gstr1), bundled by android/engines/build.mjs. Do not edit here.\n' + r.outputFiles[0].text;
 }
 
 fs.mkdirSync(outDir, { recursive: true });
@@ -232,7 +117,7 @@ function topNames(code) {
 }
 
 function listingEngine() {
-  const src = read('listing.js');
+  const src = read('src/tools/listing.js');
   const a = src.indexOf('const NS_MAIN = ');
   const b = src.indexOf('/* ======================================================= interface */');
   const c = src.indexOf('/* ---------------------------------------------------------------- mount */');
@@ -271,7 +156,7 @@ function xmldom() {
 // The page's starter templates and helpers (autolist.js), for the app's Auto listing page.
 const AUTOLIST_PAGE = ['uid', 'nameFromFile', 'COMMON', 'sz', 'STARTERS', 'starter'];
 function autolistPage() {
-  const src = read('autolist.js');
+  const src = read('src/tools/autolist.js');
   const top = parse(src, { sourceType: 'script' }).program.body.find((n) => n.type === 'ExpressionStatement' && n.expression.type === 'CallExpression' && n.expression.callee.type === 'FunctionExpression');
   if (!top) throw new Error('autolist.js: page function not found');
   const picked = [], found = [];
@@ -304,8 +189,7 @@ fs.writeFileSync(path.join(webDir, 'lens-version.txt'), JSON.parse(read('lens/ma
 
 fs.writeFileSync(path.join(outDir, 'listing.js'), es5(listingEngine(), 'listing.js'));
 fs.writeFileSync(path.join(outDir, 'xmldom.js'), es5(xmldom(), 'xmldom.js'));
-const g = gstr1Builder();
-fs.writeFileSync(path.join(outDir, 'g1build.js'), es5(g.code, 'g1build.js'));
+fs.writeFileSync(path.join(outDir, 'g1build.js'), es5(await gstr1Builder(), 'g1build.js'));
 // The website's own tests of these engines, made ES5 the same way, so the app's tests run them in Rhino.
 if (testsDir) {
   const tdir = path.resolve(testsDir, 'pakkabill', 'audits');
@@ -314,5 +198,4 @@ if (testsDir) {
     fs.writeFileSync(path.join(tdir, t), es5(read('test/' + t), t));
   }
 }
-if (process.env.ENGINES_VERBOSE) console.log('GSTR-1 helpers:', g.helpers.join(' '), '\nglobals:', g.globals.join(' '));
 console.log(`engines: ${plain.length + 4} files in ${path.relative(process.cwd(), outDir)}, Lens form filler in ${path.relative(process.cwd(), webDir)}`);

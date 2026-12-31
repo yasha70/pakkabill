@@ -3,7 +3,7 @@
 // The form filling itself is checked in a browser against a React + MUI stand-in for Meesho's form.
 // Run: node test/autolist-audit.js   (exits 1 on any failure)
 'use strict';
-const C = require('../lens/listcore.js');
+const C = require('../public/lens/listcore.js');
 
 let fails = 0, checks = 0;
 function ok(cond, what, detail) { checks++; if (!cond) { fails++; console.log('FAIL  ' + what + (detail ? '  ' + detail : '')); } }

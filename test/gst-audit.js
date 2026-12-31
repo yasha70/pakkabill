@@ -3,7 +3,7 @@
 // Run: node test/gst-audit.js   (exits 1 on any failure)
 'use strict';
 process.env.PB_DEV_MEMORY_DB = '1'; // the in-memory database, for the saved answers and limits
-const gst = require('../api/_lib/gst');
+const gst = require('../server/lib/gst');
 
 let fails = 0, checks = 0;
 function ok(cond, what, detail) { checks++; if (!cond) { fails++; console.log('FAIL  ' + what + (detail ? '  ' + detail : '')); } }
@@ -77,7 +77,7 @@ function eq(a, b, what) { const A = JSON.stringify(a), B = JSON.stringify(b); ok
 
   /* 5. the endpoint: checks, offline answer, lookup once then the saved answer */
   delete env.GST_LOOKUP_URL; delete env.GST_LOOKUP_HEADER;
-  const handler = require('../api/config');
+  const handler = require('../server/routes/config');
   const call = (q) => new Promise((resolve) => {
     const res = { statusCode: 0, headers: {}, setHeader(k, v) { this.headers[k] = v; }, end(b) { resolve({ status: this.statusCode, body: JSON.parse(b) }); } };
     handler({ method: 'GET', url: '/api/config?gstin=' + q, headers: { 'x-forwarded-for': '1.2.3.4' }, socket: {} }, res);

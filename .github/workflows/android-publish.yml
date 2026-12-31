@@ -97,13 +97,13 @@ jobs:
         run: |
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           cert() { "$BT/apksigner" verify --print-certs "$1" | grep -m1 'certificate SHA-256 digest' | awk '{print $NF}'; }
-          if [ -f download/PakkaBill.apk ] && [ "$(cert PakkaBill.apk)" != "$(cert download/PakkaBill.apk)" ]; then
+          if [ -f public/download/PakkaBill.apk ] && [ "$(cert PakkaBill.apk)" != "$(cert public/download/PakkaBill.apk)" ]; then
             echo "::error::This key is not the one the APK on the website is signed with, so phones could not update to it. Use the same release key."
             exit 1
           fi
           CODE=$("$BT/aapt2" dump badging PakkaBill.apk | grep -o "versionCode='[0-9]*'" | grep -o '[0-9]*')
           NAME=$("$BT/aapt2" dump badging PakkaBill.apk | grep -o "versionName='[^']*'" | cut -d"'" -f2)
-          LIVE=$(python3 -c "import json; print(json.load(open('download/app.json')).get('versionCode', 0))")
+          LIVE=$(python3 -c "import json; print(json.load(open('public/download/app.json')).get('versionCode', 0))")
           if [ "$CODE" -le "$LIVE" ]; then
             if [ "$GITHUB_EVENT_NAME" = "workflow_run" ]; then
               echo "::notice::versionCode $CODE is not higher than the website's $LIVE: nothing new to publish."
@@ -119,18 +119,18 @@ jobs:
       - name: Put it on the website (download/)
         if: env.SKIP != '1'
         run: |
-          cp PakkaBill.apk download/PakkaBill.apk
+          cp PakkaBill.apk public/download/PakkaBill.apk
           # the website's download link goes back to this signed APK, if another file was linked by hand
           python3 - <<'EOF'
           import datetime, json, os
-          p = 'download/app.json'
+          p = 'public/download/app.json'
           j = json.load(open(p))
-          j.update(apk='/download/PakkaBill.apk', version=os.environ['NAME'], versionCode=int(os.environ['CODE']), size=os.path.getsize('download/PakkaBill.apk'), updated=datetime.date.today().isoformat())
+          j.update(apk='/download/PakkaBill.apk', version=os.environ['NAME'], versionCode=int(os.environ['CODE']), size=os.path.getsize('public/download/PakkaBill.apk'), updated=datetime.date.today().isoformat())
           open(p, 'w').write(json.dumps(j, indent=2, ensure_ascii=False) + '\n')
           EOF
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add download/PakkaBill.apk download/app.json
+          git add public/download/PakkaBill.apk public/download/app.json
           git commit -q -m "PakkaBill for Android ${NAME} (${CODE}) on the website" -m "Built from ${SHA}."
           git push origin HEAD:main
 

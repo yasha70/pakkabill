@@ -13,8 +13,8 @@ const { chromium } = require('playwright');
     window.chrome = { storage: { local: { get: (k, cb) => cb({}), set: (o, cb) => { Object.assign(store, o); cb && cb(); } }, onChanged: { addListener() {} } } };
   });
   await page.goto('file://' + path.join(__dirname, 'autolist-form.html'));
-  await page.addScriptTag({ path: path.join(__dirname, '../lens/listcore.js') });
-  await page.addScriptTag({ path: path.join(__dirname, '../lens/list.js') });
+  await page.addScriptTag({ path: path.join(__dirname, '../public/lens/listcore.js') });
+  await page.addScriptTag({ path: path.join(__dirname, '../public/lens/list.js') });
   const tpl = {
     id: 't1', title: '{color} {fabric} Kurti', desc: 'Pure {fabric} kurti in {color}.',
     fields: [{ label: 'Fabric', value: 'Cotton' }, { label: 'Pattern', value: 'Woven Design' }, { label: 'Occasion', value: 'Festive, Wedding' }, { label: 'GST', value: '5' }, { label: 'Brand', value: 'Generic' }, { label: 'Sleeves', value: 'Long Sleeves' }, { label: 'Neck Type', value: 'Neck 33' }],
@@ -52,8 +52,8 @@ const { chromium } = require('playwright');
   const page2 = await browser.newPage();
   await page2.addInitScript(() => { window.chrome = { storage: { local: { get: (k, cb) => cb({}), set: (o, cb) => cb && cb() }, onChanged: { addListener() {} } } }; });
   await page2.goto('file://' + path.join(__dirname, 'autolist-form2.html'));
-  await page2.addScriptTag({ path: path.join(__dirname, '../lens/listcore.js') });
-  await page2.addScriptTag({ path: path.join(__dirname, '../lens/list.js') });
+  await page2.addScriptTag({ path: path.join(__dirname, '../public/lens/listcore.js') });
+  await page2.addScriptTag({ path: path.join(__dirname, '../public/lens/list.js') });
   const t2 = Date.now();
   const r2 = await page2.evaluate(async () => {
     const r = await window.PBListPage.fill({ id: 't2', fields: [], sizes: [{ size: '2XL', price: 350, rprice: 300, mrp: 1200, stock: 5 }, { size: 'M', price: 320, rprice: 300, mrp: 1100, stock: 7 }] }, { name: 'Top', sku: 'TP9' });

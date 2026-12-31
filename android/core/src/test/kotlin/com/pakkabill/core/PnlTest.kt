@@ -317,7 +317,7 @@ class PnlTest {
         assertEquals(false, Access.of(Session("t", u), cfgOn).full)
         assertEquals(true, Access.of(Session("t", u.copy(paidUntil = System.currentTimeMillis() + 1000_000)), cfgOn).full)
     }
-    // Meesho's words for another platform, the same as the website's platText (pnl.html)
+    // Meesho's words for another platform, the same as the website's platText (src/pnl)
     @Test fun meeshoWordsForOtherPlatforms() {
         val s = listOf(
             "Meesho Profit & Loss",

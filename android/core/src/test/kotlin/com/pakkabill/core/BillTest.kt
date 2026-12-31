@@ -13,7 +13,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * The expected numbers come from the website's own bill calculation (index.html, function Ac) run
+ * The expected numbers come from the website's own bill calculation (src/bills/model.js, function Ac) run
  * in Node on the same bills, so the app and the website always print the same totals.
  */
 class BillTest {

@@ -6,8 +6,8 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-require('../gstr1check.js'); // state names (window.PBG1.STATES)
-const M = require('../gstr1map.js');
+require('../src/tools/gstr1check.js'); // state names (window.PBG1.STATES)
+const M = require('../src/tools/gstr1map.js');
 
 let fails = 0, checks = 0;
 function ok(cond, what, detail) { checks++; if (!cond) { fails++; console.log('FAIL  ' + what + (detail ? '  ' + detail : '')); } }
@@ -133,14 +133,15 @@ eq(M.PLATFORMS.filter((p) => p.eco === false).map((p) => p.key), ['website'], 'o
 ok(M.PLATFORMS.every((p) => !p.pan || /^[A-Z]{5}\d{4}[A-Z]$/.test(p.pan)), 'operator PANs are PANs');
 
 /* ---------------- the GSTR-1 page hands unknown files to the picker ---------------- */
-const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-ok(html.includes('<script src="gstr1map.js" defer></script>'), 'index.html loads gstr1map.js');
-ok(html.includes('if(pbR.kind||!window.pbG1Map)return pbR;let pbM=await window.pbG1Map({file:t,book:A,'), 'the GSTR-1 reader offers the column picker for files it does not know');
-const o7 = /o7=\{([^}]*)\}/.exec(html);
-ok(o7 && M.PLATFORMS.every((p) => o7[1].includes(p.key + ':')), 'the GSTR-1 page has a name for every platform', o7 && o7[1]);
-const cC = /cC=\[([^\]]*)\]/.exec(html);
-ok(cC && M.PLATFORMS.filter((p) => p.eco !== false).every((p) => cC[1].includes('"' + p.key + '"')) && !cC[1].includes('"website"'), 'every marketplace gets an operator GSTIN field, your own website none', cC && cC[1]);
-ok(fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8').includes("'./gstr1map.js'"), 'the offline cache has gstr1map.js');
+const src = (...f) => fs.readFileSync(path.join(__dirname, '..', 'src', ...f), 'utf8');
+ok(src('tools', 'index.js').includes("import './gstr1map'"), 'the app loads gstr1map.js');
+const reader = src('gstr1', 'readReport.js'), sources = src('gstr1', 'sources.js');
+ok(/if \(pbR\.kind \|\| !window\.pbG1Map\) \{\s*return pbR;\s*\}\s*let pbM = await window\.pbG1Map\(\{\s*file: t,\s*book: A,/.test(reader), 'the GSTR-1 reader offers the column picker for files it does not know');
+const names = /SOURCE_NAMES = \{([^}]*)\}/.exec(sources);
+ok(names && M.PLATFORMS.every((p) => names[1].includes(p.key + ':')), 'the GSTR-1 page has a name for every platform', names && names[1]);
+const markets = /MARKETPLACES = \[([^\]]*)\]/.exec(sources);
+ok(markets && M.PLATFORMS.filter((p) => p.eco !== false).every((p) => markets[1].includes("'" + p.key + "'")) && !markets[1].includes("'website'"), 'every marketplace gets an operator GSTIN field, your own website none', markets && markets[1]);
+ok(src('App.js').includes("import './tools'"), 'the tools are part of the app, which the offline cache keeps');
 
 console.log(`${checks - fails}/${checks} column picker checks passed`);
 if (fails) process.exit(1);

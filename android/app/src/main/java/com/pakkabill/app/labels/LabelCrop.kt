@@ -99,7 +99,7 @@ object LabelCrop {
     }
 
     /**
-     * "Cut empty space" for one page (labels.html inkRect): where the page's ink ends, as a PDF rectangle
+     * "Cut empty space" for one page (src/labels inkRect): where the page's ink ends, as a PDF rectangle
      * [x, y, w, h] cut along the bottom as the page is shown, with a small gap. null: leave the page.
      */
     fun inkRect(r: PdfRenderer, pi: Int, view: List<Double>, rot: Int): DoubleArray? {
@@ -124,7 +124,7 @@ object LabelCrop {
         return if (q[2] < 1 || q[3] < 1) null else q
     }
 
-    /** Sets a page's boxes to a cut rectangle (labels.html cropPage). */
+    /** Sets a page's boxes to a cut rectangle (src/labels cropPage). */
     fun cropPage(pg: PDPage, r: DoubleArray?) {
         r ?: return
         val d = pg.cosObject

@@ -4,8 +4,8 @@
 // from reports to the return, trimming optional tables, and the GSTR-1 Excel in the offline-tool format.
 // Run: node test/gstr1view-audit.js   (exits 1 on any failure)
 'use strict';
-const G = require('../gstr1check.js');
-const V = require('../gstr1view.js');
+const G = require('../src/tools/gstr1check.js');
+const V = require('../src/tools/gstr1view.js');
 
 let fails = 0, checks = 0;
 function ok(cond, what, detail) { checks++; if (!cond) { fails++; console.log('FAIL  ' + what + (detail ? '  ' + detail : '')); } }

@@ -8,7 +8,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
-/* Labels & packing chart: the website's label engine (labels.html) run in Rhino, with typed results. */
+/* Labels & packing chart: the website's label engine (src/labels) run in Rhino, with typed results. */
 
 /** One piece of text on a PDF page, as pdf.js gives it: [size, 0, 0, size, x, y] in PDF points (y up). */
 @Serializable data class TextItem(val str: String, val transform: List<Double>, val width: Double)

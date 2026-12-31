@@ -147,7 +147,7 @@ fun DataTab(ui: PnlUi, go: Go, acts: DataActs) {
 /** The platforms the engine knows by name; any other is read by the columns the seller picks. */
 private val KNOWN = setOf("meesho", "amazon", "flipkart", "shopify")
 
-/** Where one platform's payment report is, in its seller panel (pnl.html platHow). */
+/** Where one platform's payment report is, in its seller panel (src/pnl platHow). */
 private class How(val k: String, val name: String, val en: String, val hi: String)
 private val HOW = listOf(
     How(
@@ -232,7 +232,7 @@ private fun FileRow(f: FileInfo, r: Report, sample: Boolean, acts: DataActs) {
     }
 }
 
-/** What a sheet gave, as the website's file list says it (pnl.html fileRow). */
+/** What a sheet gave, as the website's file list says it (src/pnl fileRow). */
 private fun sheetLine(s: SheetInfo): String {
     val what = WHAT[s.type]
     val w = when {

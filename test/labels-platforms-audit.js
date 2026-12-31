@@ -6,7 +6,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const html = fs.readFileSync(path.join(__dirname, '..', 'labels.html'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '..', 'src', 'labels', 'engine.js'), 'utf8');
 const start = html.indexOf('/* PakkaBill label engine');
 const root = {};
 new Function('window', html.slice(start, html.indexOf('</script>', start)))(root);

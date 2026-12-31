@@ -1,8 +1,8 @@
 /* PakkaBill native app: GSTR-1 JSON. The parts that work out the return are the website's own, taken
-   from index.html (PBG1B: reading the marketplace reports and building the return), gstr1check.js
+   from src/gstr1 (PBG1B: reading the marketplace reports and building the return), gstr1check.js
    (PBG1: checks, Excel for the CA), gstr1view.js (PBG1V: statement, TCS report, summary) and gstr1map.js
    (PBG1M: any other platform's sales report, read by its columns). This file is the website page's glue
-   around them (index.html, the GSTR-1 page: months, document series, defaults and the page's notes;
+   around them (src/gstr1, the GSTR-1 page: months, document series, defaults and the page's notes;
    gstr1map.js: the column picker's choices), line for line, with the page's state passed in. ES5 only. */
 var PBGstr1 = (function () {
   'use strict';
@@ -18,7 +18,7 @@ var PBGstr1 = (function () {
 
   /* ---------------- reports ---------------- */
 
-  // sheets: [{name, rows: [[cell, ...], ...]}] as the app reads the spreadsheet (index.html cp)
+  // sheets: [{name, rows: [[cell, ...], ...]}] as the app reads the spreadsheet (src/gstr1 cp)
   function addFile(id, name, sheets) {
     var book = { SheetNames: sheets.map(function (s) { return s.name; }), Sheets: {} };
     sheets.forEach(function (s) { book.Sheets[s.name] = s.rows; });

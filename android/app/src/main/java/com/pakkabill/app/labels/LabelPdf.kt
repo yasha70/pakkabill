@@ -25,7 +25,7 @@ import kotlin.math.roundToInt
 data class Box(val x0: Double, val y0: Double, val x1: Double, val y1: Double)
 
 /**
- * The sorted label PDF, made on the phone the way the website makes it (labels.html build): the packing
+ * The sorted label PDF, made on the phone the way the website makes it (src/labels build): the packing
  * chart first, the manifest at the start or the end, the labels in order, unread pages last. In
  * "label only" mode each label is cut out above its invoice and fitted on a 4 x 6 or 4 x 4 inch page;
  * "cut empty space" keeps label and invoice and cuts the blank white area under them.
@@ -52,7 +52,7 @@ object LabelPdf {
 
     /**
      * Where the label is on its page: the page is drawn small and the ink above the invoice is found
-     * (labels.html labelBox). The cut goes through the widest blank band between the product table and
+     * (src/labels labelBox). The cut goes through the widest blank band between the product table and
      * the TAX INVOICE line; on a Flipkart label through the first one, and never below its dashed line.
      */
     fun labelBox(src: Source, p: PlanPage): Box {
@@ -126,7 +126,7 @@ object LabelPdf {
         return box
     }
 
-    /** The matrix that fits [b] on a 4 inch wide, [LH] points tall page, turned sideways when that makes it bigger (labels.html fitPage). */
+    /** The matrix that fits [b] on a 4 inch wide, [LH] points tall page, turned sideways when that makes it bigger (src/labels fitPage). */
     fun fit(b: Box, LH: Double = 432.0): DoubleArray {
         val w = b.x1 - b.x0
         val h = b.y1 - b.y0

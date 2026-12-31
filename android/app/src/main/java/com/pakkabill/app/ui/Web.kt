@@ -73,7 +73,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/* The website's building blocks (pnl.html CSS) as Compose: sheet, sheet-h, btn, seg, select,
+/* The website's building blocks (src/pnl CSS) as Compose: sheet, sheet-h, btn, seg, select,
    inp, note, details.more, kv, table.t, chips, tags. Text goes through t() for Hindi. */
 
 @Composable fun t(s: String): String = LocalTr.current(s)

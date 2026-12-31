@@ -1,14 +1,25 @@
 {
   "name": "pakkabill",
   "private": true,
-  "description": "PakkaBill GST billing app: static PWA with Vercel serverless functions in api/",
+  "description": "PakkaBill GST billing app: Next.js app (React pages in app/, API in pages/api/, the offline app and tools in public/)",
   "scripts": {
-    "dev": "node scripts/dev-server.js",
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
     "test": "node test/pnl-audit.js && node test/pnl-variants-audit.js && node test/pnl-platforms-audit.js && node test/labels-audit.js && node test/labels-platforms-audit.js && node test/gst-audit.js && node test/razorpay-audit.js && node test/lowship-audit.js && node test/cropper-audit.js && node test/shipsync-audit.js && node test/gstr1-audit.js && node test/gstr1view-audit.js && node test/gstr1map-audit.js && node test/autolist-audit.js && node test/otp-audit.js && node test/guide-audit.js",
     "test:browser": "node test/autolist-browser.js && node test/autolist-page.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.128.0",
-    "web-push": "^3.6.7"
+    "html2canvas": "^1.4.1",
+    "jszip": "^3.10.1",
+    "lucide-react": "^1.98.0",
+    "next": "^16.5.3",
+    "pg": "^8.23.1",
+    "qrcode-generator": "^2.0.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "web-push": "^3.6.7",
+    "xlsx": "^0.18.5"
   }
 }

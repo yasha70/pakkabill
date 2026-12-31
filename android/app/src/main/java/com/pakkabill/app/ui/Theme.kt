@@ -12,7 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 
 /**
- * PakkaBill's colours, light and dark: the website's official look (design/official.css). One brand
+ * PakkaBill's colours, light and dark: the website's official look (src/styles/official.css). One brand
  * colour, the app icon's navy; white cards on a light grey page; no wallpaper and no gradients.
  */
 @Immutable

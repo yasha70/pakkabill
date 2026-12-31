@@ -5,7 +5,7 @@
 // swapping values for a new photo and category, never touching risky requests, a report without values.
 // Run: node test/shipsync-audit.js   (exits 1 on any failure)
 'use strict';
-const S = require('../lens/shipcore.js');
+const S = require('../public/lens/shipcore.js');
 
 let fails = 0, checks = 0;
 function ok(cond, what, detail) { checks++; if (!cond) { fails++; console.log('FAIL  ' + what + (detail ? '  ' + detail : '')); } }

@@ -1,0 +1,4 @@
+export function logoSvg(e = true) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${e ? '<rect width="64" height="64" rx="14" fill="#12714B"/>' : ''}<rect x="18" y="11" width="28" height="38" rx="1.5" fill="#FBE6A0" transform="rotate(8 32 30)"/><rect x="17" y="12" width="28" height="38" rx="1.5" fill="#F6D2DB" transform="rotate(4 31 31)"/><rect x="15" y="13" width="28" height="38" rx="1.5" fill="#FFFFFF"/><rect x="31" y="18" width="8" height="3.4" rx="1" fill="#D2232A"/><rect x="20" y="27" width="18" height="2.6" rx="1.3" fill="#12714B" opacity=".8"/><rect x="20" y="33" width="12" height="2.6" rx="1.3" fill="#12714B" opacity=".45"/><rect x="20" y="39" width="16" height="2.6" rx="1.3" fill="#12714B" opacity=".45"/></svg>`;
+}
+export let LOGO_DATA_URL = 'data:image/svg+xml,' + encodeURIComponent(logoSvg(true));

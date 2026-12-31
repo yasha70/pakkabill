@@ -10,8 +10,8 @@ const { chromium } = require('playwright');
   await page.route('https://pb.test/**', r => r.fulfill({ contentType: 'text/html', body: '<!doctype html><body></body>' }));
   await page.goto('https://pb.test/');
   await page.evaluate(() => { document.body.innerHTML = '<div id="m"></div>'; localStorage.clear(); });
-  await page.addScriptTag({ path: path.join(__dirname, '../lens/listcore.js') });
-  await page.addScriptTag({ path: path.join(__dirname, '../autolist.js') });
+  await page.addScriptTag({ path: path.join(__dirname, '../public/lens/listcore.js') });
+  await page.addScriptTag({ path: path.join(__dirname, '../src/tools/autolist.js') });
   // pretend the extension is there, and catch what is sent
   await page.evaluate(() => { window.SENT = []; window.addEventListener('message', e => { if (e.data.type === 'pb-list-hello') window.postMessage({ type: 'pb-list-state', version: '9.9.9', templates: [], status: {} }, '*'); if (e.data.type === 'pb-list-queue') window.SENT.push(e.data); }); window.pbAutoListMount(document.getElementById('m')); });
   await page.waitForTimeout(300);

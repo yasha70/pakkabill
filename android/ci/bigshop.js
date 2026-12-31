@@ -3,10 +3,10 @@
 // Usage: node android/ci/bigshop.js <out dir>   writes Meesho-big-payments.csv and Orders-big.csv
 const fs = require('fs');
 const path = require('path');
-const html = fs.readFileSync(path.join(__dirname, '../../pnl.html'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '../../src/pnl/engine.js'), 'utf8');
 const start = html.indexOf('/* Hisaab engine');
 const m = { exports: {} };
-new Function('module', 'self', html.slice(start, html.indexOf('</script>', start)))(m, undefined);
+new Function('module', 'self', html.slice(start))(m, undefined);
 const E = m.exports;
 const out = process.argv[2] || 'big';
 fs.mkdirSync(out, { recursive: true });
